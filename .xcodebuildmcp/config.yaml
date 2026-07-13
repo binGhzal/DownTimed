@@ -11,6 +11,6 @@ enabledWorkflows:
   - utilities
 sessionDefaults:
   workspacePath: ./DownTimed.xcworkspace
-  scheme: DownTimed
+  scheme: DownTimed-CI
   simulatorName: iPhone 17 Pro
   derivedDataPath: ~/Library/Developer/Xcode/DerivedData/DownTimed-Codex

@@ -1,11 +1,14 @@
-import SwiftUI
 import DownTimedFeature
+import SwiftUI
 
 @main
+@MainActor
 struct DownTimedApp: App {
-    var body: some Scene {
-        WindowGroup {
-            ContentView()
-        }
+  @State private var bootstrap = AppBootstrap()
+
+  var body: some Scene {
+    WindowGroup {
+      ContentView(bootstrap: bootstrap)
     }
+  }
 }

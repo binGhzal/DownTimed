@@ -3,7 +3,10 @@ import PackageDescription
 
 let package = Package(
     name: "DownTimedPackage",
-    platforms: [.iOS(.v26)],
+    platforms: [
+        .iOS(.v26),
+        .macOS(.v14),
+    ],
     products: [
         .library(
             name: "DownTimedFeature",
@@ -28,7 +31,10 @@ let package = Package(
         ),
         .target(
             name: "DownTimedFeature",
-            dependencies: ["DownTimedDomain"]
+            dependencies: [
+                "DownTimedApplication",
+                "DownTimedDomain",
+            ]
         ),
         .target(
             name: "DownTimedApplication",
@@ -48,7 +54,9 @@ let package = Package(
         .testTarget(
             name: "DownTimedFeatureTests",
             dependencies: [
-                "DownTimedFeature"
+                "DownTimedDomain",
+                "DownTimedFeature",
+                "DownTimedTestSupport",
             ]
         ),
         .testTarget(

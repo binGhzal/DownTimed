@@ -26,6 +26,13 @@
     {
       "target" : {
         "containerPath" : "container:DownTimedPackage",
+        "identifier" : "DownTimedApplicationTests",
+        "name" : "DownTimedApplicationTests"
+      }
+    },
+    {
+      "target" : {
+        "containerPath" : "container:DownTimedPackage",
         "identifier" : "DownTimedFeatureTests",
         "name" : "DownTimedFeatureTests"
       }
