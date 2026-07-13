@@ -37,7 +37,7 @@ public enum PreviewFixture {
     let northbound = MediaSummary(
       id: LibraryItemID(rawValue: uuid("000000000102")),
       title: "Northbound Static",
-      subtitle: "Season 1, Episode 2",
+      subtitle: "Season 1, Episode 3",
       detail: "40 percent",
       kind: .television,
       progressFraction: 0.40,
@@ -64,31 +64,31 @@ public enum PreviewFixture {
     let lists = [
       ListSummary(
         id: ListID(rawValue: uuid("000000000105")),
-        title: "Reading List",
+        title: "Books to Read",
         count: 12,
         systemImage: "books.vertical"
       ),
       ListSummary(
         id: ListID(rawValue: uuid("000000000106")),
-        title: "Watchlist",
+        title: "Audiobooks",
         count: 8,
-        systemImage: "film.stack"
+        systemImage: "headphones"
       ),
       ListSummary(
         id: ListID(rawValue: uuid("000000000107")),
-        title: "Games",
+        title: "Movies & Shows",
         count: 15,
-        systemImage: "gamecontroller"
+        systemImage: "tv"
       ),
       ListSummary(
         id: ListID(rawValue: uuid("000000000108")),
-        title: "Albums",
+        title: "Games to Play",
         count: 9,
-        systemImage: "music.note.list"
+        systemImage: "gamecontroller"
       ),
       ListSummary(
         id: ListID(rawValue: uuid("000000000109")),
-        title: "Podcasts",
+        title: "Podcasts to Listen To",
         count: 6,
         systemImage: "mic"
       ),
@@ -110,7 +110,7 @@ public enum PreviewFixture {
           id: LogEventID(rawValue: uuid("000000000111")),
           itemID: northbound.id,
           title: northbound.title,
-          eventDescription: "Watched episode 2",
+          eventDescription: "Watched episode 3",
           date: date(daysBefore: 0, hoursBefore: 1),
           kind: northbound.kind,
           assetName: northbound.assetName
@@ -152,7 +152,7 @@ public enum PreviewFixture {
           id: LogEventID(rawValue: uuid("000000000115")),
           itemID: northbound.id,
           title: northbound.title,
-          eventDescription: "Watched episode 1",
+          eventDescription: "Watched episode 2",
           date: date(daysBefore: 1, hoursBefore: 1),
           kind: northbound.kind,
           assetName: northbound.assetName
