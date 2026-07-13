@@ -13,6 +13,14 @@ let package = Package(
             name: "DownTimedDomain",
             targets: ["DownTimedDomain"]
         ),
+        .library(
+            name: "DownTimedApplication",
+            targets: ["DownTimedApplication"]
+        ),
+        .library(
+            name: "DownTimedTestSupport",
+            targets: ["DownTimedTestSupport"]
+        ),
     ],
     targets: [
         .target(
@@ -22,6 +30,17 @@ let package = Package(
             name: "DownTimedFeature",
             dependencies: ["DownTimedDomain"]
         ),
+        .target(
+            name: "DownTimedApplication",
+            dependencies: ["DownTimedDomain"]
+        ),
+        .target(
+            name: "DownTimedTestSupport",
+            dependencies: [
+                "DownTimedApplication",
+                "DownTimedDomain",
+            ]
+        ),
         .testTarget(
             name: "DownTimedDomainTests",
             dependencies: ["DownTimedDomain"]
@@ -30,6 +49,13 @@ let package = Package(
             name: "DownTimedFeatureTests",
             dependencies: [
                 "DownTimedFeature"
+            ]
+        ),
+        .testTarget(
+            name: "DownTimedApplicationTests",
+            dependencies: [
+                "DownTimedApplication",
+                "DownTimedTestSupport",
             ]
         ),
     ],
