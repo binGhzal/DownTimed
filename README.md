@@ -24,8 +24,9 @@ Open `DownTimed.xcworkspace`, not the project file. The app bundle identifier is
 - `Documentation/` — authoritative architecture, flows, pseudocode, and QA policy
 
 The web implementation and its build history are preserved separately in the
-sibling `DownTimed-Legacy-Web` archive; none of its runtime packages, assets,
-fonts, caches, or local state are dependencies of this app.
+[DownTimed-Legacy-Web archive](https://github.com/binGhzal/DownTimed-Legacy-Web);
+none of its runtime packages, assets, fonts, caches, or local state are
+dependencies of this app.
 
 ## Verify
 

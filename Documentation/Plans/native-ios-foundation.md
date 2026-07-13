@@ -19,7 +19,10 @@
 - Routes contain stable typed IDs only. Feature views never import SwiftData, CloudKit, or a persistence model.
 - Every behavior change follows a witnessed red-green-refactor cycle. Generated Xcode scaffolding, asset catalogs, and configuration files are the only non-behavioral exceptions.
 - All fixture clocks, identifiers, titles, progress, and dates are deterministic. No live network, account, database, or provider is used.
-- Existing web files remain untouched until native iPhone and iPad builds pass. Never stage `.superpowers/` or use blanket staging/cleanup commands.
+- Legacy source remains isolated in the archived repository. No file may cross
+  into the native repository without an explicit migration inventory approving
+  that exact file. Never stage `.superpowers/` or use blanket staging/cleanup
+  commands.
 - Cover art must be newly generated, separately exported, rights-reviewed, and listed in `DesignSources/AssetLedger.md`; do not crop or ship any composite mockup or third-party artwork.
 
 ---
@@ -460,17 +463,17 @@ Use XcodeBuildMCP after setting project, `DownTimed-CI` scheme, Debug configurat
 ### Task 4: Native Library, Enjoying, and Logbook screens with approved assets
 
 **Files:**
-- Create: `DownTimed/Features/Library/LibraryView.swift`
-- Create: `DownTimed/Features/Enjoying/EnjoyingView.swift`
-- Create: `DownTimed/Features/Logbook/LogbookView.swift`
-- Create: `DownTimed/Features/ItemDetail/ItemDetailView.swift`
-- Create: `DownTimed/Features/Capture/CaptureView.swift`
-- Create: `DownTimed/Components/MediaRow.swift`
-- Create: `DownTimed/Components/ProgressAccessibility.swift`
-- Create: `DownTimed/DesignSystem/DownTimedTint.swift`
-- Create: `DownTimed/Resources/Assets.xcassets/**`
+- Create: `DownTimedPackage/Sources/DownTimedFeature/Features/Library/LibraryView.swift`
+- Create: `DownTimedPackage/Sources/DownTimedFeature/Features/Enjoying/EnjoyingView.swift`
+- Create: `DownTimedPackage/Sources/DownTimedFeature/Features/Logbook/LogbookView.swift`
+- Create: `DownTimedPackage/Sources/DownTimedFeature/Features/ItemDetail/ItemDetailView.swift`
+- Create: `DownTimedPackage/Sources/DownTimedFeature/Features/Capture/CaptureView.swift`
+- Create: `DownTimedPackage/Sources/DownTimedFeature/Components/MediaRow.swift`
+- Create: `DownTimedPackage/Sources/DownTimedFeature/Components/ProgressAccessibility.swift`
+- Create: `DownTimedPackage/Sources/DownTimedFeature/DesignSystem/DownTimedTint.swift`
+- Create: `DownTimed/Assets.xcassets/**`
 - Create: `DesignSources/AssetLedger.md`
-- Create: `DownTimedTests/ProgressAccessibilityTests.swift`
+- Create: `DownTimedPackage/Tests/DownTimedFeatureTests/ProgressAccessibilityTests.swift`
 - Create: `DownTimedUITests/TrackerShellUITests.swift`
 
 **Interfaces:**
@@ -560,8 +563,6 @@ Place each selected reference beside the matching runtime screenshot at the same
 ```bash
 DEVELOPER_DIR=/Applications/Xcode-beta.app/Contents/Developer \
   swift test --package-path DownTimedPackage
-node scripts/validate-product-docs.mjs
-node --test scripts/validate-product-docs.test.mjs
 ```
 
 Then run the complete iPhone and iPad `DownTimed-CI` test actions through XcodeBuildMCP. Record exact test counts and failures.
@@ -574,4 +575,6 @@ State that Phase 1 is an in-memory native foundation, not production persistence
 
 - [ ] **Step 9: Commit Task 5 paths only and present branch-integration options**
 
-Do not delete legacy executable source until native verification passes and the dedicated cleanup operation begins. Do not merge, push, tag, sign, or create entitlements implicitly.
+Keep legacy executable source isolated in the archived repository. Any future
+migration or unarchive operation requires a new file-specific review; signing
+and entitlements remain separately authorized release work.

@@ -717,8 +717,8 @@ Pass criteria:
 
 Pass criteria:
 
-- The currently accepted Xcode/SDK toolchain supports the requested OS 27
-  deployment and submission.
+- The release toolchain is accepted by App Store Connect and supports the
+  minimum iOS/iPadOS 26.0 deployment target and selected submission SDK.
 - Store screenshots, copy, keywords, and review notes describe only verified
   functionality and use original DownTimed presentation.
 - Background modes correspond to active, demonstrable features.

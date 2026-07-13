@@ -13752,9 +13752,10 @@ FUNCTION createBackup(reason, destination, envelope)
         and per-evidence/per-reason exact counts. It remains isolated evidence—not a
         canonical entity, delete, outbox intent, or automatic merge candidate
       EXCLUDE every deviceOperational entity/event, OAuth/private-feed token or
-        Keychain reference, signed/capability locator, provider cache that can be
-        refetched, diagnostics, local operation/credential ledgers, download
-        audio/jobs, timers, notification/system receipts, delivery leases,
+        opaque handles to protected storage, signed/capability locators,
+        provider caches that can be refetched, diagnostics, local ledgers for
+        operations and authentication material, download audio/jobs, timers,
+        notification/system receipts, delivery leases,
         attempt counters, retry timers, worker IDs, and source file/store refs
       HASH every entry and authenticate the manifest according to the selected
         protection policy; unkeyed checksums are integrity/error detection,

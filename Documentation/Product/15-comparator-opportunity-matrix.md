@@ -17,7 +17,7 @@ DownTimed boundary: private, local-authority, iPhone/iPad, no public social grap
 ## Complete capability disposition
 
 Every comparator capability from
-[12 Comparator feature inventory](12-comparator-feature-inventory.md) receives
+[12 Comparator feature inventory](https://github.com/binGhzal/DownTimed-Legacy-Web/blob/main/docs/product/12-comparator-feature-inventory.md) receives
 exactly one disposition here.
 
 | Comparator capability ID | Disposition | DownTimed authority | Decision and acceptance boundary |
@@ -95,13 +95,15 @@ exactly one disposition here.
 
 ## Sofa baseline already in the suite
 
-Sofa is not duplicated in the comparator namespaces. Its 219-capability source
-inventory, 26 flows, and behavioral pseudocode remain authoritative in files
-`01`, `02`, and `10`. The corrected 2026-07-13 evidence is a current portrait
-iPhone session through iPhone Mirroring with contradictory entitlement signals:
+Sofa is not duplicated in the comparator namespaces. Its
+[219-capability source inventory](https://github.com/binGhzal/DownTimed-Legacy-Web/blob/main/docs/product/01-sofa-feature-inventory.md),
+[26 flows](https://github.com/binGhzal/DownTimed-Legacy-Web/blob/main/docs/product/02-sofa-flow-atlas.md),
+and [behavioral pseudocode](https://github.com/binGhzal/DownTimed-Legacy-Web/blob/main/docs/product/10-sofa-behavioral-pseudocode.md)
+remain authoritative research inputs. The corrected 2026-07-13 evidence is a
+current portrait iPhone session through iPhone Mirroring with contradictory entitlement signals:
 Settings says Super Sofa, while opening Logbook Stats presents Upgrade to Super Sofa.
 It supports only the exact visible states and actions admitted by the
-[current audit manifest](evidence/2026-07-13-sofa-ios-audit/README.md):
+[current audit manifest](https://github.com/binGhzal/DownTimed-Legacy-Web/blob/main/docs/product/evidence/2026-07-13-sofa-ios-audit/README.md):
 
 - `SOFA-SHELL-*` and search: Lists → Enjoying → Player → Planner → Logbook is
   the observed tab order; Search is a transient surface, not a tab, with idle
@@ -121,7 +123,8 @@ It supports only the exact visible states and actions admitted by the
   backup import, manual/automatic backups, and Recent Backup restore rows. The
   live run did not prove export contents, round-trip readability, backup
   completion, or destructive restore success; those details remain official or
-  unverified evidence as labeled in `01`.
+  unverified evidence as labeled in the
+  [archived Sofa inventory](https://github.com/binGhzal/DownTimed-Legacy-Web/blob/main/docs/product/01-sofa-feature-inventory.md).
 
 Because the live session's entitlement state is contradictory, control
 visibility cannot establish which feature is free or paid. Current release notes

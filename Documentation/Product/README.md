@@ -105,11 +105,11 @@ replace them with plausible defaults.
 
 Raw Sofa/comparator inventories, screenshots, site captures, and repository
 sanity evidence were intentionally not copied into this lean native repository.
-They remain quarantined in the sibling `DownTimed-Legacy-Web` archive and are
-research provenance, not implementation authority.
+They remain quarantined in the
+[DownTimed-Legacy-Web archive](https://github.com/binGhzal/DownTimed-Legacy-Web)
+and are research provenance, not implementation authority.
 
 The comparator opportunity matrix is the only migrated comparator synthesis.
-It retains two provenance pointers to the omitted comparator inventory and Sofa
-audit manifest; those references are intentionally non-local and should be
-resolved in the legacy archive when auditing the underlying evidence. Do not
-copy the raw evidence into this repository merely to make those links local.
+It links directly to the archived inventories, flows, pseudocode, and audit
+manifest when underlying research evidence is needed. Do not copy raw evidence
+into this repository merely to make those links local.
