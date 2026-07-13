@@ -24,11 +24,12 @@ struct RegularRootView: View {
   }
 
   private var sidebar: some View {
-    List(selection: $router.selectedSidebarDestination) {
+    List(selection: sidebarSelection) {
       OutlineGroup(sidebarNodes, children: \.children) { node in
         if let destination = node.destination {
           Label(node.title, systemImage: node.systemImage)
             .tag(destination)
+            .accessibilityIdentifier(destination.accessibilityIdentifier)
         } else {
           Label(node.title, systemImage: node.systemImage)
         }
@@ -36,6 +37,13 @@ struct RegularRootView: View {
     }
     .navigationTitle("DownTimed")
     .accessibilityIdentifier("dt.ipad.sidebar")
+  }
+
+  private var sidebarSelection: Binding<SidebarDestination?> {
+    Binding(
+      get: { router.selectedSidebarDestination },
+      set: { router.selectSidebarDestination($0) }
+    )
   }
 
   @ViewBuilder

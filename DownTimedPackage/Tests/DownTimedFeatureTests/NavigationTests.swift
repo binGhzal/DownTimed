@@ -49,6 +49,46 @@ import Testing
 }
 
 @MainActor
+@Test func regularPrimarySelectionClearsAStaleLibraryDetail() {
+  let itemID = LibraryItemID(
+    rawValue: UUID(uuidString: "00000000-0000-0000-0000-000000000101")!)
+
+  for destination in [SidebarDestination.enjoying, .logbook] {
+    let router = SceneRouter()
+    router.libraryPath = [.item(id: itemID)]
+    router.synchronizeSelection(for: .regular)
+
+    #expect(router.selectedItemID == itemID)
+
+    router.selectSidebarDestination(destination)
+
+    #expect(router.selectedSidebarDestination == destination)
+    #expect(router.selectedTab == destination.parentTab)
+    #expect(router.selectedItemID == nil)
+    #expect(router.libraryPath == [.item(id: itemID)])
+  }
+}
+
+@MainActor
+@Test func regularPrimarySelectionRestoresAnItemFromItsOwnDestinationPath() {
+  let libraryItemID = LibraryItemID(
+    rawValue: UUID(uuidString: "00000000-0000-0000-0000-000000000101")!)
+  let enjoyingItemID = LibraryItemID(
+    rawValue: UUID(uuidString: "00000000-0000-0000-0000-000000000102")!)
+  let router = SceneRouter()
+  router.libraryPath = [.item(id: libraryItemID)]
+  router.enjoyingPath = [.item(id: enjoyingItemID)]
+  router.synchronizeSelection(for: .regular)
+
+  router.selectSidebarDestination(.enjoying)
+
+  #expect(router.selectedTab == .enjoying)
+  #expect(router.selectedItemID == enjoyingItemID)
+  #expect(router.libraryPath == [.item(id: libraryItemID)])
+  #expect(router.enjoyingPath == [.item(id: enjoyingItemID)])
+}
+
+@MainActor
 @Test func adaptiveCompositionRoundTripsNestedAndDetailStableIdentifiers() {
   let router = SceneRouter()
   let listID = ListID(
@@ -69,6 +109,40 @@ import Testing
 
   #expect(router.selectedSidebarDestination == .list(id: listID))
   #expect(router.selectedItemID == itemID)
+}
+
+@MainActor
+@Test func adaptiveCompositionRoundTripsEveryCanonicalRouteWithoutPathLoss() {
+  let listID = ListID(
+    rawValue: UUID(uuidString: "00000000-0000-0000-0000-000000000105")!)
+  let itemID = LibraryItemID(
+    rawValue: UUID(uuidString: "00000000-0000-0000-0000-000000000101")!)
+  let sessionID = TrackingSessionID(
+    rawValue: UUID(uuidString: "00000000-0000-0000-0000-000000000201")!)
+  let logEventID = LogEventID(
+    rawValue: UUID(uuidString: "00000000-0000-0000-0000-000000000301")!)
+  let cases: [(tab: AppTab, route: AppRoute)] = [
+    (.library, .pile),
+    (.library, .list(id: listID)),
+    (.library, .item(id: itemID)),
+    (.enjoying, .trackingSession(id: sessionID)),
+    (.logbook, .logEvent(id: logEventID)),
+    (.library, .dataManagement),
+    (.library, .settings),
+  ]
+
+  for testCase in cases {
+    let router = SceneRouter()
+    router.selectedTab = testCase.tab
+    router.setPath([testCase.route], for: testCase.tab)
+    let originalPath = router.path(for: testCase.tab)
+
+    router.synchronizeSelection(for: .regular)
+    router.synchronizeSelection(for: .compact)
+
+    #expect(router.selectedTab == testCase.tab)
+    #expect(router.path(for: testCase.tab) == originalPath)
+  }
 }
 
 @Test func regularSidebarHasExactlyThreePrimaryDestinations() {

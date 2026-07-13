@@ -25,6 +25,21 @@ public enum SidebarDestination: Hashable, Sendable {
       .logbook
     }
   }
+
+  var accessibilityIdentifier: String {
+    switch self {
+    case .library:
+      "dt.sidebar.library"
+    case .enjoying:
+      "dt.sidebar.enjoying"
+    case .logbook:
+      "dt.sidebar.logbook"
+    case .pile:
+      "dt.sidebar.pile"
+    case .list(let id):
+      "dt.sidebar.list.\(id.rawValue.uuidString.lowercased())"
+    }
+  }
 }
 
 @MainActor
@@ -40,6 +55,59 @@ public final class SceneRouter {
   public var columnVisibility: NavigationSplitViewVisibility = .all
 
   public init() {}
+
+  public func path(for tab: AppTab) -> [AppRoute] {
+    switch tab {
+    case .library:
+      libraryPath
+    case .enjoying:
+      enjoyingPath
+    case .logbook:
+      logbookPath
+    }
+  }
+
+  public func setPath(_ path: [AppRoute], for tab: AppTab) {
+    switch tab {
+    case .library:
+      libraryPath = path
+    case .enjoying:
+      enjoyingPath = path
+    case .logbook:
+      logbookPath = path
+    }
+  }
+
+  public func selectSidebarDestination(_ destination: SidebarDestination?) {
+    selectedSidebarDestination = destination
+
+    guard let destination else {
+      selectedItemID = nil
+      return
+    }
+
+    selectedTab = destination.parentTab
+
+    switch destination {
+    case .library:
+      libraryPath = []
+      selectedItemID = nil
+
+    case .pile:
+      libraryPath = [.pile]
+      selectedItemID = nil
+
+    case .list(let id):
+      libraryPath = [.list(id: id)]
+      selectedItemID = nil
+
+    case .enjoying:
+      selectedItemID = enjoyingPath.lastItemID
+
+    case .logbook:
+      selectedItemID = nil
+    }
+  }
 
   public func synchronizeSelection(for composition: RootComposition) {
     switch composition {
@@ -57,31 +125,46 @@ public final class SceneRouter {
 
     switch selectedSidebarDestination {
     case .library, .pile, .list:
-      var routes: [AppRoute] = []
-      switch selectedSidebarDestination {
-      case .pile:
-        routes.append(.pile)
-      case .list(let id):
-        routes.append(.list(id: id))
-      case .library, .enjoying, .logbook:
-        break
-      }
-      if let selectedItemID {
-        routes.append(.item(id: selectedItemID))
-      }
-      libraryPath = routes
+      synchronizeLibraryPath(
+        destination: selectedSidebarDestination,
+        selectedItemID: selectedItemID
+      )
 
     case .enjoying:
-      enjoyingPath.removeAll { route in
-        if case .item = route { return true }
-        return false
-      }
-      if let selectedItemID {
-        enjoyingPath.append(.item(id: selectedItemID))
-      }
+      synchronizeItemSelection(in: &enjoyingPath, selectedItemID: selectedItemID)
 
     case .logbook:
       break
+    }
+  }
+
+  private func synchronizeLibraryPath(
+    destination: SidebarDestination,
+    selectedItemID: LibraryItemID?
+  ) {
+    let currentDestination = libraryPath.lastLibraryDestination ?? .library
+    if currentDestination != destination {
+      libraryPath = destination.libraryBasePath
+      if let selectedItemID {
+        libraryPath.append(.item(id: selectedItemID))
+      }
+      return
+    }
+
+    synchronizeItemSelection(in: &libraryPath, selectedItemID: selectedItemID)
+  }
+
+  private func synchronizeItemSelection(
+    in path: inout [AppRoute],
+    selectedItemID: LibraryItemID?
+  ) {
+    guard path.lastItemID != selectedItemID else { return }
+    path.removeAll { route in
+      if case .item = route { return true }
+      return false
+    }
+    if let selectedItemID {
+      path.append(.item(id: selectedItemID))
     }
   }
 
@@ -121,5 +204,20 @@ extension Array where Element == AppRoute {
         return nil
       }
     }.first
+  }
+}
+
+extension SidebarDestination {
+  fileprivate var libraryBasePath: [AppRoute] {
+    switch self {
+    case .library:
+      []
+    case .pile:
+      [.pile]
+    case .list(let id):
+      [.list(id: id)]
+    case .enjoying, .logbook:
+      []
+    }
   }
 }
