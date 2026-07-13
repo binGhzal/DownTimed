@@ -350,22 +350,22 @@ Expected: all package tests pass with zero warnings under Swift 6 strict concurr
 - Inspect/modify: `Config/Debug.xcconfig`
 - Inspect/modify: `Config/Release.xcconfig`
 - Inspect/modify: `Config/Tests.xcconfig`
-- Create: `DownTimed/App/DownTimedApp.swift`
-- Create: `DownTimed/App/AppEnvironment.swift`
-- Create: `DownTimed/App/RootPhase.swift`
-- Create: `DownTimed/App/RootScene.swift`
-- Create: `DownTimed/Navigation/AppTab.swift`
-- Create: `DownTimed/Navigation/AppRoute.swift`
-- Create: `DownTimed/Navigation/SheetDestination.swift`
-- Create: `DownTimed/Navigation/SceneRouter.swift`
-- Create: `DownTimed/Features/Shell/CompactRootView.swift`
-- Create: `DownTimed/Features/Shell/RegularRootView.swift`
-- Create: `DownTimedTests/AppTabTests.swift`
-- Create: `DownTimedTests/NavigationTests.swift`
+- Modify: `DownTimed/DownTimedApp.swift`
+- Create: `DownTimedPackage/Sources/DownTimedFeature/App/AppEnvironment.swift`
+- Create: `DownTimedPackage/Sources/DownTimedFeature/App/RootPhase.swift`
+- Create: `DownTimedPackage/Sources/DownTimedFeature/App/RootScene.swift`
+- Create: `DownTimedPackage/Sources/DownTimedFeature/Navigation/AppTab.swift`
+- Create: `DownTimedPackage/Sources/DownTimedFeature/Navigation/AppRoute.swift`
+- Create: `DownTimedPackage/Sources/DownTimedFeature/Navigation/SheetDestination.swift`
+- Create: `DownTimedPackage/Sources/DownTimedFeature/Navigation/SceneRouter.swift`
+- Create: `DownTimedPackage/Sources/DownTimedFeature/Features/Shell/CompactRootView.swift`
+- Create: `DownTimedPackage/Sources/DownTimedFeature/Features/Shell/RegularRootView.swift`
+- Create: `DownTimedPackage/Tests/DownTimedFeatureTests/AppTabTests.swift`
+- Create: `DownTimedPackage/Tests/DownTimedFeatureTests/NavigationTests.swift`
 
 **Interfaces:**
 - Consumes: `TrackerQuerying`, `TrackerCommanding`, `InMemoryTrackerService`, and `PreviewFixture.canonical` from Task 2.
-- Produces: one universal `DownTimed` app target, `DownTimedTests`, `DownTimedUITests`, shared `DownTimed` and `DownTimed-CI` schemes, `AppTab`, typed routes, and compact/regular scene shells.
+- Produces: one thin universal `DownTimed` app target, package-owned feature tests, `DownTimedUITests`, shared `DownTimed` and `DownTimed-CI` schemes, `AppTab`, typed routes, and compact/regular scene shells.
 
 - [ ] **Step 1: Inspect and harden the existing XcodeBuildMCP scaffold and configurations**
 
@@ -375,7 +375,8 @@ The checked-in `DownTimed.xcworkspace` and `DownTimed.xcodeproj` scaffold alread
 
 ```swift
 import Testing
-@testable import DownTimed
+import DownTimedDomain
+@testable import DownTimedFeature
 
 @Test func releaseOneContainsExactlyThreeTabs() {
   #expect(AppTab.allCases == [.library, .enjoying, .logbook])
@@ -429,11 +430,25 @@ final class SceneRouter {
 
 - [ ] **Step 5: Implement bootstrap and dependency injection**
 
-`AppEnvironment` holds protocol-typed query/command services. `DownTimedApp` creates the in-memory service once, creates one `SceneRouter` per scene, injects dependencies through typed environment values, and presents `RootScene`. `RootPhase` supports `launching`, `onboarding`, `readyLocal`, and `failed(message:)`; the fixture launch enters `readyLocal` without pretending persistence or cloud exists.
+`AppEnvironment` holds protocol-typed query/command services. In Debug and UI
+tests, the package-owned feature composition creates the in-memory service once
+through a SwiftPM dependency on `DownTimedTestSupport` conditioned with
+`.when(configuration: .debug)`, creates one
+`SceneRouter` per scene, injects dependencies through typed environment values,
+and presents `RootScene`; the Xcode app target remains a thin `ContentView`
+host. Release compiles without TestSupport and enters onboarding/empty local
+state until the selected production store exists. `RootPhase` supports
+`launching`, `onboarding`, `readyLocal`, and `failed(message:)`; the development
+seed enters `readyLocal` without pretending persistence/cloud exists.
 
 - [ ] **Step 6: Implement adaptive shell**
 
-Compact width uses a `TabView` with one independent `NavigationStack` per tab. Regular width uses `NavigationSplitView` with Library, Pile, Lists, Enjoying, and Logbook sidebar destinations, collection content, and stable-ID detail. Use `horizontalSizeClass`, usable width, and accessibility Dynamic Type to select composition; compact iPad multitasking uses the tab shell.
+Compact width uses a `TabView` with one independent `NavigationStack` per tab.
+Regular width uses `NavigationSplitView` whose three primary destinations are
+Library, Enjoying, and Logbook; Pile and Lists are nested Library destinations,
+not additional peers. Collection content and detail use stable IDs. Use
+`horizontalSizeClass`, usable width, and accessibility Dynamic Type to select
+composition; compact iPad multitasking uses the tab shell.
 
 - [ ] **Step 7: Run app tests and build both simulator destinations**
 

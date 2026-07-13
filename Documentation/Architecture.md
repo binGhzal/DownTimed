@@ -42,14 +42,14 @@ DownTimed/
 ├── DownTimed.xcworkspace/
 ├── DownTimed.xcodeproj/
 ├── Config/
-├── DownTimed/                 # SwiftUI app composition and features
-├── DownTimedTests/            # app wiring, navigation, and resource tests
+├── DownTimed/                 # thin app lifecycle host and app resources
 ├── DownTimedUITests/          # end-to-end, adaptive, and accessibility tests
 ├── DownTimedPackage/
 │   ├── Package.swift
 │   ├── Sources/
 │   │   ├── DownTimedDomain/
 │   │   ├── DownTimedApplication/
+│   │   ├── DownTimedFeature/
 │   │   ├── DownTimedStore/
 │   │   ├── DownTimedImportExport/
 │   │   ├── DownTimedSync/
@@ -65,6 +65,13 @@ Only targets with implemented, tested behavior are created. No Player,
 Planner, widget, share, notification, CarPlay, or other placeholder target is
 allowed. The Xcode project is maintained directly with Xcode/XcodeBuildMCP; do
 not introduce XcodeGen, Tuist, CocoaPods, or a web wrapper.
+
+Before the production store exists, Debug and UI-test builds may consume the
+canonical in-memory fixture through a SwiftPM dependency conditioned with
+`.when(configuration: .debug)`. Release builds must compile without
+`DownTimedTestSupport` and present onboarding/empty local state until a selected
+`DownTimedStore` adapter exists; test support is never part of the release
+dependency graph.
 
 Shared schemes and deterministic configuration belong in source control.
 DerivedData, result bundles, user schemes, signing identities, provisioning
@@ -82,7 +89,8 @@ is not architecture.
 | `DownTimedImportExport` | Versioned adapters, staging, bounded parsers/writers, manifests, checksums, dry runs, and rollback receipts | Domain, Application, Foundation/CryptoKit | Feature views or live credentials |
 | `DownTimedSync` | Optional private-iCloud/provider adapters, outbox delivery, cursors, shadows, and conflict evidence | Domain, Application, Store protocols | SwiftUI or canonical secret storage |
 | `DownTimedTestSupport` | Deterministic clocks/IDs, fixtures, in-memory adapters, and failure injection | The core targets required by tests | Release app linkage |
-| App target | Scene composition, SwiftUI presentation, routing, accessibility, and dependency injection | Application protocols and selected adapters | Persistence records, CloudKit records, provider calls from views |
+| `DownTimedFeature` | SwiftUI presentation, typed routing, adaptive composition, accessibility, and feature-local state | Domain and Application protocols | Persistence records, CloudKit records, or provider calls from views |
+| App target | App lifecycle, app resources, and composition of the feature root | `DownTimedFeature` and selected bootstrap dependencies | Business rules, duplicated feature UI, or persistence queries |
 
 ```mermaid
 flowchart TD
