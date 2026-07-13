@@ -66,12 +66,13 @@ Planner, widget, share, notification, CarPlay, or other placeholder target is
 allowed. The Xcode project is maintained directly with Xcode/XcodeBuildMCP; do
 not introduce XcodeGen, Tuist, CocoaPods, or a web wrapper.
 
-Before the production store exists, Debug and UI-test builds may consume the
-canonical in-memory fixture through a SwiftPM dependency conditioned with
-`.when(configuration: .debug)`. Release builds must compile without
-`DownTimedTestSupport` and present onboarding/empty local state until a selected
-`DownTimedStore` adapter exists; test support is never part of the release
-dependency graph.
+Before the production store exists, the app presents an honest onboarding or
+empty-local shell and does not link `DownTimedTestSupport`. SwiftPM does not
+support conditioning a target dependency on Debug versus Release, so the
+feature target must never depend on TestSupport. Feature tests depend on
+TestSupport directly and inject the canonical in-memory adapter through public
+composition interfaces. Release and Debug app builds therefore share the same
+clean dependency graph until a selected `DownTimedStore` adapter exists.
 
 Shared schemes and deterministic configuration belong in source control.
 DerivedData, result bundles, user schemes, signing identities, provisioning

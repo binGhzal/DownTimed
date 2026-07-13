@@ -4,7 +4,7 @@
 
 **Goal:** Deliver the first runnable DownTimed SwiftUI application for iPhone and iPad with the approved Library, Enjoying, and Logbook system, deterministic in-memory data, a pure Swift core package, and repeatable Xcode builds and tests.
 
-**Architecture:** A universal SwiftUI app target owns scene composition and adaptive navigation. `DownTimedPackage` owns stable domain values, application projections, commands, and an actor-isolated in-memory adapter; app views consume those interfaces without SwiftData, CloudKit, provider calls, or persistence objects. Compact scenes use three independent navigation stacks, while regular-width iPad scenes use a `NavigationSplitView` backed by the same stable IDs.
+**Architecture:** A thin universal SwiftUI app target hosts package-owned scene composition and adaptive navigation. `DownTimedPackage` owns stable domain values, application projections, commands, and a test-only actor-isolated in-memory adapter; app views consume protocol interfaces without SwiftData, CloudKit, provider calls, or persistence objects. Compact scenes use three independent navigation stacks, while regular-width iPad scenes use a `NavigationSplitView` backed by the same stable IDs.
 
 **Tech Stack:** Xcode 27, Swift 6.4 strict concurrency, iOS/iPadOS 26.0 minimum, SwiftUI, Observation, Foundation, Swift Testing, XCTest/XCUITest, SF Symbols, asset catalogs, and XcodeBuildMCP.
 
@@ -364,7 +364,7 @@ Expected: all package tests pass with zero warnings under Swift 6 strict concurr
 - Create: `DownTimedPackage/Tests/DownTimedFeatureTests/NavigationTests.swift`
 
 **Interfaces:**
-- Consumes: `TrackerQuerying`, `TrackerCommanding`, `InMemoryTrackerService`, and `PreviewFixture.canonical` from Task 2.
+- Consumes: `TrackerQuerying` and `TrackerCommanding` from Task 2. Feature tests consume `InMemoryTrackerService` and `PreviewFixture.canonical` by depending on TestSupport directly; the feature and app targets never do.
 - Produces: one thin universal `DownTimed` app target, package-owned feature tests, `DownTimedUITests`, shared `DownTimed` and `DownTimed-CI` schemes, `AppTab`, typed routes, and compact/regular scene shells.
 
 - [ ] **Step 1: Inspect and harden the existing XcodeBuildMCP scaffold and configurations**
@@ -430,16 +430,15 @@ final class SceneRouter {
 
 - [ ] **Step 5: Implement bootstrap and dependency injection**
 
-`AppEnvironment` holds protocol-typed query/command services. In Debug and UI
-tests, the package-owned feature composition creates the in-memory service once
-through a SwiftPM dependency on `DownTimedTestSupport` conditioned with
-`.when(configuration: .debug)`, creates one
-`SceneRouter` per scene, injects dependencies through typed environment values,
-and presents `RootScene`; the Xcode app target remains a thin `ContentView`
-host. Release compiles without TestSupport and enters onboarding/empty local
-state until the selected production store exists. `RootPhase` supports
-`launching`, `onboarding`, `readyLocal`, and `failed(message:)`; the development
-seed enters `readyLocal` without pretending persistence/cloud exists.
+`AppEnvironment` holds protocol-typed query/command services and is accepted by
+the package-owned feature composition. Feature tests create the canonical
+in-memory service once through their direct `DownTimedTestSupport` dependency
+and inject it. The Xcode app target remains a thin `ContentView` host and never
+depends on TestSupport. Until a selected production store exists, both Debug and
+Release app builds present the same honest onboarding/empty-local shell while
+retaining the real navigation hierarchy. `RootPhase` supports `launching`,
+`onboarding`, `readyLocal`, and `failed(message:)`; tests may enter `readyLocal`
+with an injected environment without pretending persistence or cloud exists.
 
 - [ ] **Step 6: Implement adaptive shell**
 
