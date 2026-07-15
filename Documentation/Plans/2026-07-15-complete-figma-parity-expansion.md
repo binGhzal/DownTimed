@@ -43,27 +43,27 @@
 - Consumes: Figma file `Y5KzcyAvFffRRKexBgps2b`, prototype page node `126:85`, existing screen codes and node IDs from Product 19.
 - Produces: a dated baseline containing top-level pages, A–J section IDs, reusable component IDs, variable names, font inventory, representative screenshots, reaction counts, and current contradiction nodes.
 
-- [ ] **Step 1: Capture current structural metadata**
+- [x] **Step 1: Capture current structural metadata**
 
 Call Figma metadata for the top-level document, node `3:2`, page `126:85`, and the ten A–J section nodes. Record the returned IDs and names without changing Figma.
 
-- [ ] **Step 2: Capture representative design context**
+- [x] **Step 2: Capture representative design context**
 
 Call Figma design context and screenshots for `L01` (`128:506`), `E01` (`135:396`), `G01` (`137:6890`), `L06` (`154:2127`), `L07` (`156:2247`), `C07` (`192:25270`), and `SET03` (`175:9371`). Use matching viewport screenshots for future comparisons.
 
-- [ ] **Step 3: Inventory components and variables**
+- [x] **Step 3: Inventory components and variables**
 
 Use Figma read APIs to record local components, component sets, local variables, remote variable aliases, SF Pro font styles, and existing Apple-kit instances. Confirm `Exploration/iPhone Shell`, `Exploration/Artwork Card`, `Exploration/List Summary`, progress stepper `209:81122`, and Apple switch `210:180091` still resolve.
 
-- [ ] **Step 4: Re-run design-system search**
+- [x] **Step 4: Re-run design-system search**
 
 Search the iOS/iPadOS 26 library for navigation, sidebar, toolbar, tabs, menu, form row, sheet, popover, action sheet, widget, control, text field, search field, and section-title components. Record component keys used by later tasks.
 
-- [ ] **Step 5: Write the baseline artifact**
+- [x] **Step 5: Write the baseline artifact**
 
 Create `figma-expansion-baseline.md` with timestamp, Figma URL, source node IDs, screenshot links/paths, component keys, variable names, reaction count, known contradictions, and the statement that this is structural evidence rather than Present-mode or runtime proof.
 
-- [ ] **Step 6: Verify the baseline**
+- [x] **Step 6: Verify the baseline**
 
 Run:
 
@@ -83,27 +83,27 @@ Expected: every named checkpoint appears and `git diff --check` prints nothing.
 - Consumes: existing variables, Apple-kit components, current iPhone/iPad shells, `RCPT01`, error-state frames, and Data Card patterns.
 - Produces: local components named `DownTimed/iPhone Push Shell`, `DownTimed/iPhone Page Sheet`, `DownTimed/iPad Split Shell`, `DownTimed/Item Card`, `DownTimed/Data Card`, `DownTimed/Form Row`, `DownTimed/Filter Chip`, `DownTimed/Active Filter Banner`, `DownTimed/Status Row`, `DownTimed/Preview Sheet`, `DownTimed/Receipt`, `DownTimed/State Panel`, `DownTimed/Command Menu`, `DownTimed/Metadata Diff Row`, `DownTimed/Stats Card`, and `DownTimed/Stats Table`.
 
-- [ ] **Step 1: Create a component workbench section**
+- [x] **Step 1: Create a component workbench section**
 
 Create `K00 — DownTimed Component Workbench` to the right of the existing J section with enough spacing to avoid overlap. Use auto layout and semantic variables.
 
-- [ ] **Step 2: Promote shell components**
+- [x] **Step 2: Promote shell components**
 
 Create the iPhone push/page-sheet shells and iPad source/content/detail shell by extracting existing anatomy without detaching Apple-kit instances.
 
-- [ ] **Step 3: Promote content components**
+- [x] **Step 3: Promote content components**
 
 Create artwork-rich Item Card and configurable Data Card variants for poster, square, landscape, compact, and data-oriented presentations.
 
-- [ ] **Step 4: Promote form and state components**
+- [x] **Step 4: Promote form and state components**
 
 Create the form row, filter chip/banner, status/provenance row, preview sheet, receipt, empty/offline/error/recovery panel, command menu, and metadata diff row.
 
-- [ ] **Step 5: Promote statistics components**
+- [x] **Step 5: Promote statistics components**
 
 Create Stats Card and accessible Stats Table variants that preserve a text alternative and do not rely on color alone.
 
-- [ ] **Step 6: Validate the workbench**
+- [x] **Step 6: Validate the workbench**
 
 Inspect a screenshot at original detail. Verify SF Pro, semantic variables, lime-only tint, radii, spacing, artwork fit, component naming, and no detached Apple-kit instance. Record every component node ID in Product 19.
 
