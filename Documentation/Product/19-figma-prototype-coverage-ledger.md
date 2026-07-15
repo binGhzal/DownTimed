@@ -42,8 +42,8 @@ Original iPad page: [02 — iPad Original Prototype](https://www.figma.com/desig
 |---|---|---|
 | Page identity | **Verified** | Page `126:85` exists as `02 — iPad Original Prototype`. |
 | Competitor boundary | **Verified** | `DEC-IPAD-DESIGN-001` is honored: no Sofa or Listy iPad screen was captured, inferred, or copied. Accepted product semantics may inform DownTimed, but its iPad layout, navigation, and size-class behavior are original. |
-| Prototype reaction graph | **Verified** | The current screen graph contains 995 actions across 995 reaction-bearing nodes and 131 named screen roots in ten sections: 960 Navigate, 10 Back, and 25 Change To actions. Its 112 unique destinations all resolve to a screen root or compatible component state. The reusable chapter-stepper and Apple-switch state machines add 30 internal Change To transitions. No action or visible screen copy enters Player or Planner. This is structural graph evidence, not a Present-mode walkthrough. |
-| Representative visual QA | **Verified** | Representative screens across Sections E through J were rendered and visually inspected, including list controls, bulk actions, tracking recovery, TV completion/resurfacing, exact destination selection and receipts, reciprocal switches, the 0-through-14 progress stepper, sync coordination, read-only presentation, and compact task-preservation endpoints. Specific clipping, title, hierarchy, action-scope, and compact-width issues were corrected and re-rendered. |
+| Prototype reaction graph | **Verified** | The current screen graph contains 1,070 actions across 1,070 reaction-bearing nodes and 149 named screen roots in eleven sections. The 18 Section K roots contribute 75 actions, including two native Back actions. The reusable component workbench, chapter-stepper, and Apple-switch harnesses add 35 internal actions, producing 1,105 page actions total. All 142 unique navigation destinations resolve, with zero null, missing, cross-page, or invalid-type destinations. No release-one action enters a disconnected Later placeholder. This is structural graph evidence, not a Present-mode walkthrough. |
+| Representative visual QA | **Verified** | Representative screens across Sections E through K were rendered and visually inspected, including list controls, bulk actions, tracking recovery, TV completion/resurfacing, exact destination selection and receipts, reciprocal switches, the 0-through-14 progress stepper, sync coordination, read-only presentation, compact task-preservation endpoints, and all five contradiction corrections. Source corrections were compared against their saved same-viewport baselines; specific clipping, title, hierarchy, action-scope, and compact-width issues were corrected and re-rendered. |
 | iPhone/iPad language comparison | **In progress** | Approved iPhone reference `15:215` and iPad Library `L01` were inspected together for shared hierarchy, artwork, metadata, semantic surfaces, and restrained lime. The iPhone Pile fixture contains stale category/progress metadata; the iPad uses the canonical Harbor/Mosslight/Copper fixture. The approved iPhone reference must not be silently rewritten. |
 | Present-mode walkthrough | **Planned** | Structural reactions are valid, but the complete click-through, keyboard order, focus return, system handoffs, and all visible secondary controls still require human Present-mode review. |
 
@@ -63,7 +63,7 @@ Figma node IDs are evidence locators, not stable product identifiers. Update a r
 | `H — Library and Capture Completion` | `186:6962` | **In progress** | Pile, item editing, file-import review, list view controls, Ingredient creation, exact-scope bulk actions, group creation, capture-origin list types, completed-item visibility, built Smart List rules, exact capture destinations, and drag/move destination receipts. |
 | `I — Tracking, TV and Logbook Completion` | `186:6963` | **In progress** | Journal entry editing, mode-change review, pause/recovery, TV watched-through review, caught-up resurfacing, activity receipts, event removal, attachments/people, filtering, and Stats calculation help. |
 | `J — Data, Sync and Resize Completion` | `186:6964` | **In progress** | System-share boundary, import pause/cancel, restore outcomes, Trakt coordinator election/handoff/offline/disconnect, iCloud account-change/local-only states, read-only Library, and five compact task-preservation endpoints. |
-| `K — Correct Existing Contradictions` | `233:186578` | **In progress** | `K00` contains the verified reusable DownTimed component workbench. `K01`–`K05` remain planned contradiction-correction flows. |
+| `K — Correct Existing Contradictions` | `233:186578` | **Verified** | `K00` contains the verified reusable DownTimed component workbench. Eighteen connected `K01`–`K05` screen roots correct the five source contradictions with 75 valid actions, exact results, cancel paths, receipts, and undo. This bounded status is not whole-prototype approval. |
 
 ## Current screen locator
 
@@ -125,24 +125,24 @@ Figma node IDs are evidence locators, not stable product identifiers. Update a r
 | `C04B`, `C04A`, `C04M` | `208:14461`, `208:14676`, `208:14891` | Exact receipts for capture to Books to Read, Audiobooks, and This Month. |
 | `C05` | `167:6094` | URL, ISBN, or RSS recognition with manual fallback. |
 | `C06` | `171:7080` | First-class manual item creation. |
-| `C07` | `192:25270` | Local file review with duplicate and issue counts before capture review. |
+| `C07` | `192:25270` | Main-app Files/Open In review with duplicate and issue counts; it is deliberately distinct from Share Extension staging. |
 | `PILE01` | `187:17798` | Pile as a first-class unsorted inbox with review and list-placement paths. |
 | `ITEM01` | `187:17864` | Personal metadata and list-placement editing without provider overwrite. |
 | `L06` | `154:2127` | Todo list detail with completed-item semantics. |
-| `L07` | `156:2247` | Inspectable Smart List rule editor. |
-| `L08` | `157:2367` | Ingredient/custom-field editor. |
+| `L07` | `156:2247` | Inspectable deterministic Smart List rule editor entered through a bundled template. |
+| `L08` | `157:2367` | Ingredient/custom-field editor using an approved Number example. |
 | `L09` | `157:9285` | Multi-selection state. |
 | `L10` | `157:9663` | Exact-scope move preview. |
 | `L11` | `157:9897` | Move receipt. |
 | `L12` | `167:5902` | Collection list detail. |
 | `L13` | `175:9549` | Create List with explicit Todo, Collection, and Smart semantics. |
 | `LIST01` | `192:25325` | Reusable filter, sort, layout, grouping, and completed-item visibility controls. |
-| `ING01` | `192:25422` | New Ingredient creation with type, category scope, and select values. |
+| `ING01` | `192:25422` | New Ingredient creation with an approved Number example, category scope, and select values. |
 | `BULK01`–`BULK03` | `192:25493`, `192:37086`, `192:37184` | Exact-scope assign, copy, and remove previews. |
 | `GRP01` | `192:25590` | Group creation with note, order, appearance, and initial-list context. |
 | `L13C`, `L13T`, `L13S` | `192:25627`, `192:41880`, `192:41918` | Capture-origin Collection, Todo, and Smart List selection states. |
 | `L06E` | `192:25664` | Todo list with completed items deliberately revealed and still inspectable. |
-| `L07B` | `192:43451` | Built Smart List rule plus current preview results. |
+| `L07B` | `192:43451` | Applied template, inspectable deterministic Smart List rule, and current preview results. |
 | `CAT01` | `171:7262` | Category dependencies and safe retirement/migration. |
 | `ORG01` | `171:7478` | Lists and groups organization. |
 | `IN01` | `171:7662` | Receive an independent list copy with duplicate review. |
@@ -172,9 +172,9 @@ Figma node IDs are evidence locators, not stable product identifiers. Update a r
 | `Q02` | `172:6661` | Quick Log Now local-save receipt with undo path. |
 | `Q03` | `175:9726` | Historical Quick Log receipt. |
 | `TV01` | `169:4782` | Show/season progress and next episode. |
-| `TV02` | `169:4961` | Spoiler-safe episode detail and unaired protection. |
+| `TV02` | `169:4961` | Spoiler-safe episode detail with unaired protection by default and an explicit review boundary. |
 | `TV03` | `188:7239` | Explicitly revealed spoiler state with a reversible hide action. |
-| `TV04` | `188:7384` | TV-specific watched-through review with exact episode scope. |
+| `TV04` | `188:7384` | TV-specific watched-through review with exact eligible, unaired, and specials scope. |
 | `TV05` | `188:7423` | Caught Up → newly aired → returned to Continue sequence. |
 | `RCPT01` | `188:7276` | Local activity-save receipt with Logbook and undo routes. |
 | `G05` | `188:7200` | Exact event-removal review. |
@@ -231,6 +231,19 @@ Figma node IDs are evidence locators, not stable product identifiers. Update a r
 | DownTimed/Stats Card | `233:260059` | Auto-layout metric card whose value, label, and explanation remain available as text. |
 | DownTimed/Stats Table | `233:260067` | Auto-layout plain-text companion for chart data with three configurable label/value rows. |
 
+### Section K contradiction-correction screens
+
+| Flow | Screen roots | Verified evidence |
+|---|---|---|
+| `K01A`–`K01D` | `253:85`, `253:156`, `253:750`, `253:832` | Completion changes only the selected Todo placement. A separate command previews exact sibling placements before a cross-list mutation and ends in an exact reversible receipt. |
+| `K02A`–`K02B` | `254:509`, `254:602` | The picker contains exactly Text, Number, Date, Link, Checkbox, Single Select, and Multi Select. Saving `Replay Value — Number` produces a reversible receipt. |
+| `K03A`–`K03D` | `255:85`, `255:590`, `255:1637`, `255:2053` | An unaired episode is excluded by default, can be included only through explicit reviewed confirmation, records exact scope, supports cancel and undo, and reopens review when provider date evidence changes. |
+| `K04A`–`K04D` | `257:273`, `257:338`, `257:366`, `257:633` | The Share Extension stages a temporary handoff only. The main app claims it, resolves identity and destination, commits canonical data, emits an exact receipt, and cleans up the stage; cancel paths do not commit. |
+| `K05A`–`K05D` | `258:85`, `258:138`, `259:19264`, `258:2520` | Smart List creation begins with template or from-scratch choice, keeps rules and match count inspectable, saves an exact result, and provides change-method and undo paths without natural-language parsing. |
+
+The complete node, screenshot, comparison, and limitation manifest is
+[Figma Task 3 — Contradiction Corrections](../Research/Competitor-Audit-2026-07-15/current-parity-recheck/figma-task-3-corrections/README.md).
+
 ## Adaptive-frame coverage
 
 | Checkpoint | Current target | Status | Remaining evidence |
@@ -254,14 +267,14 @@ A visible control is not a completed flow. **In progress** below means the requi
 | Prototype flow | Current evidence | Status | Remaining prototype or decision work |
 |---|---|---|---|
 | First launch → privacy → private-iCloud choice → categories/migration → Library | `ONB01` → `ONB02` → `ONB03` → `L01` | **In progress** | Both iCloud choices and skip are wired; Present-mode walkthrough and unavailable-account runtime states remain. |
-| Global search, URL/identifier, local file, or manual capture → duplicate review → destination → receipt | `S01`, `C01`–`C07`, `C03B`, `C03A`, `C03M`, `C04B`, `C04A`, `C04M`, `L13C`, `L13T`, `L13S` | **In progress** | Search, URL/ISBN/RSS fallback, local file review, manual item, duplicate evidence, four explicit destination selections, and destination-specific receipts are represented; provider runtime, file picker, and Present-mode traversal remain. |
-| Library/list → item/list detail → organization, view controls, or placement | `L01`, `PILE01`, `ITEM01`, `L06`–`L13`, `LIST01`, `ING01`, `GRP01`, `ORG01`, `CAT01` | **In progress** | Todo/Collection/Smart, Pile, completed visibility, groups, categories, Ingredients, creation, view controls, and item editing are represented; rename/archive variants and Present-mode traversal remain. |
+| Global search, URL/identifier, Files/Open In, Share Extension staging, or manual capture → review → destination → receipt | `S01`, `C01`–`C07`, `C03B`, `C03A`, `C03M`, `C04B`, `C04A`, `C04M`, `L13C`, `L13T`, `L13S`, `K04A`–`K04D` | **In progress** | Search, URL/ISBN/RSS fallback, main-app file review, staging-only extension handoff, main-app canonical commit, manual item, duplicate evidence, four explicit destination selections, and destination-specific receipts are represented; provider runtime, native file/extension lifecycle, entitlement architecture, and Present-mode traversal remain. |
+| Library/list → item/list detail → organization, view controls, or placement | `L01`, `PILE01`, `ITEM01`, `L06`–`L13`, `LIST01`, `ING01`, `GRP01`, `ORG01`, `CAT01`, `K01A`–`K02B`, `K05A`–`K05D` | **In progress** | Todo/Collection/Smart, placement-local completion, explicit cross-list preview, Pile, completed visibility, groups, categories, the seven release-one Ingredient types, deterministic Smart List creation, view controls, and item editing are represented; full lifecycle variants and Present-mode traversal remain. |
 | Multi-select → exact assign/move/copy/remove preview → result or receipt where applicable | `L09` → `BULK01`–`BULK03` or `L10` → resulting view or `L11` | **In progress** | All four action scopes and the reversible action switcher are represented. Move has the dedicated `L11` receipt; assign, copy, and remove return to resulting views. Partial failure, stale destination, and Present-mode traversal remain runtime/review evidence. |
 | Drag item to a list plus picker/menu/keyboard equivalent | `DND01`, `DND02`, `DND02P`, `DND02B`, `DND03`, `DND04C`, `DND04P`, `DND04B`, `L11` | **In progress** | Valid drop, disabled invalid Smart List destination, three explicit picker destinations, destination-specific receipts, cancellation, and keyboard equivalent are connected. Actual pointer/drag gesture behavior, announcements, interwindow validation, and Present-mode traversal remain runtime or review evidence. |
 | Start/change tracking → progress/checklist/journal/Just Enjoying → pause/recover/finish | `T01`–`T08`, `T05A`, `RCPT01`, `E01` | **In progress** | All five modes, the complete 0-through-14 Simple Counter interaction, journal entry, mode-change review, pause/recovery, partial completion, and local receipt are represented; persistence, accessibility increments, conversion, and retry semantics still require runtime proof. |
 | Quick Log Now or Choose Date → saved receipt → Logbook | `Q02`, `Q01` → `Q03` → `G01` | **In progress** | Both time paths and receipts are wired; duplicate-prevention/retry behavior remains runtime evidence. |
-| TV show/season → spoiler-safe episode → watched-through review → receipt/Logbook | `TV01`–`TV05`, `RCPT01`, `G01` | **In progress** | Unaired protection, explicit spoiler reveal, watched-through scope, caught-up state, and new-episode resurfacing are represented; provider reorder and range undo remain runtime proof. |
-| Logbook → filter/event detail → correct/note/remove → return | `G01`, `G03`–`G06`, `N02`, `RCPT01` | **In progress** | Filtering, occurrence-scoped correction, lineage, context, and exact removal review are represented; rating remains intentionally blocked by `DEC-RATING-001`, and projection rebuild needs runtime proof. |
+| TV show/season → spoiler-safe episode → watched-through review → receipt/Logbook | `TV01`–`TV05`, `K03A`–`K03D`, `RCPT01`, `G01` | **In progress** | Unaired protection, explicit reviewed override, changed-provider-date recovery, spoiler reveal, watched-through scope, exact receipt and undo, caught-up state, and new-episode resurfacing are represented; runtime provider ordering, timezone, persistence, and idempotent undo remain. |
+| Logbook → filter/event detail → correct/note/remove → return | `G01`, `G03`–`G06`, `N02`, `RCPT01` | **In progress** | Filtering, occurrence-scoped correction, lineage, context, and exact removal review are represented; the approved optional five-star rating path remains for Section N, and projection rebuild needs runtime proof. |
 | Private note, attachment, and people context | `N01`, `N02` | **In progress** | Private roles, attachment context, and name-only companions exist; Contacts denial and file-picker behavior remain runtime checks. |
 | Send/receive an independent list copy | `SH01`, `SYS02`, `IN01` | **In progress** | Export/import review and the native system boundary are represented without recreating iPadOS; native share/file pickers and inbound duplicate branches need runtime/Present review. |
 | Settings/data/import/restore → return | `SET01`–`SET03`, `DATA01`–`DATA09`, `TR01` | **In progress** | Import pause/cancel and verified/rolled-back terminal receipts are represented; the native document picker, conflict-resolution policy, and focus return remain open or runtime evidence. |
@@ -278,7 +291,11 @@ A visible control is not a completed flow. **In progress** below means the requi
 - Recommendations and resurfacing support continuity and context without presenting downtime as overdue work.
 - User-entered values remain authoritative; provider data is visibly supplemental and replaceable.
 - iCloud is disclosed as private and default-on, with an explicit opt-out before activation.
-- Player, Planner, widgets, controls, App Groups, and a Share extension remain outside the release-one prototype.
+- Player, Planner, Trips, Reader, Intelligence, advanced Ingredients, component
+  ratings, Mac, expanded recommendations, and expanded provider integrations
+  are planned for the disconnected Later page. The approved Share Extension
+  workflow is represented without claiming that a target, App Group,
+  entitlement, identifier, or protection contract exists.
 
 ## Unresolved decisions—do not design through them
 
@@ -290,10 +307,9 @@ A visible control is not a completed flow. **In progress** below means the requi
 | `DEC-DELETE-001`, `DEC-ERASE-RECOVERY-001`, `DEC-DEVICE-ERASE-QUARANTINE-001`, `DEC-ERASE-BARRIER-001` | Do not freeze Trash duration, permanent-delete copy, recovery promises, or cross-device erase behavior. |
 | `DEC-BACKUP-001`, `DEC-BACKUP-SCHEDULE-001`, `DEC-RESTORE-ACCOUNT-001` | Do not promise encryption, schedule, retention, key recovery, or automatic cross-account restore. |
 | `DEC-SEARCH-001` | Local-first search is required; do not add trending or unapproved search-token behavior. |
-| `DEC-RATING-001` | Do not select stars, ten points, thumbs, or any required first-party rating control. |
 | `DEC-DEVICE-REGISTRY-001` | Trakt coordinator screens may demonstrate one reviewed uploader, but they cannot select a private-iCloud device registration, acknowledgement, retirement, or takeover protocol. |
 | `DEC-LOCALIZATION-001` | Keep copy externalizable and layouts RTL-safe without advertising an unresolved launch-language set. |
-| `DEC-SYSTEM-EXTENSIONS-001` | Do not add widgets, controls, a Share extension, App Group, or extension entitlement to release one. |
+| Share Extension implementation gate | The staging-only prototype outcome is approved. Do not add an Xcode target, App Group, entitlement, identifier, protection class, or command contract until the architecture decision records them. |
 
 ## Known prototype limits and deliberately open paths
 
@@ -306,6 +322,9 @@ A visible control is not a completed flow. **In progress** below means the requi
   merge, restore, or move data between iCloud accounts.
 - `SYS02` documents the handoff boundary but does not recreate the iPadOS share
   interface.
+- `K04A` through `K04D` prove only the approved extension-to-main-app product
+  contract. They do not establish a target, App Group, entitlement, protection
+  class, persistence mechanism, or exactly-once runtime behavior.
 - `RZ01` through `RZ05` prove static compact compositions only. Stage Manager,
   rotation, live resizing, focus, scrolling, keyboard, pointer, and interruption
   restoration still require SwiftUI runtime evidence.
@@ -323,7 +342,7 @@ SwiftUI implementation must remain paused until:
 1. the user reviews this exact Figma prototype and explicitly approves it;
 2. the full Present-mode walkthrough checks primary, alternate, cancel, failure, receipt, return, and focus behavior;
 3. the connected resize-preservation endpoints and drag/drop alternatives are reviewed in Present mode, with actual gesture, focus, interwindow, stale-drop, and command non-replay behavior reserved for runtime validation;
-4. all current reaction destinations remain valid and no route enters Player, Planner, competitor-derived iPad UI, or an unapproved extension;
+4. all current reaction destinations remain valid and no release-one route enters a disconnected Later placeholder, competitor-derived iPad UI, or an unapproved system target;
 5. every visible choice affected by an open `DEC-*` gate remains neutral or the decision is resolved in [00](00-scope-and-decisions.md) and propagated to its owners; and
 6. the approved iPhone fixture discrepancy is resolved deliberately rather than silently changing the approved reference.
 

@@ -20,10 +20,11 @@ DownTimed does **not** yet have defensible Sofa or Listy feature parity.
 - [Listy is explicitly excluded](16-comparator-parity-ledger.md) from the
   current atomic denominator. Its evidence is current and useful, but still
   qualitative and platform-scoped.
-- The [Figma coverage ledger](19-figma-prototype-coverage-ledger.md) records 131
-  screen roots and 1,025 structural transitions, but keeps every flow **In
-  progress**. It is not Present-mode, persistence, accessibility, sync, or
-  runtime proof.
+- The [Figma coverage ledger](19-figma-prototype-coverage-ledger.md) records 149
+  screen roots, 1,070 screen actions, and 35 separate reusable-harness actions.
+  Section K is verified as a bounded correction cluster, but the complete
+  prototype remains **In progress**. It is not Present-mode, persistence,
+  accessibility, sync, or runtime proof.
 - The current prototype is a strong release-one foundation. It already covers
   the correct private, local-first product model, but it is not yet complete
   enough to approve implementation as Sofa/Listy-equivalent.
@@ -68,16 +69,20 @@ Listy sources used to reconcile the installed apps:
 | `decision-gated` | An open `DEC-*` choice must be resolved before final UI or implementation. |
 | `deferred-or-rejected` | The outcome is intentionally outside release one or conflicts with the product boundary. |
 | `runtime-only` | Figma may show the state, but only SwiftUI/runtime tests can verify it. |
+| `resolved-prototype` | A former contradiction has current connected Figma evidence and passed its bounded structural and visual checks; runtime proof may still remain. |
 
-## Fix these contradictions first
+## Resolved P0 contradictions
 
-| Priority | Prototype evidence | Conflict | Required correction |
+| Priority | Source and Section K evidence | Resolution | Remaining boundary |
 |---|---|---|---|
-| P0 | `L06` (`154:2127`), `L11` (`157:9897`), and `L13` (`175:9549`) | The prototype says completing an item hides it from every Todo List. Approved ownership makes completion local to one canonical `ListEntry`; sibling placements do not mutate. | Change the copy and result to list-entry-local completion. Any cross-list operation must be a separate previewed bulk command, not an implicit side effect. |
-| P0 | `L08` (`157:2367`) and `ING01` (`192:25422`) | “Price Paid — Currency” violates the locked seven release-one field types. Currency and Formula are deferred. | Replace it with an approved type or label it as a clearly deferred example outside the release-one flow. |
-| P0 | generic checklist `T04` (`169:4421`), protected episode `TV02` (`169:4961`), revealed episode `TV03` (`188:7239`), and watched-through review `TV04` (`188:7384`) | The prototype hard-prohibits marking unaired episodes or leaves no reviewed exception path. The approved flow supports an explicit reviewed include-unaired choice; older and newer Sofa sources also conflict. | Show the protected default plus a separately confirmed include-unaired branch. Never change unaired state silently. |
-| P0 | `C07` (`192:25270`) | “Share Sheet” reads as an approved inbound Share Extension even though no extension, App Group, or entitlement is approved. | Relabel the current path as main-app Open In/shared-file handoff, or mark the inbound extension path Later under `DEC-SYSTEM-EXTENSIONS-001`. |
-| P0 | `L07` and `L07B` | “Describe it” designs through an unresolved natural-language parser/model grammar. Ask DownTimed and Foundation Models are deferred. | Keep structured inspectable rules. Move natural-language creation behind an explicit later decision with deterministic fallback, correction, and device/language boundaries. |
+| P0 | `L06`, `L11`, `L13`; `K01A`–`K01D` (`253:85`, `253:156`, `253:750`, `253:832`) | `resolved-prototype`: completion is placement-local. Cross-list completion is a separate exact-scope preview, receipt, and undo. | SwiftUI persistence and sibling-list isolation tests remain required. |
+| P0 | `L08`, `ING01`; `K02A`–`K02B` (`254:509`, `254:602`) | `resolved-prototype`: release one exposes exactly Text, Number, Date, Link, Checkbox, Single Select, and Multi Select. | Currency and Formula are absent from release one and planned for the disconnected Advanced Ingredients Later card. |
+| P0 | `T04`, `TV02`, `TV03`, `TV04`; `K03A`–`K03D` (`255:85`, `255:590`, `255:1637`, `255:2053`) | `resolved-prototype`: unaired episodes are protected by default and require explicit reviewed inclusion, with exact receipt, date-change recovery, cancel, and undo. | Runtime provider ordering, timezone, persistence, and idempotent undo remain. |
+| P0 | `C07`; `K04A`–`K04D` (`257:273`, `257:338`, `257:366`, `257:633`) | `resolved-prototype`: Files/Open In is a main-app review path; the Share Extension can only stage a temporary handoff for main-app review and canonical commit. | The target, App Group, entitlement, identifiers, protection class, and exactly-once implementation contract remain an architecture gate. |
+| P0 | `L07`, `L07B`; `K05A`–`K05D` (`258:85`, `258:138`, `259:19264`, `258:2520`) | `resolved-prototype`: release-one Smart Lists begin with a template or inspectable from-scratch rules. | Natural-language creation is planned for the disconnected Intelligence Later card. |
+
+The complete visual comparisons and audit boundary are recorded in
+[Figma Task 3 — Contradiction Corrections](../Research/Competitor-Audit-2026-07-15/current-parity-recheck/figma-task-3-corrections/README.md).
 
 ## Release-one organization gaps
 
@@ -103,20 +108,20 @@ the shared core of Sofa, Listy, and DownTimed.
 | Ingredient administration | `partial` | Add suggested templates, global order, field/category/session/checkpoint scope, conditional availability, number formats, link title plus URL, select-option identity/reorder/migration, disable/retire/delete, receipts, and Smart-rule repair. |
 | Custom-category administration | `specified-not-prototyped` | Add create/edit pages for name, symbol, artwork shape, default tracking/checkpoint type, assigned fields, Smart/grouping availability, Enjoying visibility, templates/suggestions, and dependency-aware retirement. `CAT01` only previews dependencies. |
 | Full command menus | `partial` | Prove item/list commands for pin, copy, move, repeat, Log Again, deep link, remove placement, archive, trash, and undo with scope-aware language. |
-| Starter/example lists | `candidate-decision` | Listy exposes inspiration/downloadable examples. A private bundled template gallery or recipient-owned package could reduce setup friction without accounts or publication. |
+| Starter/example lists | `specified-not-prototyped` | Add the approved private bundled template gallery and recipient-owned package import without accounts or publication. |
 
 ## Capture, onboarding, search, and item gaps
 
 | Outcome | Status | Missing coverage |
 |---|---|---|
 | Post-capture next step | `partial` | After saving, offer Organize only, Start Tracking, Quick Log, or Add to Logbook with an explicit date. Preserve the user's original destination. |
-| Share-capture richness | `decision-gated` | Listy previews the link, accepts a note, suggests destinations, and can create a list in-flow. DownTimed may mirror the outcome only after the extension/App Group decision; the main app can still provide equivalent review after Open In. |
+| Share-capture richness | `partial` | `K04A`–`K04D` prove staging, note, suggested destination, create-list intent, main-app review, commit, cleanup, cancel, and receipt. Section M still needs input-type, duplicate, expiration, retry, failure, and protected-data states. Implementation remains gated on exact target/App Group/entitlement architecture. |
 | Category-first onboarding | `partial` | Add an optional artwork-backed starter selection, editable defaults, a completion/next-action page, skip, and recovery. Never create content without confirmation. |
 | Global search provenance | `partial` | Group results by local item, containing list/group, notes, tags, Logbook context, and provider discovery. Show why each result matched. |
 | Search states | `partial` | Add provider loading, local-only/offline, no local result, no provider result, per-section provider failure, retry, and ranking explanation. Trending/tokens remain gated by `DEC-SEARCH-001`. |
 | Manual items | `partial` | Add description, canonical URL/source, category-specific metadata, field values, artwork, provenance, provider-match preview, and duplicate review. One generic form cannot prove every category. |
 | Category-specific detail | `partial` | Prove meaningful book/audiobook, game/platform, podcast/episode, album/track, app, board game, and link/article detail/edit paths rather than only book/TV exemplars. |
-| Metadata refresh | `partial` and `decision-gated` | Add preview, source/provenance comparison, accepted changes, preserved user edits/notes, no-change, offline, partial-provider failure, and result receipt after the provider matrix is resolved. |
+| Metadata refresh | `partial` and implementation-gated | The outcome is approved: add preview, source/provenance comparison, accepted changes, preserved user edits/notes, no-change, offline, partial-provider failure, result receipt, correction, and undo. Exact providers remain replaceable until their architecture is selected. |
 | Searchable notes | `partial` | Prove note matches, snippet/provenance, edit/delete/correction, conflict, and unavailable-protected-data states. |
 
 ## Enjoying and tracking gaps
@@ -131,7 +136,7 @@ the shared core of Sofa, Listy, and DownTimed.
 | Quick Log | `partial` | Prove Log Now, historical date, collapsed repeated occurrences, expand, Log Again, correction, and undo across supported categories. |
 | Simple Counter | `partial` | Prove typed unit, unknown total, corrections, time remaining where valid, partial completion choice, and safe mode change. |
 | Mode changes | `partial` | Show compatibility preview, preserved history, incompatible target explanation, cancel, commit receipt, and later reversal without data loss. |
-| Completion rating | `decision-gated` | Listy prompts/stores personal ratings and shows them in detail, sharing, and Logbook. DownTimed cannot design the control until `DEC-RATING-001` chooses the display model. |
+| Completion rating | `specified-not-prototyped` | The approved first-party control is optional five stars with half-star increments for Library Item, Tracking Session, and Log Event only. Add skip, correction history, unrated-versus-zero, receipt, and accessibility states; checkpoint/component ratings remain Later. |
 
 ## TV, notes, and people gaps
 
@@ -139,7 +144,7 @@ the shared core of Sofa, Listy, and DownTimed.
 |---|---|---|
 | TV preferences | `partial` | Add per-show/global track-by choice, progress display, spoiler policy, caught-up filter, collapsible seasons, season-level alternative, and new-content reminders. |
 | Episode operations | `partial` | Add specials/unaired preview, season completion, skip, range undo, watched-through undo, backdated season/range result, ambiguous ordering, and provider-reorder recovery. |
-| Resurfacing and notifications | `partial` / `decision-gated` | Prove new episode/season refresh, season-completion Logbook event, permission request/denial, delivery, deep link, stale notification, and settings. Notification policy must be explicit. |
+| Resurfacing and notifications | `partial` | The notification policy is approved: request permission only when a reminder is enabled, support global and per-item/category settings and batching, and prove new episode/season refresh, season-completion Logbook event, denial, Settings recovery, delivery, deep link, stale repair, and correction. |
 | People manager | `specified-not-prototyped` | Add create/edit/archive person, role assignment/removal, merge/duplicate review, Contacts link/denial/revocation, search, and privacy copy. |
 | Notes and attachments | `partial` | Add delete/correct/restore, attachment add/remove/failure, protected-data unavailable, and concurrent-correction states. |
 
@@ -159,34 +164,34 @@ the shared core of Sofa, Listy, and DownTimed.
 | Outcome | Status | Missing coverage |
 |---|---|---|
 | Approved import catalog | `partial` | Current Figma exposes only part of the normative catalog. Add Letterboxd, IMDb, Goodreads, Hardcover, StoryGraph, Trakt files, TV Time, generic CSV/text/files, archive/backup, and OPML as appropriate. |
-| Additional source adapters | `candidate-decision` | Sofa, Listy, Simkl, Pocket, and other named sources require explicit adapter, authorization, mapping, loss-reporting, and maintenance decisions. A name-only row or generic CSV path does not establish source parity. |
+| Additional source adapters | `specified-not-prototyped` | Sofa, Listy, Simkl, Pocket, and the approved priority catalog require source-specific instructions, authorization where applicable, mapping, loss reporting, and maintenance policy. A name-only row or generic CSV path does not establish source parity. |
 | Source-specific import | `specified-not-prototyped` | Add instructions, file/source validation, summary/sample rows, field/status/value mapping, alternate match, per-row include/exclude, duplicate decisions, unsupported/lost-field disclosure, cancel/resume, count reconciliation, rollback, Undo Import, history, and duplicate rerun. |
 | Listy/Pocket migrations | `partial` | Current Listy imports include IMDb, Goodreads, Pocket, Pinboard, Raindrop, Letterboxd, Instapaper, TV Time, and Trakt. Generic CSV is not equivalent to source-aware mapping and loss reporting. |
-| Export formats | `partial` | Distinguish human export, interoperable JSON/CSV/Markdown, static image, list package, diagnostic archive, and lossless backup. Markdown and static-image export are candidates, not silently adopted. |
-| Backup management | `partial` and `decision-gated` | Add backup history, Create Now, destination/capability/exclusions, verification, automation status/failure, corrupt archive, wrong key, insufficient storage, merge/replace conflict, and last verified recovery point. Cadence/retention wait for `DEC-BACKUP-SCHEDULE-001`. |
+| Export formats | `partial` | Add the approved human export, interoperable JSON/CSV/Markdown, static image, independent list package, diagnostic archive, and lossless backup paths with scope, schema/version, redaction, flattening, and loss disclosure. |
+| Backup management | `partial` | Add history, Create Now, app-active daily-at-most automation, 7 daily/4 weekly/12 monthly verified retention, destination/capability/exclusions, verification, failure, corruption, wrong key, insufficient storage, merge/replace conflict, and last verified recovery point. Portable encryption and key recovery remain an architecture gate. |
 | Settings families | `partial` | `SET01`–`SET03` cover the root, Sync, and Data, but the remaining families are absent. Add Appearance; Library/Pile/category/region defaults; Home/Enjoying presentation; tracking, TV, and Logbook defaults; search; notifications; privacy; system/Spotlight; diagnostics; About/Support. Keep Player/Planner settings with those future modules. |
 | App Intents and Shortcuts | `partial` | Define exact typed entities and create/find/open/update actions for items, lists, Logbook, tracking, TV, checkpoints, search, and Ingredients. Add confirmation, ambiguity, locked, stale, denied, unavailable, and recovery states. |
 | Spotlight | `runtime-only` | Prove index inclusion/redaction, result display, deep link, deleted/stale repair, protected-data behavior, and opt-out. An in-app page alone cannot verify indexing. |
-| Share Extension/widgets/controls | `decision-gated` | Listy exposes Share Extension, list/pending/random widgets, Lock Screen widgets, and Shortcuts. No DownTimed target, App Group, or entitlement is approved. |
-| Shared With You and Focus Filters | `candidate-decision` | These are real Apple-system integrations but have no DownTimed authority, privacy, or lifecycle contract yet. Do not infer them from Spotlight or list packages. |
+| Share Extension/widgets/controls | `partial` and implementation-gated | `K04A`–`K04D` prove the staging-only extension contract. Approved tracker widgets cover Continue, Next Episode, Pinned List, Pile, and Quick Log; controls cover Add to Pile, Quick Log, and Mark Next Episode Watched. Section Q and exact target/App Group/entitlement architecture remain. |
+| Shared With You and Focus Filters | `specified-not-prototyped` | Shared With You enters private capture review without sender authority or synchronization. Focus Filters alter only visible Library/Enjoying projections with a visible active banner and reset. Add the approved privacy, stale, denied, and recovery states in Section Q. |
 | iCloud convergence | `runtime-only` | Prove default-on disclosure, opt-out, two-device convergence, account change, offline queue, conflicts, deletion barriers, protected-data readiness, and non-authoritative cloud behavior. |
 | iPad/multiwindow | `runtime-only` | Static endpoints do not prove live resize, rotation, Stage Manager, two independent scenes, New Window empty selection, restoration, focus/scroll preservation, stale selection repair, or command non-replay. |
 | Accessibility | `runtime-only` | Prove VoiceOver, Voice Control, Switch Control, Full Keyboard Access, largest Dynamic Type, Reduce Motion/Transparency, Increase Contrast, Differentiate Without Color, RTL-safe layout, and accessible chart data. |
 
-## Current Listy capabilities that need a decision, not automatic adoption
+## Current Listy capabilities and approved dispositions
 
 | Comparator outcome | Disposition |
 |---|---|
-| Per-list Face ID | `candidate-decision`: requires lock ownership, setup, unlock, search/Spotlight redaction, recovery, shared-device, and export behavior. |
-| Static item/list image sharing | `candidate-decision`: compatible with private ownership if the preview is redacted and produces a non-live copy. |
+| Per-list Face ID | `rejected`: no setup, lock state, recovery flow, route, roadmap card, or implementation placeholder is permitted. |
+| Static item/list image sharing | `adopted`: produce a previewed, redacted, non-live copy through the native system share boundary. |
 | Interactive/public list sharing | `deferred-or-rejected`: conflicts with private recipient-owned copies and no-publication policy. |
-| Rich To-Do priority, deadline, subtasks, and notifications | `candidate-decision`: do not turn media Todo Lists into a task manager. These likely belong to the deferred Planner task model. |
-| Restaurant/Place map-first lists | `candidate-decision`: custom categories can store items, but dedicated POI identity, map metadata, permissions, offline/error, and privacy contracts would be new scope. |
-| Wine, Beer, Manga, Anime, Social, and other templates | `candidate-decision`: custom categories provide a fallback. Select built-ins only when specialized metadata/search/tracking earns the complexity. |
-| Edit Date Added | `candidate-decision`: requires provenance/correction history and import semantics. |
-| Provider Refetch | `decision-gated`: useful, but final UX depends on provider/provenance decisions. |
-| Downloadable inspiration lists | `candidate-decision`: prefer bundled templates or independent list packages over accounts/publication. |
-| Markdown export | `candidate-decision`: low-risk interoperability candidate; still needs schema/version/loss disclosure. |
+| Rich To-Do priority, deadline, subtasks, and reminders | `adopted`: optional collapsed metadata on one Todo `ListEntry`; no Planner route, pressure dashboard, or implicit global urgency. |
+| Restaurant/Place map-first lists | `adopted`: private Places category with list/map views, provider/manual identity, permission, offline, empty, and privacy states; no Planner or Trips expansion. |
+| Wine, Beer, Manga, Anime, Social, and other templates | `adopted-as-templates`: use ordinary custom-category and Ingredient systems until specialized identity/search/tracking earns a built-in category. |
+| Edit Date Added | `adopted`: retain immutable capture time and create an auditable corrected display date. |
+| Provider Refetch | `adopted`: always preview before/after, preserve user overrides, show provenance, and cover no-change/offline/partial failure/result/undo. |
+| Downloadable inspiration lists | `adopted-private`: use bundled templates or recipient-owned independent list packages without accounts or publication. |
+| Markdown export | `adopted`: include schema/version and explicit flattening/loss disclosure. |
 
 ## Already covered well
 
@@ -230,17 +235,19 @@ The following are not accidental parity gaps:
   text-to-speech in release one;
 - Ask DownTimed or Foundation Models in release one;
 - Currency and Formula fields; and
-- checkpoint/episode ratings.
+- checkpoint/episode ratings; and
+- per-list Face ID, including setup, lock, recovery, routes, and roadmap cards.
 
 ## Pages required before a meaningful parity review
 
-### P0 — correct existing screens
+### P0 — corrected and verified in Section K
 
-1. Todo completion result and explanatory copy.
-2. Currency examples in list/item/Ingredient screens.
-3. Unaired-episode preview and explicit override branch.
-4. Main-app share/open-in wording versus deferred extension wording.
-5. Structured Smart List method versus deferred natural language.
+1. Todo completion result and explanatory copy — `K01A`–`K01D`.
+2. Approved Ingredient examples and exact seven-type picker — `K02A`–`K02B`.
+3. Unaired-episode preview and explicit override branch — `K03A`–`K03D`.
+4. Main-app Files/Open In versus extension staging — `K04A`–`K04D`.
+5. Structured Smart List method without release-one natural language —
+   `K05A`–`K05D`.
 
 ### P1 — complete release-one organization
 
@@ -283,24 +290,27 @@ The following are not accidental parity gaps:
 
 36. Source-specific import instruction/mapping/review/result/history/undo.
 37. Export format/scope/result pages.
-38. Backup history/Create Now/verification/failure pages after decisions.
-39. Metadata refresh preview/result after provider decisions.
+38. Backup history/Create Now/verification/failure pages; keep portable
+    encryption and key recovery behind their architecture gate.
+39. Metadata refresh preview/result using replaceable provider roles.
 40. App Intent action/confirmation/ambiguity/failure matrix.
 41. Spotlight deep-link/redaction test fixtures.
 42. Sync/account-change/conflict/protected-data fixtures.
 43. iPad live-resize, multiwindow, restoration, and stale-selection fixtures.
 
-### P2 — only after explicit decisions
+### P2 — adopted but sequenced or implementation-gated
 
 44. First-party rating editor/history.
 45. Static image-share preview.
-46. Per-list lock setup/unlock/recovery.
-47. Rich task fields or an explicit Planner deferral.
-48. Restaurant/Place map experience.
-49. Additional specialized category templates.
-50. Shared With You/Focus Filters.
-51. Widget/control/Share Extension targets.
-52. Automated backup schedule/retention.
+46. Rich Todo placement fields with no Planner route.
+47. Private Place list/map experience.
+48. Additional specialized category templates.
+49. Shared With You/Focus Filters.
+50. Widget/control/Share Extension targets after implementation architecture.
+51. Automated backup schedule/retention.
+
+Per-list Face ID is rejected and therefore has no required page, route, state,
+recovery flow, or roadmap placeholder.
 
 ## Runtime verification still required
 
@@ -322,7 +332,7 @@ Even after every page above exists, parity is not proven until tests exercise:
 
 ## Recommended correction order
 
-1. Fix the five P0 contradictions.
+1. Keep the five verified P0 corrections regression-free.
 2. Complete list/group/Pile/tag/pin/bulk organization.
 3. Complete capture, Recently Added, search, Enjoying, and tracking lifecycle.
 4. Complete TV, Logbook, Stats, Settings, import, export, and backup pages.

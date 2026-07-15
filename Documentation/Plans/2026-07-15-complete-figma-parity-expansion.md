@@ -17,7 +17,9 @@
 - Lime `#C6FF24` is the only non-neutral interface tint and carries action, selection, progress, or status meaning.
 - Artwork and metadata remain visually rich; the product must not collapse into text-only minimalism.
 - No per-list Face ID node, annotation, roadmap card, route, or recovery flow may exist.
-- Player, Planner, Trips, Reader, Intelligence, advanced Ingredients, component ratings, and Mac remain disconnected `Later` roadmap cards.
+- Player, Planner, Trips, Reader, Intelligence, advanced Ingredients, component
+  ratings, Mac, expanded recommendations, and expanded provider integrations
+  are reserved for disconnected `Later` roadmap cards.
 - Public/social/live-synchronized sharing remains documented only and never appears as a planned Figma module.
 - Todo completion mutates one `ListEntry`; sibling placements never change implicitly.
 - Currency/Formula Ingredients, natural-language Smart Lists, and checkpoint/component ratings do not appear in release-one screens.
@@ -26,7 +28,9 @@
 - Every major cluster includes applicable loading, empty, offline, permission-denied, stale, conflict, partial-failure, protected-data, interruption, retry, and restoration states.
 - Work in increments of at most ten logical Figma mutations, return every created or changed node ID, and visually validate each bounded cluster before continuing.
 - Figma writes use `skillNames: "figma-use,figma-generate-design"` on every `use_figma` call.
-- The 131 screen-root count excludes the progress-stepper and Apple-switch harnesses; structural reports must list screen roots and reusable harnesses separately.
+- The A–J baseline contains 131 screen roots. Recount after every section is added
+  and always list screen roots separately from the component workbench,
+  progress-stepper, and Apple-switch harnesses.
 - A Library, Enjoying, TV, Logbook, or system cluster is incomplete until its representative Section R compact/expanded and accessibility fixtures are created and checked alongside it.
 
 ---
@@ -117,29 +121,37 @@ Inspect a screenshot at original detail. Verify SF Pro, semantic variables, lime
 - Consumes: `L06`, `L06E`, `L11`, `L13`, `L07`, `L07B`, `L08`, `ING01`, `C07`, `T04`, `TV02`, `TV03`, `TV04`, `RCPT01`, and Task 2 components.
 - Produces: corrected screens `K01`–`K05` and connected result/undo states.
 
-- [ ] **Step 1: Correct Todo placement ownership**
+- [x] **Step 1: Correct Todo placement ownership**
 
 Update `L06`, `L11`, and `L13` copy so completion applies only to the selected `ListEntry`. Add `K01` sibling-isolation result showing another Todo placement unchanged, plus an explicit previewed cross-list command path.
 
-- [ ] **Step 2: Remove release-one Currency examples**
+- [x] **Step 2: Remove release-one Currency examples**
 
-Replace Currency examples in `L08` and `ING01` with approved Number or Text examples. Verify Currency appears only on the disconnected roadmap page.
+Replace Currency examples in `L08` and `ING01` with approved Number or Text
+examples. Verify Currency is absent from release-one screens and reserve it for
+the disconnected roadmap page created in Task 11.
 
-- [ ] **Step 3: Correct unaired handling**
+- [x] **Step 3: Correct unaired handling**
 
 Correct the hard-prohibition language in `T04`, `TV02`, and `TV03`; extend `TV02`/`TV04` into protected default, reviewed include-unaired confirmation, cancel, committed receipt, and undo. Keep silent unaired mutation impossible.
 
-- [ ] **Step 4: Separate Open In from Share Extension**
+- [x] **Step 4: Separate Open In from Share Extension**
 
 Rename `C07` as Files/Open In review and add a separate Share Extension staging entry that cannot write canonical data directly.
 
-- [ ] **Step 5: Remove natural-language Smart List creation**
+- [x] **Step 5: Remove natural-language Smart List creation**
 
 Update `L07`/`L07B` to enter through templates or structured construction. Preserve visible inspectable rules and remove all release-one “Describe it” copy.
 
-- [ ] **Step 6: Validate Section K**
+- [x] **Step 6: Validate Section K**
 
 Run a Figma query that returns all text matching `every Todo`, `Currency`, `Describe it`, `Face ID`, and `unaired`. Expected: no prohibited release-one copy; only explicit protected-override unaired language remains. Capture and compare screenshots for all five corrections.
+
+Validation evidence: 18 Section K screen roots, 75 actions, two native Back
+actions, zero unresolved destinations, zero clipped visible text, zero root
+overlap, zero prohibited release-one copy, and zero undersized primary mutation
+targets. The read-only independent review and visual evidence manifest are in
+`Documentation/Research/Competitor-Audit-2026-07-15/current-parity-recheck/figma-task-3-corrections/README.md`.
 
 ### Task 4: Build Section L core Library organization
 

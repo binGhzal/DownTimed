@@ -29,3 +29,8 @@ independent re-review clean after three corrupted renders were re-exported).
 Figma Task 2: complete (16 visible reusable roots in K00, 105 linked instances,
 zero detached instances or root overlaps, original-detail visual QA and
 independent re-review clean; SwiftUI remains gated on full prototype approval).
+
+Figma Task 3: complete (five source contradictions corrected; 18 Section K
+screen roots, 75 actions, zero broken destinations, clipping, overlap,
+prohibited copy, or undersized primary targets; independent read-only review
+clean; SwiftUI remains gated on full prototype approval).
