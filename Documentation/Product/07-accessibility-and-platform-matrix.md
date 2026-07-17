@@ -1,17 +1,23 @@
 # Accessibility and Platform Matrix
 
-Status: pre-implementation normative specification
-Reference date: 2026-07-12 (Asia/Dubai)
-Native implementation status: no native DownTimed application exists
+Status: normative destination specification with partial executable coverage
+Reference date: 2026-07-13 (Asia/Dubai)
+Native implementation status: six deterministic iPhone simulator journeys and
+selected Dynamic Type/adaptive-navigation cases exist. No production store,
+sync adapter, iOS 26 runtime, physical-device matrix, or release evidence is
+verified. See the canonical [agent handoff](../../docs/agent-handoff.md).
 
 This document defines how DownTimed must remain understandable, operable, and
 private across Apple device classes and assistive technologies. It is read with
 the [suite README](README.md), especially its master invariants and traceability
 rules, and the [scope and decision register](00-scope-and-decisions.md).
+The detailed original iPad composition and prototype matrix live in
+[18 iPad experience blueprint](18-ipad-experience-blueprint.md).
 
-The destination product is iPhone and iPad. Widgets, App Intents, Spotlight,
-the share extension, and CarPlay are secondary surfaces with deliberately
-smaller capabilities. A future Mac product is a separate project and is
+The destination product is iPhone and iPad. App Intents and Spotlight are
+secondary surfaces with deliberately smaller capabilities. Widgets and the
+Share extension remain absent unless `DEC-SYSTEM-EXTENSIONS-001` approves them;
+CarPlay remains conditional on Player and entitlement approval. A future Mac product is a separate project and is
 described only to prevent accidental platform assumptions from leaking into the
 native mobile domain.
 
@@ -89,6 +95,7 @@ Primary Apple references:
 | **AX-HAPTIC-001** | Haptics reinforce but never uniquely communicate success, failure, selection, or progress. | TEST-AX-010 |
 | **AX-ERROR-001** | Errors identify the affected field or object, explain what remains saved, provide recovery, and move focus to the first actionable problem. Protected-data-unavailable is named as a temporary locked-device state, never announced as an empty library, missing account, or completed cleanup. | TEST-AX-009, TEST-AX-002 |
 | **AX-PROGRESS-001** | Progress exposes mode, current value, total when known, unit, and completion state as text. Adjustable controls announce increments and boundaries. | TEST-AX-002, TEST-AX-006 |
+| **AX-DATE-001** | A date-only Quick Log is labeled and announced as a calendar day, never as midnight or an inferred time. The native date picker is bounded through today, exposes its selected value, preserves the draft after recoverable failure, and returns focus to `Choose Date…` on cancellation. | TEST-AX-002, TEST-TRACK-017 |
 | **AX-CHART-001** | Charts and activity graphs have a textual summary and navigable data representation; the visual chart is never the sole record. | TEST-AX-002 |
 | **AX-ARTWORK-001** | Artwork is decorative when title text is present. User-authored images with independent meaning receive a concise editable description. | TEST-AX-001 |
 | **AX-TV-001** | Spoiler-hidden episode titles, summaries, and artwork remain hidden from accessibility labels, rotors, Spotlight, notifications, and previews until revealed. | TEST-AX-002, TEST-AX-010 |
@@ -98,7 +105,7 @@ Primary Apple references:
 | **AX-IMPORT-001** | Import review exposes source row, proposed match, confidence, warnings, decision, and reconciled totals without requiring a wide table. | TEST-AX-006, TEST-AX-002 |
 | **AX-SYNC-001** | Sync status distinguishes saved locally, queued for iCloud, queued for a provider, conflict, retrying, failed, provider relink required on this device, and another device currently elected to sync using text and actions. | TEST-AX-002, TEST-AX-008 |
 | **AX-DELETE-001** | Confirmation states what is removed from a list, device, iCloud, provider, or all locations, and where recovery is possible. | TEST-AX-002, TEST-AX-003 |
-| **AX-PRIVACY-001** | Accessibility output follows the same privacy redaction as the visible system surface. Hidden notes, locations, spoilers, and titles are not spoken. Persisted Spotlight and App Group projections are redacted before storage, so a lock transition, extension crash, or stale process cannot reveal a field that the current surface forbids. | TEST-AX-010 |
+| **AX-PRIVACY-001** | Accessibility output follows the same privacy redaction as the visible system surface. Hidden notes, locations, spoilers, and titles are not spoken. Persisted Spotlight and any separately approved App Group projection are redacted before storage, so a lock transition, extension crash, or stale process cannot reveal a field that the current surface forbids. | TEST-AX-010 |
 | **AX-COGNITIVE-001** | Core actions use consistent names and placement, avoid time pressure, preserve entered data after validation failure, and provide plain-language recovery. | TEST-AX-012 |
 | **AX-ASSIST-001** | A reduced, task-focused presentation remains usable under Assistive Access without hiding data ownership or destructive scope. | TEST-AX-012 |
 | **AX-RTL-001** | Bidirectional text and right-to-left layout preserve reading order, progress meaning, media numbering, and directional control semantics. | TEST-AX-006 |
@@ -107,12 +114,12 @@ Primary Apple references:
 
 | Surface | Destination role | Navigation and input | Write authority | Accessibility contract | Privacy boundary |
 |---|---|---|---|---|---|
-| **iPhone** | Required primary product surface. | Tab-based task areas, NavigationStack, sheets, search, menus, visible edit modes, touch and assistive input. | Full validated domain commands. | All AX requirements apply. At accessibility text sizes, multi-column content collapses to a linear task flow. | Full private data is available after device authorization; lock-screen and notification exposure remains separately controlled. |
-| **iPad** | Required primary product surface. | Adaptive NavigationSplitView, optional inspector, Stage Manager, pointer, keyboard, interwindow drag and drop plus destination-picker alternatives. Scene restoration stores only stable account/store-scoped routes and safe draft references. | Full validated domain commands, including multiwindow-safe base revisions and stale-drop rejection. | AX-FOCUS-003 and keyboard requirements are release-blocking. Compact-width iPad uses the iPhone task hierarchy rather than a squeezed desktop layout; size transitions preserve task, focus, and safe draft state. | A secondary window must not reveal a previously selected private item after account change, deletion, protected-data loss, or privacy-mode change. Drag payloads contain only minimum stable identifiers and reject cross-account destinations. |
-| **Widget** | Glanceable resurfacing, progress, next item, or upcoming plan. It is not a library editor. | System widget interactions and App Intent-backed buttons where supported. | Only narrow idempotent commands such as quick log, mark a task complete, or open the app to confirmation. No bulk or destructive command. | Labels include item and action context. Color and artwork are supplementary. | Notes, ratings, exact locations, conflict details, and spoilers are excluded. Sensitive values use system privacy redaction. |
+| **iPhone** | Required primary product surface. | Tab-based task areas, NavigationStack, sheets, search, menus, visible edit modes, touch and assistive input. The Quick Log date editor is a native date-only sheet with Cancel and Log actions. | Full validated domain commands. | All AX requirements apply. At accessibility text sizes, multi-column content collapses to a linear task flow. | Full private data is available after device authorization; lock-screen and notification exposure remains separately controlled. |
+| **iPad** | Required primary product surface. | Three fixed tabs in the native adaptive tab/sidebar system, with per-destination NavigationSplitView depth, optional inspector, fluid window resizing, pointer, keyboard, interwindow drag and drop plus destination-picker alternatives. The Quick Log date editor uses a native anchored popover/form that may adapt to a sheet in compact width. Scene restoration stores only stable account/store-scoped routes and safe draft references. | Full validated domain commands, including multiwindow-safe base revisions and stale-drop rejection. | AX-FOCUS-003 and keyboard requirements are release-blocking. Compact-width iPad uses the same three-tab task hierarchy as iPhone rather than a squeezed desktop layout; size transitions preserve task, focus, and safe draft state. | A secondary window must not reveal a previously selected private item after account change, deletion, protected-data loss, or privacy-mode change. Drag payloads contain only minimum stable identifiers and reject cross-account destinations. |
+| **Widget** | Conditional after `DEC-SYSTEM-EXTENSIONS-001`; absent from release one unless that decision explicitly approves it. If approved, it offers glanceable resurfacing, progress, next item, or upcoming plan and is never a library editor. | System widget interactions and App Intent-backed buttons where supported. | Only narrow idempotent commands such as quick log, mark a task complete, or open the app to confirmation. No bulk or destructive command. | Labels include item and action context. Color and artwork are supplementary. | Notes, ratings, exact locations, conflict details, and spoilers are excluded. Sensitive values use system privacy redaction. |
 | **App Intent, Siri, Shortcuts** | Search, capture, query, start tracking, quick log, add to a list, or prepare a planner action. | Spoken or parameter-driven dialog with entity disambiguation. | Read commands may complete directly. External, ambiguous, bulk, or destructive writes require confirmation or app handoff. | Disambiguation speaks type, year/creator, and destination without relying on artwork. Errors preserve parameters for retry. | Intent results disclose the minimum requested fields. Private notes and precise locations require explicit parameters and an unlocked context. |
 | **Spotlight** | Local discovery and deep linking into saved records. | System search result opens the canonical app route. | Read-only persisted projection. Mutation occurs after app handoff. | Result labels include media type and enough identity to distinguish duplicates. A stale/locked result opens a redacted or recoverable destination without speaking hidden data. | The at-rest index contains only fields permitted while locked; richer unlocked-only search remains inside the app. Policy changes persist a new index generation and delete/rebuild stale records before reporting completion. |
-| **Share extension** | Capture a URL, text, image, or file into an App Group staging record for canonical import by the app. | A short native extension form with destination and save/cancel actions; the app can resume a committed handoff by stable operation ID. | The extension atomically publishes one minimal staged manifest. Only the main app claims it and runs the idempotent canonical capture command; matching, import review, and destructive replacement stay in the app. | The extension supports Dynamic Type, keyboard, VoiceOver, and distinct staged, imported, cancelled, expired, and failed announcements. | It displays only the shared input and chosen destination. Security-scoped access and temporary copies are operation-owned, redacted, and deleted after claim/commit, cancel, expiry, account mismatch, or failure. |
+| **Share extension** | Conditional after `DEC-SYSTEM-EXTENSIONS-001`; absent from release one unless that decision explicitly approves the target, App Group, and entitlement. If approved, it captures a URL, text, image, or file into the reviewed staging contract. | A short native extension form with destination and save/cancel actions; the app can resume a committed handoff by stable operation ID. | The extension atomically publishes one minimal staged manifest. Only the main app claims it and runs the idempotent canonical capture command; matching, import review, and destructive replacement stay in the app. | The extension supports Dynamic Type, keyboard, VoiceOver, and distinct staged, imported, cancelled, expired, and failed announcements. | It displays only the shared input and chosen destination. Security-scoped access and temporary copies are operation-owned, redacted, and deleted after claim/commit, cancel, expiry, account mismatch, or failure. |
 | **CarPlay** | Conditional podcast audio surface if Player is in the approved release and the required entitlement is available. | Audio-safe lists, Now Playing, queue, play/pause, skip, seek, and limited episode selection. | Playback and queue commands only. Library editing, Planner, import, conflict resolution, and deletion are unavailable. | Large standard templates, concise labels, predictable remote commands, and no visual-only state. TEST-AX-011 becomes release-blocking when included. | Show title and episode metadata follow the user's CarPlay/lock-screen privacy setting. Notes, ratings, and planner data never appear. |
 | **Future Mac product** | Explicitly outside this project. | No Mac scene, menu, window, shortcut, or AppKit requirement is created here. | None in the current product. | Shared pure-domain vocabulary may inform a later independent accessibility specification; mobile UI assumptions do not become Mac requirements. | No current CloudKit sharing or automatic Mac entitlement is implied. |
 
@@ -122,8 +129,8 @@ Primary Apple references:
 |---|---|---|
 | iPhone compact portrait | One primary task column; secondary metadata follows the primary action. | Side-by-side controls that force clipping or tiny targets. |
 | iPhone landscape where supported | Preserve task order; use available width without creating a separate navigation model. | Hiding primary actions behind orientation-only menus. |
-| iPad compact width or narrow Stage Manager | Same hierarchy and focus order as compact iPhone, with platform-appropriate spacing; a live editor or safe draft survives regular-to-compact transition. | Assuming every iPad has a regular-width split view, duplicating a route, or discarding an in-progress safe draft during resize. |
-| iPad regular width | Source list and detail may coexist; inspector appears only for secondary context. Selection and focus survive compact-to-regular transition without replaying a command. | Screen-reader order that jumps between columns unpredictably or restores a stale selected item. |
+| iPad compact width or narrow resizable window | Same three tabs, hierarchy, and focus order as compact iPhone, with platform-appropriate spacing; a live editor or safe draft survives regular-to-compact transition. | Assuming every iPad has a regular-width split view, duplicating a route, or discarding an in-progress safe draft during resize. |
+| iPad regular width | The selected destination may show its source/content/detail hierarchy; inspector appears only for secondary context. Selection and focus survive compact-to-regular transition without replaying a command. | Screen-reader order that jumps between columns unpredictably, a redundant four-column shell, or restoration of a stale selected item. |
 | iPad with external keyboard and pointer | Complete keyboard path, visible focus, hover as enhancement, discoverable commands, and destination-picker equivalents for same-window and interwindow drag and drop. | Pointer hover or drag as the only way to reveal or move an action; putting notes, tokens, or other private fields in a drag payload. |
 | Any device at accessibility text sizes | Single logical reading column for dense cards, forms, conflicts, and import review; labels appear above values. | Fixed-height cards, clipped text, horizontal form scrolling, or overlapping controls. |
 | Right-to-left language | Mirrored navigation and layout where semantic; episode identifiers and time direction remain intelligible. | Reversing media identifiers or playback meaning merely because layout mirrors. |
@@ -243,13 +250,14 @@ Examples:
 | FLOW-DT-SEARCH-001 | Search scope, local/provider sections, loading, empty state, and duplicate identity are announced; dismissal restores the invoking focus. | AX-FOCUS-001, AX-FOCUS-002, AX-NAV-001 | TEST-AX-002, TEST-AX-006, TEST-AX-009 |
 | FLOW-DT-CAPTURE-001 | Search sections and add results announce type and identity; duplicate review is not artwork-dependent. | AX-VOICEOVER-001, AX-IMPORT-001 | TEST-AX-002 |
 | FLOW-DT-TRIAGE-001 | Move, copy, dismiss, and multi-select actions are available without drag or swipe. | AX-ACTION-001, AX-FOCUS-002 | TEST-AX-005, TEST-AX-004 |
-| FLOW-DT-TRACK-001 | Mode, unit, current value, total, and session state are explicit; mode changes preserve prior events. | AX-PROGRESS-001, AX-ACTION-001 | TEST-AX-002 |
+| FLOW-DT-TRACK-001 | Mode, unit, current value, total, and session state are explicit; mode changes preserve prior events. `Log Now` is a visible direct action. `Choose Date…` opens the native date-only editor, announces the selected day and future-date error, and never exposes a fabricated time. Cancel Session is exposed only for a provably empty Just Enjoying session, and its destructive confirmation says that the LibraryItem and cancelled occurrence remain while the current session ends; dismissal restores focus and writes nothing. | AX-PROGRESS-001, AX-DATE-001, AX-ACTION-001, AX-FOCUS-002 | TEST-AX-002, TEST-TRACK-016, TEST-TRACK-017 |
 | FLOW-DT-TV-001 | Spoilers remain redacted in every visible and spoken surface; season actions name their scope. | AX-TV-001, AX-ACTION-002 | TEST-AX-010 |
 | FLOW-DT-COMPLETE-001 | The partial-completion dialog reads current progress before the two completion choices and Cancel. Local completion is announced immediately as saved/provisional without waiting for every device; settled Logbook/provider state is announced separately when terminal resolution finishes. | AX-FOCUS-001, AX-PROGRESS-001, AX-SYNC-001 | TEST-AX-002, TEST-AX-009 |
 | FLOW-DT-REPEAT-001 | “Start another session” is distinct from editing the prior completion. | AX-ACTION-002, AX-COGNITIVE-001 | TEST-AX-003 |
 | FLOW-DT-RATING-001 | Unrated, numeric zero, raw scale, displayed scale, correction, and clear are spoken distinctly; adjustable controls expose exact increments and bounds. | AX-PROGRESS-001, AX-VOICEOVER-001, AX-COGNITIVE-001 | TEST-AX-002, TEST-AX-003 |
 | FLOW-DT-NOTE-001 | The editor preserves text after validation errors, attachments have meaningful names/status, removal scope is explicit, and private content never leaks through a label. | AX-TEXT-001, AX-FOCUS-002, AX-PRIVACY-001 | TEST-AX-002, TEST-AX-006, TEST-AX-010 |
 | FLOW-DT-LOG-001 | Grouped occurrences expose every child event, charts have textual data, and correction/removal names one occurrence without implying item deletion. A retained event whose subject is trashed or unavailable exposes its preserved subject snapshot and restore/relink action; restoration never silently renames history. | AX-CHART-001, AX-NAV-001, AX-ACTION-002 | TEST-AX-002, TEST-AX-006 |
+| FLOW-DT-PEOPLE-001 | Person references are labeled as private context, not accounts or content credits. Name-only use remains available when Contacts access is denied, and every role has a visible non-drag editor. | AX-PRIVACY-001, AX-ACTION-001, AX-ERROR-001 | TEST-PEOPLE-*, TEST-AX-002 |
 | FLOW-DT-PLAYER-001 | Queue, playback, speed, chapter, timer, download, archive, private-feed credential missing, and verified rebind states are independently exposed. Rebind names the existing subscription/history it will retain and a mismatch never appears as success. | AX-PLAYER-001, AX-PLAYER-002, AX-ERROR-001, AX-PRIVACY-001 | TEST-AX-002, TEST-AX-011 |
 | FLOW-DT-PLAN-001 | Time semantics, recurrence scope, reminder permission, and derived-release provenance are explicit. | AX-PLAN-001, AX-ERROR-001 | TEST-AX-002 |
 | FLOW-DT-IMPORT-TV-001 | Row review collapses to labeled groups at large text and preserves source/proposed values. | AX-IMPORT-001, AX-TEXT-002 | TEST-AX-006, TEST-AX-002 |
@@ -257,20 +265,21 @@ Examples:
 | FLOW-DT-TRAKT-001 | OAuth handoff, merge preview, field conflict, retry, disconnect, second-device relink, and elected-sync-device state are announced. A non-elected device still reports local save success and never suggests its missing token deleted local history. | AX-SYNC-001, AX-ERROR-001 | TEST-AX-002 |
 | FLOW-DT-CLOUD-001 | Local success and cloud/provider propagation are separate labels; background status never steals focus. Protected-data-unavailable is a temporary locked-device state and cannot be announced as confirmed empty, signed out, erased, or synced. | AX-SYNC-001, AX-VOICEOVER-002, AX-ERROR-001 | TEST-AX-010 |
 | FLOW-DT-BACKUP-001 | Export versus backup, creating/verifying/ready/failed state, destination, declared protection/encryption mode, recovery-point file availability, device-only capability rebind, key-recovery limits, and restore effects are named without implying unresolved protection or an indefinite Creating state is usable recovery. | AX-ACTION-002, AX-ERROR-001 | TEST-AX-002 |
+| FLOW-DT-LIST-SEND-001 / FLOW-DT-LIST-IMPORT-001 | Package version, included/excluded fields, item counts, duplicate decisions, independent-copy semantics, and cancel/failure state are spoken and visible. The UI never calls the result shared or synchronized. | AX-IMPORT-001, AX-ERROR-001, AX-PRIVACY-001 | TEST-LIST-PACKAGE-*, TEST-AX-002 |
 | FLOW-DT-DELETE-001 | Removal scope, affected count, recovery window, and permanent effects are read before confirmation. | AX-DELETE-001, AX-FOCUS-002 | TEST-AX-002, TEST-AX-003 |
-| FLOW-DT-SETTINGS-001 | Preference, permission, entitlement, and data-retention consequences are grouped and named; hiding a module is not announced as deletion. | AX-NAV-001, AX-ACTION-002, AX-COGNITIVE-001 | TEST-AX-002, TEST-AX-005 |
-| FLOW-DT-SYSTEM-001 | Widget, persisted Spotlight, notification, Siri, Shortcut, URL, App Group share staging, and AI entry points use the same privacy redaction, entity disambiguation, and mutation confirmation as the app. Lock/index-generation transitions and staged/claimed/expired share states are announced without exposing the payload. | AX-PRIVACY-001, AX-VOICECONTROL-001, AX-NAV-001, AX-ERROR-001 | TEST-AX-003, TEST-AX-010 |
+| FLOW-DT-SETTINGS-001 | Preference, permission, optional cosmetic/supporter purchase status, and data-retention consequences are grouped and named; hiding a module is not announced as deletion. | AX-NAV-001, AX-ACTION-002, AX-COGNITIVE-001 | TEST-AX-002, TEST-AX-005 |
+| FLOW-DT-SYSTEM-001 | Persisted Spotlight, notification, Siri, Shortcut, URL, and any separately approved widget/App Group entry use the same privacy redaction, entity disambiguation, and mutation confirmation as the app. Lock/index-generation transitions and, when applicable, staged/claimed/expired share states are announced without exposing the payload. AI coverage is conditional on a future `DEC-INTELLIGENCE-001` milestone. | AX-PRIVACY-001, AX-VOICECONTROL-001, AX-NAV-001, AX-ERROR-001 | TEST-AX-003, TEST-AX-010 |
 
 ## Privacy and system-surface exposure
 
 | Surface | Allowed by default | Excluded by default | User control and invalidation |
 |---|---|---|---|
-| Widget | Title, category, safe artwork, coarse progress, next planned date. | Notes, rating, recommendation person, exact location, conflicts, spoilers. | Privacy mode can redact titles and artwork. Timeline reload follows edit, trash, account change, and privacy-setting change. |
+| Widget, only if separately approved | Title, category, safe artwork, coarse progress, next planned date. | Notes, rating, recommendation person, exact location, conflicts, spoilers. | Privacy mode can redact titles and artwork. Timeline reload follows edit, trash, account change, and privacy-setting change. |
 | Spotlight | Only the fields approved for persisted at-rest and locked-device search, plus a stable redacted deep-link identifier. | Notes, ratings, progress, locations, hidden spoilers, provider payloads, and any title/category the selected locked-surface policy redacts. | Per-category index setting and global Clear Index action. Policy, deletion, trash, purge, account, and store-generation changes persist an invalidation generation; stale records are removed/rebuilt before completion is reported. Lock safety never depends on the app receiving a lock callback. |
 | Notifications | User-approved reminder or release title and time. | Notes, budget, precise location, ratings, provider conflict details. | Preview level supports full title, generic description, or hidden content. Cancellation and recurrence edits reconcile requests. |
 | Lock screen and Now Playing | Podcast show/episode and playback controls when playback is active. | Library notes, Planner data, ratings, recommendation source. | Player privacy setting can use generic audio labels while locked. |
 | Siri and App Intents | Requested entity identity and explicit result. | Unrequested notes, history, location, ratings, or full library search results. | Confirmation is required for ambiguous, external, bulk, or destructive writes. |
-| Share extension | Incoming shared content, selected destination, and non-sensitive staged/imported status. | Existing library detail beyond duplicate identity hints, account content, notes, credentials, and raw security-scoped locators. | App Group staging uses an atomic minimal manifest and stable operation ID. The main app claims once; save, cancel, failure, expiry, account mismatch, and crash reconciliation release access and delete only operation-owned bytes. |
+| Share extension, only if separately approved | Incoming shared content, selected destination, and non-sensitive staged/imported status. | Existing library detail beyond duplicate identity hints, account content, notes, credentials, and raw security-scoped locators. | App Group staging uses an atomic minimal manifest and stable operation ID. The main app claims once; save, cancel, failure, expiry, account mismatch, and crash reconciliation release access and delete only operation-owned bytes. |
 | CarPlay | Show/episode, queue, playback, and safe artwork. | Planner, import, conflict, rating, note, and deletion data. | Same redaction preference as lock screen; account change clears cached templates. |
 | Export and backup share sheet | Chosen file name, format, size, creation time, protection state, and truthful creating/verifying/ready/failed status. | Raw token, secret, private-feed credential, security-scoped bookmark/capability, or provider cache previews. | Temporary files use data protection and are removed after handoff or expiration. A restored/moved recovery file remains unavailable until explicitly reselected and verified; Creating is never announced as ready. |
 
@@ -311,10 +320,11 @@ evidence must cover:
   Color, Bold Text, and Button Shapes;
 - offline, initial cloud hydration, conflict, error, empty, loading, partial,
   and large-data states;
-- widgets, Spotlight, App Intents, share extension, notifications, lock screen,
-  and Now Playing privacy behavior;
-- protected data unavailable before first unlock and during locked background or
-  extension entry, including persisted Spotlight and App Group artifacts;
+- Spotlight, App Intents, notifications, lock screen, and any included/approved
+  widget, Share extension, or Now Playing privacy behavior;
+- protected data unavailable before first unlock and during locked background
+  or an approved extension entry, including persisted Spotlight and any
+  approved App Group artifacts;
 - scene destruction/restoration, compact-to-regular and regular-to-compact size
   transitions, two-window concurrent edits, and same/cross-window drag and drop;
 - CarPlay simulator and physical route/accessory behavior when CarPlay is in
@@ -337,8 +347,9 @@ The accessibility/platform release gate passes only when:
 5. Largest Dynamic Type, right-to-left layout, contrast settings, Reduce
    Motion, and Reduce Transparency produce no clipped essential text, hidden
    action, overlapping target, privacy leak, or loss of state meaning.
-6. Widget, Spotlight, App Intent, notification, share extension, lock-screen,
-   and Now Playing projections pass the privacy allowlist tests.
+6. Spotlight, App Intent, notification, and lock-screen projections pass the
+   privacy allowlist tests; widget, Share-extension, and Now Playing projections
+   join this gate only when separately approved and included.
 7. If Player and CarPlay are in the approved release, player interruption and
    CarPlay accessibility tests pass on physical hardware. If they are not in
    that release, no product metadata claims they are available.
@@ -347,19 +358,23 @@ The accessibility/platform release gate passes only when:
 9. Scene restoration/size-transition and interwindow drag-and-drop child cases,
    including keyboard/VoiceOver alternatives and stale/cross-account rejection,
    pass on physical iPad hardware.
-10. Protected-data-unavailable, persisted Spotlight lock-policy transition, and
-    App Group share-staging cleanup pass with no false empty/success state and no
-    stale visual or spoken disclosure.
+10. Protected-data-unavailable and persisted Spotlight lock-policy transition
+    pass with no false empty/success state or stale visual/spoken disclosure.
+    App Group share-staging cleanup joins this gate only after
+    `DEC-SYSTEM-EXTENSIONS-001` approval.
 
 ## Unresolved decisions and their gate effect
 
 | Decision | Accessibility/platform effect | Gate rule |
 |---|---|---|
-| DEC-SCOPE-001 | Determines whether Player, Planner, notifications, downloads, and CarPlay are release-one requirements. | All remain specified. Their release tests become mandatory only for a release that includes the module; parity cannot be claimed while omitted. |
-| DEC-SYNC-001 | Determines which cloud account, conflict, hydration, and repair states the UI must expose. | The spike must include VoiceOver and Dynamic Type coverage for every proposed sync state before topology selection. |
+| DEC-SCOPE-001 | Resolved: release one contains Library, Enjoying, and Logbook; Player and Planner are post-release modules. | Player/Planner/download/CarPlay tests become mandatory only for a release that includes that module. Tracker notifications still require their own included-scope evidence. |
+| DEC-SYNC-001 | Resolved: explicit local canonical store plus `CKSyncEngine`; enabled is the disclosed default selection, but binding and replication wait for acknowledgement and no opt-out. | VoiceOver and Dynamic Type coverage is required for every queued, syncing, synced, paused, unavailable, conflict, quarantine, account-change, repair, and opt-out state before sync ships. |
+| DEC-SYSTEM-EXTENSIONS-001 | Unresolved and deferred: no widget, control, Share extension, App Group, or related entitlement is approved. | The base release must prove those targets/entitlements are absent. If approved later, every applicable extension, privacy, crash, and accessibility row becomes blocking. |
+| DEC-SYNC-OPTOUT-001 | Resolved: opt-out is device-only; another device keeps its own choice. Disabling sync and deleting cloud data are separate actions. | Settings and assistive labels must name this device, preserve local use, and never imply that opt-out deleted remote data or changed another device. |
 | DEC-META-001 | Determines artwork, localization, attribution, spoiler, and catalog-error behavior. | No provider is approved without accessible fallback text and regional identity behavior. |
 | DEC-DELETE-001 | Determines recovery-window copy, permanent-delete scope, and stale-system-surface invalidation. | Delete flow cannot be implemented until its spoken and visible scope is unambiguous. |
-| DEC-BUSINESS-001 | Determines entitlement messaging and unavailable-feature behavior. | No paywall may block export, restore, privacy controls, or accessibility alternatives. |
+| DEC-BUSINESS-001 | Resolved: every functional capability is free; only separately approved cosmetic themes or supporter purchases may exist later. | No unavailable-feature/paywall state may exist for a functional or accessibility path. Purchase status may affect only a cosmetic asset or supporter acknowledgement. |
+| DEC-INTELLIGENCE-001 | Resolved for current scope: Ask DownTimed and Foundation Models integration are deferred. | AI-specific accessibility coverage is conditional on a future approved milestone; deterministic core flows remain fully accessible without it. |
 
-No item in this document is evidence that the native application already
-exists. It is the acceptance contract the future implementation must satisfy.
+No item in this document proves that the native foundation satisfies this
+matrix. Executable and manual evidence remains required for every claim.

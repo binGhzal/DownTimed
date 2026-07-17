@@ -9,6 +9,7 @@ enabledWorkflows:
   - debugging
   - coverage
   - utilities
+  - xcode-ide
 sessionDefaults:
   workspacePath: ./DownTimed.xcworkspace
   scheme: DownTimed-CI

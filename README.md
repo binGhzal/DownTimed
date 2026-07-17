@@ -28,6 +28,18 @@ The web implementation and its build history are preserved separately in the
 none of its runtime packages, assets, fonts, caches, or local state are
 dependencies of this app.
 
+Current implementation work follows the
+[approved release-one foundation plan](Documentation/Plans/2026-07-15-approved-release-one-foundation.md).
+Resume from the canonical [agent handoff](docs/agent-handoff.md), which records
+the exact dirty-worktree snapshot, current verification, blockers, and first
+unfinished action.
+
+The current tree is a tested prototype, not a release candidate. Core Data is
+the selected local transactional engine, but the app still opens the failed
+SwiftData comparison adapter because the production generation-bound Core Data
+factory is not implemented. The Release graph still links test support, and the
+production schema/private-cloud topology remains a separate unresolved gate.
+
 ## Verify
 
 Use XcodeBuildMCP for workspace builds, simulator tests, launches, screenshots,

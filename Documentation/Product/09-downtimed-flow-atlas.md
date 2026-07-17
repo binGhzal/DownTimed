@@ -1,9 +1,14 @@
 # DownTimed Flow Atlas
 
-Status: normative pre-implementation flow specification
+Status: normative destination-flow specification with a partial tracker
+implementation
 Reference date: 2026-07-12 (Asia/Dubai)
 Platform: native SwiftUI for iPhone and iPad
 Ownership: one person, one private library
+
+Current runtime coverage implements only the tracker/Pile fixture subset
+identified in the canonical [agent handoff](../../docs/agent-handoff.md). A flow
+in this atlas is not shipped merely because its specification or diagram exists.
 
 ## Purpose and authority
 
@@ -78,7 +83,7 @@ visual happy path renders.
 | Organization and tracking | `FLOW-DT-TRIAGE-001`, `FLOW-DT-TRACK-001`, `FLOW-DT-TV-001`, `FLOW-DT-COMPLETE-001`, `FLOW-DT-REPEAT-001` |
 | Authored history | `FLOW-DT-RATING-001`, `FLOW-DT-NOTE-001`, `FLOW-DT-LOG-001` |
 | Advanced modules | `FLOW-DT-PLAYER-001`, `FLOW-DT-PLAN-001` |
-| Data movement | `FLOW-DT-IMPORT-TV-001`, `FLOW-DT-IMPORT-001`, `FLOW-DT-TRAKT-001`, `FLOW-DT-CLOUD-001`, `FLOW-DT-BACKUP-001`, `FLOW-DT-DELETE-001` |
+| Data movement | `FLOW-DT-LIST-SEND-001`, `FLOW-DT-LIST-IMPORT-001`, `FLOW-DT-IMPORT-TV-001`, `FLOW-DT-IMPORT-001`, `FLOW-DT-TRAKT-001`, `FLOW-DT-CLOUD-001`, `FLOW-DT-BACKUP-001`, `FLOW-DT-DELETE-001` |
 | Configuration and system entry | `FLOW-DT-SETTINGS-001`, `FLOW-DT-SYSTEM-001` |
 
 ## `FLOW-DT-ONBOARD-001` — Launch and private-library readiness
@@ -86,49 +91,67 @@ visual happy path renders.
 | Contract aspect | Normative behavior |
 |---|---|
 | Trigger | First launch, reset onboarding, or return after account/store state changed. |
-| Preconditions | App container and local schema can be opened, or protected data is typed as temporarily unavailable, or a recoverable migration/export path can be shown. |
-| Happy path | Establish a usable local library, explain private iCloud state, save chosen preferences, and enter the shell. |
-| Alternate path | Continue local-only, wait for hydration, restore a backup, or choose a reviewed account-binding action. |
-| Failure and recovery | Preserve the source store, show a safe diagnostic, and offer retry, export, restore, or local-only use as applicable. Before first unlock or while the protection class is unavailable, show a locked temporary state and retry after unlock; never create or bind an empty replacement store. |
+| Preconditions | The dedicated protected onboarding-receipt location can be read, is confirmed absent, or reports typed protected/unreadable state. The canonical store root is untouched until a completed receipt is durable. |
+| Happy path | Disclose ownership and the default-on private-iCloud intent, durably record the reviewed choice, then establish a usable local library and enter the shell. |
+| Alternate path | Explicitly opt out and continue local-only, wait for hydration, restore a backup, or choose a reviewed account-binding action. |
+| Failure and recovery | Before receipt publication, a failure leaves the canonical root untouched and offers bounded retry. After publication, preserve the source store, show a safe diagnostic, and offer the typed first-install, legacy-review, migration/recovery, protected-data, retry, export, or restore action. Never infer a missing receipt from unreadable protected data and never create or bind an empty replacement store. |
 | Offline | Onboarding completes into a local library; iCloud is labeled unavailable or queued, never required. |
-| Interruption | Resume the last non-destructive onboarding step; never replay a completed reset or import choice. |
-| Cancel or no-op | Leaving optional iCloud/theme education changes no library data and restores focus to the launch choice. |
-| Ownership effect | Create or select account-scoped `DeviceState` and `AppSettings`; never create a person, household, or shared-space record. |
+| Interruption | Before receipt publication, restart the required disclosure with no canonical mutation. After publication, resume first installation or store preparation without replaying the resolved sync choice. Optional category, migration-import, and first-capture setup begins only after the store is usable and may persist through canonical commands. |
+| Cancel or no-op | Leaving disclosure before a choice writes nothing, touches no canonical-root artifact, and leaves replication blocked. Once enabled or opt-out is durably resolved, cancel affects only post-install optional setup and cannot reverse that choice. |
+| Ownership effect | Resolve the private-iCloud preference through a device-local port under `DEC-SYNC-OPTOUT-001`. Another device retains its own preference. Disabling sync and deleting private-cloud data remain separate commands. Never create a product account, household, or shared-space record. |
 
 ```mermaid
 flowchart TD
   %% FLOW-DT-ONBOARD-001
-  OB0["First launch or reset"] --> OB1{"Local store opens?"}
-  OB1 -->|protected data unavailable| OB2L["Show temporary locked state; schedule retry after unlock; create no replacement"]
+  OB0["First launch or reset"] --> OB1{"Protected onboarding receipt?"}
+  OB1 -->|protected data unavailable| OB2L["Show temporary locked state; retry after unlock; do not touch canonical root"]
   OB2L --> OB1
-  OB1 -->|other open failure| OB2["Preserve source and explain recovery"]
-  OB2 --> OB3{"Retry, restore, export, or stop"}
+  OB1 -->|unreadable or invalid| OB2["Explain receipt recovery; do not infer first launch"]
+  OB2 --> OB3{"Retry or stop"}
   OB3 -->|retry| OB1
-  OB3 -->|restore| OB4["Open verified restore flow"]
-  OB3 -->|export| OB5["Export recoverable source"]
   OB3 -->|stop| OB6["No-op: close without mutation"]
-  OB1 -->|yes| OB7{"Private iCloud state"}
+  OB1 -->|absent| OB7D["Explain local ownership and disclose private iCloud is on by default"]
+  OB1 -->|completed| OBP["Prepare canonical store through typed package factory"]
+  OB7D --> OB7O{"Opt out explicitly?"}
+  OB7O -->|yes| OB9C["Atomically publish protected opt-out receipt outside canonical root"]
+  OB9C -->|success| OBP
+  OB9C -->|failure| OB9F["Keep canonical root untouched; show retry; perform no cloud query"]
+  OB9F -->|retry| OB9C
+  OB7O -->|no| OB7C["Atomically publish protected enabled-default receipt outside canonical root"]
+  OB7C -->|success| OBP
+  OB7C -->|failure| OB7F["Keep canonical root untouched and replication blocked; show retry"]
+  OB7F -->|retry| OB7C
+  OBP -->|first install required| OBI["Publish first verified generation durably"]
+  OBI --> OBP
+  OBP -->|legacy, migration, recovery, or protected state| OBR["Show exact typed review/retry/recovery action"]
+  OBR --> OBP
+  OBP -->|ready| OB7{"Private iCloud state from completed receipt"}
   OB7 -->|ready| OB8["Hydrate or confirm empty"]
-  OB7 -->|offline| OB9["Continue local-only and show status"]
+  OB7 -->|hydrating| OB8H["Show hydrating; prevent confirmed-empty or duplicate bulk import"]
+  OB7 -->|opted out| OB9["Continue local-only and show opt-out status"]
+  OB7 -->|unavailable or offline| OB9Q["Keep default-on intent queued; keep local app usable"]
+  OB7 -->|restricted or signed out| OB9R["Keep local app usable; show exact account action and retained default-on intent"]
   OB7 -->|account changed| OB10["Quarantine prior binding and review choices"]
-  OB8 --> OB11{"Interrupted?"}
+  OB8 --> OB11["Open usable local shell"]
+  OB8H --> OB11
   OB9 --> OB11
+  OB9Q --> OB11
+  OB9R --> OB11
   OB10 --> OB11
-  OB11 -->|yes| OB12["Save safe step and resume"]
-  OB12 --> OB7
-  OB11 -->|no| OB13{"Cancel optional setup?"}
-  OB13 -->|yes| OB14["No-op: keep defaults and enter library"]
-  OB13 -->|no| OB15["Commit settings and binding receipt"]
-  OB15 --> OB16["Open usable local shell with explicit sync state"]
+  OB11 --> OB12{"Optional post-install setup?"}
+  OB12 -->|categories| OB13["Choose categories through canonical command"]
+  OB12 -->|migration import| OB14["Open staged import flow"]
+  OB12 -->|first capture| OB15["Open capture flow"]
+  OB12 -->|skip| OB16["Remain in usable shell"]
 ```
 
 Trace links:
 
-- Requirements: `DT-SHELL-003`, `DT-SYNC-002`, `DT-SYNC-006`
+- Requirements: `DT-SHELL-003`, `DT-SYNC-002`, `DT-SYNC-006`, `DT-SYNC-011`
 - Data: `DATA-DEVICE-STATE-001`, `DATA-APP-SETTINGS-001`
-- Logic: `PS-BOOT-001`, `PS-CLOUD-003`, `PS-RESTORE-001`
+- Logic: `PS-BOOT-001`, `PS-CLOUD-PREFERENCE-001`, `PS-CLOUD-003`, `PS-RESTORE-001`
 - Accessibility: `AX-NAV-001`, `AX-ERROR-001`, `AX-SYNC-001`, `AX-FOCUS-001`
-- Tests: `TEST-SHELL-001`, `TEST-SHELL-002`, `TEST-CLOUD-005`, `TEST-CLOUD-011`, `TEST-AX-002`, `TEST-AX-006`
+- Tests: `TEST-SHELL-001`, `TEST-SHELL-002`, `TEST-CLOUD-005`, `TEST-CLOUD-011`, `TEST-CLOUD-032`, `TEST-AX-002`, `TEST-AX-006`
 
 ## `FLOW-DT-SEARCH-001` — Local and provider discovery
 
@@ -137,7 +160,7 @@ Trace links:
 | Trigger | Global search, scoped Library search, Spotlight handoff, or search from Add. |
 | Preconditions | A local account namespace and readable local index exist; provider search is optional. |
 | Happy path | Present stable local results first, distinguish provider candidates, and open the selected canonical item. |
-| Alternate path | Start capture from a provider candidate, refine scope/filter, or create a manual item; optional external browsing/trending follows `DEC-SEARCH-001`. |
+| Alternate path | Start capture from a disclosed provider candidate, refine typed scope/filter, browse a category, or create a manual item; release one has no generic Trending lane under `DEC-SEARCH-001`. |
 | Failure and recovery | Keep local results visible when a provider/index fails. Offer retry only for a classified retryable provider error; permanent authentication/policy/malformed-response failures retain continue-local/manual/cancel without retry. Index failure offers rebuild or manual capture. |
 | Offline | Search local projections and cached provenance; provider-only discovery becomes a labeled unavailable section. |
 | Interruption | Preserve query and scope per scene, but discard stale provider pages and restart them safely. |
@@ -194,7 +217,7 @@ Trace links:
 
 | Contract aspect | Normative behavior |
 |---|---|
-| Trigger | Add, search candidate, Share Sheet, URL, ISBN, RSS, App Intent, Shortcut, import handoff, or manual input. |
+| Trigger | Add, search candidate, main-app URL/ISBN/RSS entry, Files/Open In, App Intent, Shortcut, import handoff, or manual input. An inbound Share Extension is absent unless separately approved. |
 | Preconditions | Input can be normalized into a draft and a destination/action can be chosen; network is optional for manual capture; identity and metadata policy follow `DEC-IDENTITY-002` and `DEC-META-001`. |
 | Happy path | Resolve identity, commit one content/item graph, and apply exactly the chosen Pile/list/start/Quick Log action. |
 | Alternate path | Open existing, merge after preview, keep separate with reason, save manually, or preserve an unresolved draft. |
@@ -310,37 +333,47 @@ Trace links:
 
 | Contract aspect | Normative behavior |
 |---|---|
-| Trigger | Start from item detail/Enjoying, invoke Quick Log, record progress, or change the tracking mode. |
-| Preconditions | The item is not purged; start/lifecycle/asserted-progress commands carry the item/session projection base; a start command can enforce at most one active session; mode units/options validate. |
-| Happy path | Commit a new active session/configuration or one mode-specific event and rebuild Enjoying projections. |
-| Alternate path | Quick Log creates a dated occurrence without a persistent session; mode change versions configuration without reinterpreting history. |
-| Failure and recovery | A same-store concurrent start returns the existing active session. Distinct offline starts preserve both attempts, project at most one provisional active session, and open repair. Stale asserted progress/lifecycle bases reload or conflict; invalid units/checkpoints keep the editor open. |
-| Offline | Every mode records locally; compatible counter deltas retain signed raw input for deterministic merge, while absolute/correction values retain the confirmed base. Cloud/provider propagation is queued and never blocks local acknowledgement. |
+| Trigger | Start from item detail/Enjoying, Pause, Resume, or Cancel Empty from session detail, invoke Quick Log, record progress, or change the tracking mode. |
+| Preconditions | The item is not purged; start/lifecycle/asserted-progress commands carry the item/session projection base; a Start command enforces at most one current active-or-paused session; Pause accepts only active, Resume accepts only paused, and Cancel Empty accepts active or paused only when mode is `.justEnjoying` and the canonical progress basis is exactly `.emptyV1`; mode units/options validate. |
+| Happy path | Commit a new active session/configuration, one mode-specific event, one active-to-paused/paused-to-active lifecycle event, or one empty-session cancellation and rebuild the authoritative session and Enjoying projections. A paused session remains the item's exclusive current session; a cancelled session remains immutable history but releases that claim. |
+| Alternate path | `Log Now` captures one clock/timezone observation and creates today's date-only occurrence. `Choose Date…` creates the selected date-only occurrence without a persistent session. Existing true-instant history remains an instant; mode change versions configuration without reinterpreting history. Pause, Resume, and Cancel Empty are separate commands and none creates Logbook history. |
+| Failure and recovery | A same-store concurrent Start returns the existing current session. Distinct offline starts preserve both attempts, project at most one provisional current session, and open repair. A future Quick Log date returns a typed durable failure, writes no event, and preserves the exact command result for replay; the native editor retains the selected day for correction. Pause/Resume validate session lifecycle revision, then progress revision, then progress digest, then valid source state. Cancel Empty performs those same checks before mode and exact-emptiness eligibility; any mismatch reloads authoritative detail without a partial transition. Invalid units/checkpoints keep the editor open. |
+| Offline | Every mode and lifecycle transition records locally. Compatible counter deltas retain signed raw input for deterministic merge, while absolute/correction values retain the confirmed base. Delivery intent is created only for an eligible adapter; with none eligible, Pause/Resume/Cancel Empty commit without an outbox entry. |
 | Interruption | A committed event returns its prior receipt on retry; an uncommitted editor preserves a safe draft or writes nothing. |
-| Cancel or no-op | Cancel start, mode change, or progress editor leaves session, configuration, and history exactly unchanged. |
-| Ownership effect | `TrackingSession` owns occurrence lifecycle; configuration, progress, journal, checkpoint, and LogEvent facts remain distinct. |
+| Cancel or no-op | Cancel Start, mode change, progress editor, or the Cancel Session confirmation leaves session, configuration, and history exactly unchanged. Pause/Resume have no backdating editor or intermediate confirmation state to persist. |
+| Ownership effect | `TrackingSession` owns occurrence lifecycle; `SessionLifecycleEvent` records the transition. Configuration, progress, journal, checkpoint, and LogEvent facts remain distinct, and Pause/Resume/Cancel Empty never append a LogEvent. |
 
 ```mermaid
 flowchart TD
   %% FLOW-DT-TRACK-001
-  TK0["Start, Quick Log, progress, or mode change"] --> TK1{"Item and base revision valid?"}
+  TK0["Start, Pause, Resume, Cancel Empty, Quick Log, progress, or mode change"] --> TK1{"Item and base revision valid?"}
   TK1 -->|no| TK2["Explain stale or unavailable item; reload"]
   TK2 --> TK3{"Retry or cancel"}
   TK3 -->|retry| TK1
   TK3 -->|cancel| TK4["No-op: restore invoking focus"]
   TK1 -->|yes| TK5{"Tracking command"}
-  TK5 -->|start| TK6{"Active session exists?"}
+  TK5 -->|start| TK6{"Current active-or-paused session exists?"}
   TK6 -->|yes| TK7["Open existing session; no duplicate start"]
   TK6 -->|no| TK8["Validate mode and prepare new session"]
-  TK5 -->|Quick Log| TK9["Prepare dated LogEvent without active session"]
+  TK5 -->|Quick Log| TK9{"Log Now or Choose Date…?"}
+  TK9 -->|Log Now| TK24["Capture one instant/timezone pair; derive today's LocalDate"]
+  TK9 -->|Choose Date…| TK25["Present native date-only editor bounded through today"]
+  TK24 --> TK26["Validate LocalDate and TimeZoneID; prepare date-only LogEvent"]
+  TK25 -->|Log| TK26
+  TK25 -->|cancel| TK4
   TK5 -->|progress| TK10["Validate mode-specific event"]
   TK5 -->|change mode| TK11["Prepare new configuration version"]
+  TK5 -->|Pause or Resume| TK21["Validate session revision, then progress revision/digest, then source state"]
+  TK5 -->|Cancel Empty| TK23["Validate session/progress bases, active-or-paused state, Just Enjoying mode, then exact empty basis"]
   TK5 -->|cancel| TK4
   TK8 --> TK12{"Offline or interrupted?"}
-  TK9 --> TK12
+  TK26 --> TK12
   TK10 --> TK12
   TK11 --> TK12
-  TK12 -->|offline| TK13["Continue local-first and queue delivery"]
+  TK21 --> TK22["Prepare one typed lifecycle event; preserve occurredAt; no LogEvent"]
+  TK23 --> TK22
+  TK22 --> TK12
+  TK12 -->|offline| TK13["Continue local-first; queue only eligible delivery"]
   TK12 -->|interrupted| TK14["Keep safe editor draft or write nothing"]
   TK14 --> TK3
   TK12 -->|ready| TK15["Atomic session, event, and projection commit"]
@@ -348,10 +381,90 @@ flowchart TD
   TK15 --> TK16{"Commit result"}
   TK16 -->|success| TK17["Show Enjoying state and operation receipt"]
   TK16 -->|same operation| TK18["Return prior receipt; append nothing"]
-  TK16 -->|distinct concurrent start| TK19["Project one provisional active session; retain both attempts"]
-  TK19 --> TK20["Expose aggregate repair; never keep two active sessions"]
+  TK16 -->|distinct concurrent start| TK19["Project one provisional current session; retain both attempts"]
+  TK19 --> TK20["Expose aggregate repair; never keep two current sessions"]
   TK16 -->|stale assertion or failure| TK2
 ```
+
+### Date-only Quick Log subflow
+
+```mermaid
+flowchart TD
+  QL0["Visible Quick Log actions"] --> QL1{"Action"}
+  QL1 -->|Log Now| QL2["Atomically capture recorded instant and selecting timezone"]
+  QL2 --> QL3["Derive proleptic-Gregorian LocalDate in that timezone"]
+  QL1 -->|Choose Date…| QL4["Open native date-only sheet or anchored adaptive popover"]
+  QL4 -->|Cancel| QLN["Dismiss; restore invoking focus; write nothing"]
+  QL4 -->|Log| QL5["Keep selected LocalDate plus selecting TimeZoneID"]
+  QL3 --> QL6["Reserve command ID and exact payload digest"]
+  QL5 --> QL6
+  QL6 --> QL7{"Selected day is today or earlier in selecting timezone?"}
+  QL7 -->|no| QLF["Persist typed failure; no LogEvent; keep editor draft"]
+  QL7 -->|yes| QL8["Commit one LogEvent with date-only occurrence and exact recordedAt"]
+  QL8 --> QL9["Group by stored year/month/day; never synthesize midnight or noon"]
+  QL9 --> QL10["Strictly validate receipt; refresh Logbook"]
+  QLF --> QL11["Exact retry replays failure even after the day changes"]
+```
+
+### Pause/Resume lifecycle subflow
+
+```mermaid
+flowchart TD
+  PR0["Native Pause Session or Resume Session action"] --> PR1["Build its distinct command; source .app; occurredAt = injected now"]
+  PR1 --> PR2["Replay matching command receipt or reject command-ID reuse"]
+  PR2 --> PR3{"Session lifecycle revision matches?"}
+  PR3 -->|no| PRF["Reload authoritative session; commit nothing"]
+  PR3 -->|yes| PR4{"Progress revision matches?"}
+  PR4 -->|no| PRF
+  PR4 -->|yes| PR5{"Canonical progress digest matches?"}
+  PR5 -->|no| PRF
+  PR5 -->|yes| PR6{"Valid source state?"}
+  PR6 -->|Pause from active| PR7["Set paused; keep exclusive current-session claim"]
+  PR6 -->|Resume from paused| PR8["Set active; keep exclusive current-session claim"]
+  PR6 -->|no| PRF
+  PR7 --> PR9["Lifecycle event ID = command UUID in typed event namespace"]
+  PR8 --> PR9
+  PR9 --> PR10["Preserve occurredAt exactly; impose no wall-clock ordering rule"]
+  PR10 --> PR11{"Any eligible delivery adapter?"}
+  PR11 -->|yes| PR12["Append eligible destination intent"]
+  PR11 -->|no| PR13["Create no outbox entry"]
+  PR12 --> PR14["Atomic session + lifecycle event + immutable receipt commit"]
+  PR13 --> PR14
+  PR14 --> PR15["Patch direct detail from receipt; refresh Enjoying only; Logbook unchanged"]
+```
+
+### Cancel Empty Session lifecycle subflow
+
+```mermaid
+flowchart TD
+  CE0["Cancel Session"] --> CE1["Show destructive confirmation; explain LibraryItem and cancelled occurrence are retained"]
+  CE1 -->|dismiss| CEN["Restore focus; write nothing"]
+  CE1 -->|confirm| CE2["Build distinct CancelEmptyTracking command; source .app; occurredAt = injected now"]
+  CE2 --> CE3["Replay exact receipt or reject command-ID reuse"]
+  CE3 --> CE4{"Session lifecycle revision matches?"}
+  CE4 -->|no| CEF["Reload authoritative session; commit nothing"]
+  CE4 -->|yes| CE5{"Progress revision matches?"}
+  CE5 -->|no| CEF
+  CE5 -->|yes| CE6{"Canonical progress digest matches?"}
+  CE6 -->|no| CEF
+  CE6 -->|yes| CE7{"State is active or paused?"}
+  CE7 -->|no| CEF
+  CE7 -->|yes| CE8{"Mode is Just Enjoying?"}
+  CE8 -->|no| CEF
+  CE8 -->|yes| CE9{"Progress basis is exactly empty v1?"}
+  CE9 -->|no| CEF
+  CE9 -->|yes| CE10["Append one TrackingSessionCancelled lifecycle event; checked revision increment"]
+  CE10 --> CE11["Keep LibraryItem and cancelled session; release current-session claim"]
+  CE11 --> CE12["No LogEvent; no placeholder outbox when no adapter is eligible"]
+  CE12 --> CE13["Patch direct cancelled-session detail; clear item current session; refresh Enjoying"]
+```
+
+For an empty progress projection, PR5 hashes the exact UTF-8 bytes
+`com.downtimed.progress-projection/v1\n{"events":[]}` and compares the locked
+SHA-256 value
+`b507ed3e2ff8baf0142fb25591bbfbefb92e0215b8d7904d31aa85862dc68ea9`.
+The UI provides no lifecycle backdating control; preserving `occurredAt` is
+provenance and does not introduce timestamp ordering.
 
 ### Five tracking-mode subflow
 
@@ -359,7 +472,7 @@ flowchart TD
 flowchart LR
   TM0["Validated tracking intent"] --> TM1{"Mode"}
   TM1 -->|Just Enjoying| TM2["Session lifecycle only; no invented quantity"]
-  TM1 -->|Quick Log| TM3["One dated LogEvent; session optional"]
+  TM1 -->|Quick Log| TM3["One LocalDate LogEvent; no persistent session or fabricated time"]
   TM1 -->|Simple Counter| TM4["ProgressEvent with signed raw delta, or base-bound asserted/corrected value"]
   TM1 -->|Keep a Journal| TM5["Ordered JournalEntry with effective and recorded times"]
   TM1 -->|Check Things Off| TM6["CheckpointCompletion against versioned checkpoint identity"]
@@ -377,10 +490,10 @@ flowchart LR
 Trace links:
 
 - Requirements: `DT-TRACK-001` through `DT-TRACK-006`, `DT-TRACK-008`
-- Data: `DATA-TRACK-CONFIG-001`, `DATA-TRACK-SESSION-001`, `DATA-PROGRESS-EVENT-001`, `DATA-JOURNAL-ENTRY-001`, `DATA-CHECKPOINT-001`, `DATA-CHECKPOINT-COMPLETION-001`, `DATA-LOG-EVENT-001`
+- Data: `DATA-TRACK-CONFIG-001`, `DATA-TRACK-SESSION-001`, `DATA-TRACK-LIFECYCLE-EVENT-001`, `DATA-PROGRESS-EVENT-001`, `DATA-JOURNAL-ENTRY-001`, `DATA-CHECKPOINT-001`, `DATA-CHECKPOINT-COMPLETION-001`, `DATA-LOG-EVENT-001`
 - Logic: `PS-TRACK-001`, `PS-QUICKLOG-001`, `PS-PROGRESS-001`, `PS-TRACK-002`, `PS-MODE-001`
 - Accessibility: `AX-PROGRESS-001`, `AX-ACTION-001`, `AX-VOICEOVER-001`, `AX-ERROR-001`
-- Tests: `TEST-TRACK-001` through `TEST-TRACK-006`, `TEST-TRACK-011` through `TEST-TRACK-013`, `TEST-REPO-002`, `TEST-REPO-011`, `TEST-AX-002`
+- Tests: `TEST-TRACK-001` through `TEST-TRACK-006`, `TEST-TRACK-011` through `TEST-TRACK-017`, `TEST-REPO-002`, `TEST-REPO-011`, `TEST-REPO-013`, `TEST-AX-002`
 
 ## `FLOW-DT-TV-001` — Episode, season, spoiler, and caught-up state
 
@@ -874,7 +987,7 @@ Trace links:
 
 - Requirements: `DT-PLAYER-001` through `DT-PLAYER-008`, `DT-SYS-008`
 - Data: `DATA-PODCAST-SHOW-001`, `DATA-PODCAST-EPISODE-001`, `DATA-PODCAST-SUBSCRIPTION-001`, `DATA-QUEUE-ENTRY-001`, `DATA-PLAYBACK-STATE-001`, `DATA-DOWNLOAD-ASSET-001`, `DATA-PLAYLIST-001`, `DATA-LOG-EVENT-001`, `DATA-APP-SETTINGS-001`
-- Logic: `PS-PLAYER-001`, `PS-PLAYER-002`, `PS-PLAYER-003`, `PS-PLAYER-POLICY-001`, `PS-PLAYER-RESUME-001`, `PS-PLAYER-REMOTE-001`, `PS-QUEUE-001`, `PS-DOWNLOAD-001`, `PS-PLAYBACK-001`, `PS-PLAYBACK-002`, `PS-AUDIO-001`, `PS-ENTITLEMENT-001`
+- Logic: `PS-PLAYER-001`, `PS-PLAYER-002`, `PS-PLAYER-003`, `PS-PLAYER-POLICY-001`, `PS-PLAYER-RESUME-001`, `PS-PLAYER-REMOTE-001`, `PS-QUEUE-001`, `PS-DOWNLOAD-001`, `PS-PLAYBACK-001`, `PS-PLAYBACK-002`, `PS-AUDIO-001`, `PS-PURCHASE-001`
 - Accessibility: `AX-PLAYER-001`, `AX-PLAYER-002`, `AX-ACTION-001`, `AX-PRIVACY-001`, `AX-MOTION-001`
 - Tests: `TEST-PLAYER-001` through `TEST-PLAYER-016`, `TEST-FAULT-005`, `TEST-FAULT-008`, `TEST-SYSTEM-008`, `TEST-SYSTEM-009`
 
@@ -966,7 +1079,7 @@ Trace links:
 
 - Requirements: `DT-PLAN-001` through `DT-PLAN-007`, `DT-SYS-008`
 - Data: `DATA-PLANNER-ENTRY-001`, `DATA-REMINDER-001`, `DATA-TRIP-001`, `DATA-ITINERARY-001`, `DATA-BUDGET-001`, `DATA-EXPENSE-001`, `DATA-ATTACHMENT-001`, `DATA-LOG-EVENT-001`
-- Logic: `PS-PLAN-001`, `PS-PLAN-002`, `PS-REMINDER-001`, `PS-RELEASE-001`, `PS-ITINERARY-001`, `PS-PLAN-ENRICH-001`, `PS-BUDGET-001`, `PS-EXPENSE-001`, `PS-PLAN-LIFECYCLE-001`, `PS-ENTITLEMENT-001`
+- Logic: `PS-PLAN-001`, `PS-PLAN-002`, `PS-REMINDER-001`, `PS-RELEASE-001`, `PS-ITINERARY-001`, `PS-PLAN-ENRICH-001`, `PS-BUDGET-001`, `PS-EXPENSE-001`, `PS-PLAN-LIFECYCLE-001`, `PS-PURCHASE-001`
 - Accessibility: `AX-PLAN-001`, `AX-ERROR-001`, `AX-FOCUS-001`, `AX-ACTION-002`, `AX-COGNITIVE-001`
 - Tests: `TEST-PLAN-001` through `TEST-PLAN-010`, `TEST-FAULT-006`, `TEST-FAULT-007`, `TEST-SYSTEM-005`, `TEST-SYSTEM-009`
 
@@ -1225,20 +1338,29 @@ Trace links:
 
 | Contract aspect | Normative behavior |
 |---|---|
-| Trigger | Local commit, remote private-database change, retry, repair, hydration, sign-out, sign-in, or account replacement. |
-| Preconditions | Active account namespace, proven zone topology, store binding ID/generation, cloud write generation, compile-time scope registry, stable local pending-or-active privacy-minimal device registration ID/generation, outbox/pull identity, merge/token base, and captured account/aggregate/tombstone control epochs are explicit. Delivery requires the exact registration to be authenticated active and every unknown epoch to be completely hydrated. `DEC-DEVICE-REGISTRY-001` is resolved and the `DEC-SYNC-001` spike has proved the required same-zone or equivalent atomic CAS. Missing or stale binding/scope/origin/epoch metadata fails closed without aborting an otherwise valid offline local command. |
-| Happy path | A command can bind queued work to a stable local pending registration without network. Every bound account first runs read-only device-global control bootstrap, so pending/retired/absent registrations can still discover an erase barrier, verified deletion, or cancel-to-local-only. Push leases the exact outbox and looks up/adopts its store/cloud-generation-scoped server receipt before payload, key, registration, or epoch checks; only confirmed absence enters activation/hydration/sign/CAS. Pull stages bounded pages, validates type/scope/bindings/origin, then atomically commits facts/projections/conflicts, epoch mirrors, token, and exact snapshot-generation ACK/retirement/not-required plus completion tasks. A remotely observed erase freezes that binding with independent ACK and terminal-outcome poll; verified deletion or truthful cancellation returns the device writable local-only with different outcome labels. |
-| Alternate path | Auto-merge disjoint fields/events, journal same-field/delete conflicts, quarantine old binding, or continue local-only. |
+| Trigger | Local commit, remote private-database change, retry, repair, hydration, explicit re-enable, sign-out, sign-in, or account replacement. |
+| Preconditions | The effective private-iCloud preference is acknowledged enabled and a matching permission-fence generation remains held before any replication network boundary. Active account namespace, proven zone topology, store binding ID/generation, cloud write generation, compile-time scope registry, stable local pending-or-active privacy-minimal device registration ID/generation, outbox/pull identity, merge/token base, and captured account/aggregate/tombstone control epochs are explicit. Delivery requires the exact registration to be authenticated active and every unknown epoch to be completely hydrated. `DEC-DEVICE-REGISTRY-001` is resolved and selected-topology validation for `DEC-SYNC-001` has proved the required same-zone or equivalent atomic CAS. Missing or stale preference/binding/scope/origin/epoch metadata fails closed without aborting an otherwise valid offline local command. |
+| Happy path | After acknowledged enabled intent, a command can bind queued work to a stable local pending registration without network. Every bound account first runs read-only device-global control bootstrap, so pending/retired/absent registrations can still discover an erase barrier, verified deletion, or cancel-to-local-only. Push leases the exact outbox and looks up/adopts its store/cloud-generation-scoped server receipt before payload, key, registration, or epoch checks; only confirmed absence enters activation/hydration/sign/CAS. Pull stages bounded pages, validates type/scope/bindings/origin, then atomically commits facts/projections/conflicts, epoch mirrors, token, and exact snapshot-generation ACK/retirement/not-required plus completion tasks. A remotely observed erase freezes that binding with independent ACK and terminal-outcome poll; verified deletion or truthful cancellation returns the device writable local-only with different outcome labels. |
+| Alternate path | Pending disclosure performs no replication lookup. Explicit opt-out continues local-only, pauses prior work without receipt lookup or deletion, and creates no new cloud outbox. Explicit re-enable atomically installs a reconciliation-required barrier; commands committed during it create nonrunnable barrier-paused intents. A restricted worker reconciles paused, response-unknown, remote, local-only, and barrier-period state through a durable event high-water. Each candidate becomes verified, reviewed-excluded, unresolved, or deterministically promoted to an exact-binding outbox that remains blocked. The exclusive command-fence completion transaction alone releases promoted/paused entries and clears the barrier when no later candidate, unknown, conflict, or missing review remains. Enabled sync can then auto-merge disjoint fields/events, journal same-field/delete conflicts, or quarantine an old binding. |
 | Failure and recovery | Partial/auth/quota/network errors preserve outbox and tokens. Protected-data-unavailable before first unlock or during a locked background task pauses without opening/replacing the store, advancing a token, leasing outbox work, or reporting confirmed empty/synced. Unknown kinds, illegal scopes, unknown/retired origin registrations, epoch mismatch, or generation changes quarantine/disposition the operation and keep its prior token. An advanced terminal epoch republishes the complete candidate set; a pre-compaction online restore must win an operation-keyed purge-epoch supersession. Missing parents use bounded fetch-by-stable-ID then authoritative zone snapshot; verified absence/corruption requires a signed exact-attempt retry/quarantine command before an atomic token advance. Conflict/repair evidence remains immutable. |
-| Offline | Every valid local command commits and queues; hydration stays unknown/partial rather than falsely empty. |
-| Interruption | Durable outbox, control-transition reservation, ACK/completion task, and inbound-pull leases expire safely. Fenced retry preserves causal IDs and staged-page ownership; a server-accepted transition is adopted by stable operation key and reconciled locally once, while push ACK and pull token remain separate. |
+| Offline | Every valid local command commits. It queues cloud work only under acknowledged enabled intent; pending disclosure or opt-out remains local-only. Hydration stays unknown/partial rather than falsely empty. |
+| Interruption | The durable preference receipt survives relaunch. Opt-out freezes scheduling and preserves response-unknown evidence without network adoption. When enabled, durable outbox, control-transition reservation, ACK/completion task, and inbound-pull leases expire safely; fenced retry preserves causal IDs and staged-page ownership, and a server-accepted transition is adopted by stable operation key and reconciled locally once. |
 | Cancel or no-op | Cancel conflict/account choice changes no binding or canonical data; local edit cancel before commit creates no outbox entry. |
-| Ownership effect | Under prototype-first `DEC-SYNC-001`, only the person's private database is addressed. Bounded inbound pages are device-operational staging; `DeviceState`, outbox, control epochs/transitions, tombstone, conflict, pull receipts, and the content-free registration/ACK/completion control plane describe propagation, not shared ownership. |
+| Ownership effect | Under selected `DEC-SYNC-001`, only the person's private database is addressed. Bounded inbound pages are device-operational staging; `DeviceState`, outbox, control epochs/transitions, tombstone, conflict, pull receipts, and the content-free registration/ACK/completion control plane describe propagation, not shared ownership. |
 
 ```mermaid
 flowchart TD
   %% FLOW-DT-CLOUD-001
-  CL0["Local commit, remote change, retry, or account event"] --> CL1{"Account binding state"}
+  CL0["Local commit, remote change, retry, or account event"] --> CLP{"Effective private-iCloud preference and re-enable barrier"}
+  CLP -->|awaiting disclosure| CLPD["Keep local usable; no account query, binding, hydration, pull, receipt lookup, or send"]
+  CLP -->|opted out| CLPO["Commit local-only; pause prior work/evidence; create no new cloud outbox; perform no network action"]
+  CLPD -->|durable enabled receipt| CL1
+  CLPO -->|explicit reviewed re-enable receipt| CLR["Install durable barrier; reconcile receipt-first binding, remote, local, and barrier-paused intents through event high-water"]
+  CLP -->|enabled; reconciliation required| CLR
+  CLR --> CLRC{"Exact reconciliation completion receipt?"}
+  CLRC -->|pending or retryable failure| CLR
+  CLRC -->|exclusive-fence completion committed; no later candidate| CL1
+  CLP -->|acknowledged enabled; no barrier| CL1{"Account binding state"}
   CL1 -->|protected data unavailable| CL2P["Pause before store/outbox/token access; report temporary locked state; retry after unlock"]
   CL2P --> CL1
   CL1 -->|offline or cloud unavailable| CL2["Keep local success; queue outbox; label hydration truthfully"]
@@ -1322,7 +1444,7 @@ flowchart TD
   CL17G -->|cancelled-to-local-only| CL17Q["Clear retired binding and unfreeze local-only; report cloud payload retained"]
   CL17A -->|no| CL17C["Finish pull without control ACK"]
   CL16 --> CL1
-  CL2 --> CL18["Resume automatically when binding and network recover"]
+  CL2 --> CL18["Resume automatically only while enabled when binding and network recover"]
   CL18 --> CL1
 ```
 
@@ -1330,15 +1452,22 @@ flowchart TD
 
 ```mermaid
 stateDiagram-v2
-  [*] --> Unknown
+  [*] --> AwaitingDisclosure
+  AwaitingDisclosure --> Unknown: acknowledge enabled default
+  AwaitingDisclosure --> OptedOut: explicit opt-out
+  OptedOut --> Unknown: explicit re-enable and reviewed reconciliation
   Unknown --> Ready: same private account verified
   Unknown --> LocalOnly: unavailable before a binding exists
+  Ready --> OptedOut: durable opt-out pauses replication
   Ready --> Unavailable: offline or temporary sign-out
+  Unavailable --> OptedOut: durable opt-out
   Unavailable --> Ready: same account verified
   Unavailable --> Quarantined: different account scope detected
   Ready --> Partial: hydration in progress
+  Partial --> OptedOut: durable opt-out
   Partial --> Ready: verified complete
   Partial --> Degraded: repairable delivery gap
+  Degraded --> OptedOut: durable opt-out
   Degraded --> Partial: retry or refetch
   Ready --> Quarantined: different account scope detected
   LocalOnly --> Ready: reviewed binding choice
@@ -1353,17 +1482,19 @@ stateDiagram-v2
 
 Trace links:
 
-- Requirements: `DT-SHELL-005`, `DT-SYNC-001`, `DT-SYNC-002`, `DT-SYNC-003`, `DT-SYNC-004`, `DT-SYNC-005`, `DT-SYNC-006`, `DT-SYNC-010`
+- Requirements: `DT-SHELL-005`, `DT-SYNC-001`, `DT-SYNC-002`, `DT-SYNC-003`, `DT-SYNC-004`, `DT-SYNC-005`, `DT-SYNC-006`, `DT-SYNC-010`, `DT-SYNC-011`
 - Data: `DATA-DEVICE-STATE-001`, `DATA-DEVICE-REGISTRATION-001`, `DATA-CLOUD-PULL-STAGING-001`, `DATA-RELATIONSHIP-QUARANTINE-001`, `DATA-BACKGROUND-TASK-001`, `DATA-OUTBOX-ENTRY-001`, `DATA-TOMBSTONE-001`, `DATA-SYNC-CONFLICT-001`, `DATA-SYNC-OPERATION-001`
-- Logic: `PS-DEVICE-ACK-001`, `PS-CLOUD-001`, `PS-CLOUD-002`, `PS-CLOUD-PULL-001`, `PS-CLOUD-003`, `PS-CONFLICT-001`, `PS-JOB-001`
+- Logic: `PS-DEVICE-ACK-001`, `PS-CLOUD-PREFERENCE-001`, `PS-CLOUD-001`, `PS-CLOUD-002`, `PS-CLOUD-PULL-001`, `PS-CLOUD-003`, `PS-CONFLICT-001`, `PS-JOB-001`
 - Accessibility: `AX-SYNC-001`, `AX-VOICEOVER-002`, `AX-ERROR-001`, `AX-FOCUS-002`
-- Tests: `TEST-CLOUD-001` through `TEST-CLOUD-031`, `TEST-REPO-005`, `TEST-REPO-011`, `TEST-FAULT-003`, `TEST-PRIVACY-004`, `TEST-PRIVACY-012`
+- Tests: `TEST-CLOUD-001` through `TEST-CLOUD-032`, `TEST-REPO-005`, `TEST-REPO-011`, `TEST-FAULT-003`, `TEST-PRIVACY-004`, `TEST-PRIVACY-012`
 
 ## `FLOW-DT-BACKUP-001` — Export, protected backup, and verified restore
 
 `DEC-BACKUP-001` governs portable-file protection and key recovery;
 `DEC-BACKUP-SCHEDULE-001` governs destinations, cadence, retention, and
-best-effort automation. This atlas does not preselect either unresolved policy.
+best-effort automation and is fixed by the approved release-one policy. This
+atlas does not preselect the still-open protection/key-recovery mechanism or
+cross-account restore policy.
 
 | Contract aspect | Normative behavior |
 |---|---|
@@ -1735,19 +1866,19 @@ Trace links:
 - Accessibility: `AX-DELETE-001`, `AX-ACTION-002`, `AX-FOCUS-002`, `AX-ERROR-001`
 - Tests: `TEST-LIB-006`, `TEST-REPO-006`, `TEST-CLOUD-004`, `TEST-CLOUD-010`, `TEST-CLOUD-017` through `TEST-CLOUD-031`, `TEST-BACKUP-009`, `TEST-BACKUP-010`, `TEST-BACKUP-015`, `TEST-BACKUP-019`, `TEST-BACKUP-022`, `TEST-BACKUP-023`, `TEST-PRIVACY-009` through `TEST-PRIVACY-013`
 
-## `FLOW-DT-SETTINGS-001` — Preferences, themes, permissions, and localization
+## `FLOW-DT-SETTINGS-001` — Preferences, private iCloud, permissions, and localization
 
 | Contract aspect | Normative behavior |
 |---|---|
-| Trigger | Open Settings, change category/tab/default/layout/theme/privacy policy, or return from a system permission result. |
-| Preconditions | Preference value validates independently of feature data; current system appearance, locale, and permission state are readable. |
-| Happy path | Commit preference locally, rebuild affected projections/scheduling, and apply paired adaptive theme/accessibility semantics. |
-| Alternate path | Hide a module/category, reset to default, keep denied permission intent, or select a supported light/dark theme pair. |
-| Failure and recovery | Invalid custom setting remains editable; denied/revoked permission preserves intent; projection/job failure exposes retry. |
-| Offline | All local preferences, themes, locale formatting, and privacy controls work; provider-dependent previews wait. |
-| Interruption | Each committed setting is independent; an uncommitted editor restores its prior value on dismissal/relaunch. |
-| Cancel or no-op | Cancel writes no setting and does not delete hidden module/category data; unchanged value produces no operation. |
-| Ownership effect | `AppSettings` and `ThemePair` own preferences only. Under `DEC-LOCALIZATION-001`, feature entities and language-neutral identity keys never change from presentation settings. |
+| Trigger | Open Settings, change private-iCloud intent, category/tab/default/layout/theme/privacy policy, or return from a system permission result. |
+| Preconditions | Preference value validates independently of feature data; current system appearance, locale, permission, effective sync intent, binding, and paused/response-unknown work summaries are readable. |
+| Happy path | Commit a local presentation preference, or preview and durably commit a private-iCloud opt-out/re-enable transition through `PS-CLOUD-PREFERENCE-001`; then rebuild only affected projections or scheduling. |
+| Alternate path | Hide a module/category, reset to default, keep denied permission intent, select a supported light/dark theme pair, opt out while keeping the local library usable, or explicitly re-enable after reviewing reconciliation. |
+| Failure and recovery | Invalid custom setting remains editable; denied/revoked permission preserves intent; pre-commit sync-transition failure preserves the prior effective intent. A committed re-enable whose reconciliation fails remains enabled-but-blocked behind its durable barrier. Retryable failure exposes a separate idempotent retry; conflict or missing review exposes a signed, generation-fenced plan-revision flow with cancel. No unapproved ordinary replication runs. Projection/job failure exposes retry. |
+| Offline | Local preferences, themes, locale formatting, privacy controls, and opt-out work. Re-enable may commit intent but remains truthfully pending until account/binding/reconciliation checks can run. |
+| Interruption | Each committed setting is independent; an uncommitted editor restores its prior value. A committed sync-choice receipt and any reconciliation-required barrier survive relaunch; response-unknown cloud work remains paused without receipt lookup while opted out, and ordinary replication remains blocked until re-enable reconciliation completes. |
+| Cancel or no-op | Cancel writes no setting, changes no effective sync intent, and does not delete hidden data or paused cloud evidence; unchanged value produces no operation. |
+| Ownership effect | `AppSettings` and `ThemePair` own presentation preferences only. The private-cloud opt-out preference is device-local under `DEC-SYNC-OPTOUT-001`; cloud-data deletion has its own authorization. Feature entities and language-neutral identity keys never change from presentation settings. |
 
 ```mermaid
 flowchart TD
@@ -1764,7 +1895,26 @@ flowchart TD
   ST6 -->|permission intent| ST9{"System permission"}
   ST6 -->|privacy or behavior| ST10["Prepare scoped policy value"]
   ST6 -->|locale presentation| ST11["Preview externalized copy and locale-aware formatting"]
+  ST6 -->|private iCloud intent| ST20A{"Requested intent already effective?"}
   ST6 -->|cancel| ST5
+  ST20A -->|yes| ST5
+  ST20A -->|no| ST20["Preview binding, paused work, response-unknown work, and local-only interval"]
+  ST20 --> ST21{"Confirm exact opt-out or re-enable consequences?"}
+  ST21 -->|no| ST5
+  ST21 -->|yes| ST22["Run scope-neutral PS-CLOUD-PREFERENCE-001 transition"]
+  ST22 --> ST23{"Durable transition result"}
+  ST23 -->|pre-commit failure| ST24["Keep prior effective intent; perform no unapproved network work; offer retry"]
+  ST24 --> ST20
+  ST23 -->|opt-out committed| ST19
+  ST23 -->|re-enable barrier committed| ST25["Show enabled, reconciliation required, and ordinary replication blocked"]
+  ST25 --> ST26{"Exact reconciliation completion receipt committed?"}
+  ST26 -->|pending or retryable failure| ST25
+  ST26 -->|blocked; review required| ST27["Preview exact conflicts, evidence digests, and proposed plan revision"]
+  ST27 --> ST28{"Confirm signed plan revision?"}
+  ST28 -->|cancel| ST25
+  ST28 -->|confirm| ST29["CAS immutable resolution receipts and next plan revision; retry reconciliation"]
+  ST29 --> ST25
+  ST26 -->|yes| ST19
   ST9 -->|denied or revoked| ST12["Retain intent and show recovery; schedule nothing"]
   ST9 -->|allowed| ST13["Prepare reconciliation job"]
   ST4 --> ST14{"Offline or interrupted?"}
@@ -1801,30 +1951,30 @@ flowchart LR
 
 Trace links:
 
-- Requirements: `DT-SYS-001`, `DT-SYS-002`, `DT-SYS-006`, `DT-SYS-009`, `DT-SHELL-006`
-- Data: `DATA-APP-SETTINGS-001`, `DATA-THEME-PAIR-001`, `DATA-BACKGROUND-TASK-001`
-- Logic: `PS-THEME-001`, `PS-LOCALIZATION-001`, `PS-JOB-001`, `PS-PRIVACY-001`, `PS-TXN-001`
-- Accessibility: `AX-COLOR-001`, `AX-CONTRAST-001`, `AX-TRANSPARENCY-001`, `AX-RTL-001`, `AX-ERROR-001`
-- Tests: `TEST-SHELL-007`, `TEST-LIB-010`, `TEST-PLAN-004`, `TEST-PLAN-005`, `TEST-SYSTEM-010`, `TEST-AX-006`, `TEST-AX-008`, `TEST-FAULT-007`
+- Requirements: `DT-SYS-001`, `DT-SYS-002`, `DT-SYS-006`, `DT-SYS-009`, `DT-SHELL-006`, `DT-SYNC-011`
+- Data: `DATA-APP-SETTINGS-001`, `DATA-THEME-PAIR-001`, `DATA-SYNC-OPERATION-001`, `DATA-OUTBOX-ENTRY-001`, `DATA-BACKGROUND-TASK-001`
+- Logic: `PS-THEME-001`, `PS-LOCALIZATION-001`, `PS-JOB-001`, `PS-PRIVACY-001`, `PS-CLOUD-PREFERENCE-001`, `PS-TXN-001`
+- Accessibility: `AX-COLOR-001`, `AX-CONTRAST-001`, `AX-TRANSPARENCY-001`, `AX-RTL-001`, `AX-SYNC-001`, `AX-ERROR-001`
+- Tests: `TEST-SHELL-007`, `TEST-LIB-010`, `TEST-PLAN-004`, `TEST-PLAN-005`, `TEST-SYSTEM-010`, `TEST-CLOUD-032`, `TEST-AX-006`, `TEST-AX-008`, `TEST-FAULT-007`
 
-## `FLOW-DT-SYSTEM-001` — Safe system entry and on-device intelligence
+## `FLOW-DT-SYSTEM-001` — Safe system entry
 
 | Contract aspect | Normative behavior |
 |---|---|
-| Trigger | Spotlight, widget/control, App Intent, Shortcut, Siri, Share Sheet, notification action, URL/deep link, keyboard command, or on-device AI suggestion. |
+| Trigger | Spotlight, App Intent, Shortcut, Siri, main-app ShareLink, notification action, URL/deep link, or keyboard command; widget/control/Share-extension entry exists only when `DEC-SYSTEM-EXTENSIONS-001` is approved. |
 | Preconditions | Request source, account namespace, entity identity, privacy allowlist, capability, and confirmation policy validate. |
 | Happy path | Return a redacted read result or route an explicit mutation through the same idempotent repository command as the main app. |
-| Alternate path | Disambiguate entities, open the app for confirmation, atomically publish/claim an App Group Share stage, reconcile a persisted Spotlight policy/index generation, or provide an explainable AI preview. |
-| Failure and recovery | Missing/stale entity returns recoverable not-found; unauthorized/malformed request fails closed. Protected-data-unavailable keeps a typed temporary state. Spotlight lock safety uses only an at-rest allowlisted projection and generation-fenced invalidation, never an assumed lock callback. Extension timeout/crash before or after stage publication is receipt-first reconciled and preserves no canonical partial write. |
-| Offline | Local index/read commands and local mutations work; external/provider/AI resources degrade to declared local capability. |
-| Interruption | Extension/app handoff resumes by stable request/operation ID and fenced App Group claim; duplicate invocation returns the prior receipt. Spotlight delete/rebuild resumes from its persisted policy/index generation. |
-| Cancel or no-op | Cancel confirmation, AI preview, share staging, or ambiguous selection writes no canonical data and releases only operation-owned temporary/capability resources. Cancel after stage publication terminally marks and cleans that exact stage. |
-| Ownership effect | System surfaces own minimal generation-scoped projections only. The share extension owns a temporary `writing/staged` artifact until the main app atomically claims it; only canonical repository owners write domain data. Persisted Spotlight/App Group fields are redacted before storage. |
+| Alternate path | Disambiguate entities, open the app for confirmation, or reconcile a persisted Spotlight policy/index generation. Only after `DEC-SYSTEM-EXTENSIONS-001` approval may this flow publish/claim an App Group Share stage. |
+| Failure and recovery | Missing/stale entity returns recoverable not-found; unauthorized/malformed request fails closed. Protected-data-unavailable keeps a typed temporary state. Spotlight lock safety uses only an at-rest allowlisted projection and generation-fenced invalidation, never an assumed lock callback. Only if `DEC-SYSTEM-EXTENSIONS-001` approves the target, extension timeout/crash before or after stage publication is receipt-first reconciled and preserves no canonical partial write. |
+| Offline | Local index/read commands and local mutations work; external/provider resources degrade to declared local capability. |
+| Interruption | Spotlight delete/rebuild resumes from its persisted policy/index generation. If the separately approved Share extension exists, extension/app handoff resumes by stable request/operation ID and fenced App Group claim; duplicate invocation returns the prior receipt. |
+| Cancel or no-op | Cancel confirmation or ambiguous selection writes no canonical data and releases only operation-owned temporary/capability resources. If `DEC-SYSTEM-EXTENSIONS-001` approves share staging, its cancel path terminally marks and cleans only that exact stage. |
+| Ownership effect | System surfaces own minimal generation-scoped projections only. If separately approved, the Share extension owns a temporary `writing/staged` artifact until the main app atomically claims it; only canonical repository owners write domain data. Persisted Spotlight and any approved App Group fields are redacted before storage. |
 
 ```mermaid
 flowchart TD
   %% FLOW-DT-SYSTEM-001
-  SY0["System surface or on-device AI request"] --> SY1{"Source, account, entity, and allowlist valid?"}
+  SY0["System surface request"] --> SY1{"Source, account, entity, and allowlist valid?"}
   SY1 -->|no| SY2["Fail closed with recoverable not-found or authorization error"]
   SY2 --> SY3{"Correct request, open app, or cancel"}
   SY3 -->|correct| SY1
@@ -1832,8 +1982,8 @@ flowchart TD
   SY3 -->|cancel| SY5["No-op: release temporary files and return focus"]
   SY1 -->|yes| SY6{"Read or mutation"}
   SY6 -->|read| SY7["Build or load surface-specific privacy-safe projection"]
-  SY6 -->|share stage| SY18["Atomically publish minimal App Group manifest/payload under stable operation ID"]
-  SY6 -->|mutation| SY8{"Ambiguous, bulk, external, destructive, or AI-prepared?"}
+  SY6 -->|approved share stage only| SY18["Require DEC-SYSTEM-EXTENSIONS-001; publish reviewed minimal App Group manifest/payload"]
+  SY6 -->|mutation| SY8{"Ambiguous, bulk, external, or destructive?"}
   SY8 -->|yes| SY9["Open explicit preview and confirmation"]
   SY8 -->|no| SY10["Build narrow idempotent repository command"]
   SY9 --> SY11{"Confirm?"}
@@ -1867,7 +2017,11 @@ claim response loss, canonical failure, account/store mismatch, protected data
 unavailable, expiry, cancel, and cleanup interruption. Neither family may rely
 on process lifetime to enforce privacy or exactly-once behavior.
 
-### On-device AI safety subflow
+### Deferred on-device intelligence reference
+
+`DEC-INTELLIGENCE-001` defers Ask DownTimed and Foundation Models integration.
+The diagram below is retained only as a future safety reference; it is not part
+of `FLOW-DT-SYSTEM-001`, release-one scope, or a current implementation plan.
 
 ```mermaid
 flowchart LR
@@ -1890,11 +2044,11 @@ flowchart LR
 
 Trace links:
 
-- Requirements: `DT-SYS-003`, `DT-SYS-004`, `DT-SYS-005`, `DT-SYS-007`, `DT-SYS-009`
+- Requirements: `DT-SYS-003`, conditional `DT-SYS-004`, `DT-SYS-005`, `DT-SYS-009`; deferred reference `DT-SYS-007`
 - Data: `DATA-APP-SETTINGS-001`, `DATA-DEVICE-STATE-001`, `DATA-OUTBOX-ENTRY-001`, `DATA-BACKGROUND-TASK-001`
-- Logic: `PS-PRIVACY-001`, `PS-SPOTLIGHT-001`, `PS-INTENT-001`, `PS-AI-001`, `PS-TXN-001`
+- Logic: `PS-PRIVACY-001`, `PS-SPOTLIGHT-001`, `PS-INTENT-001`, `PS-TXN-001`; deferred reference `PS-AI-001`
 - Accessibility: `AX-PRIVACY-001`, `AX-VOICEOVER-001`, `AX-FOCUS-002`, `AX-KEYBOARD-002`, `AX-COGNITIVE-001`
-- Tests: `TEST-SHELL-003`, `TEST-SYSTEM-001` through `TEST-SYSTEM-007`, `TEST-PRIVACY-003`, `TEST-SEC-003`, `TEST-SEC-004`, `TEST-FAULT-010`
+- Tests: `TEST-SHELL-003`, `TEST-SYSTEM-001` through `TEST-SYSTEM-007`, `TEST-PRIVACY-003`, `TEST-SEC-003`, `TEST-FAULT-010`; conditional future `TEST-SEC-004`
 
 ## Secondary and focused flow registry
 
@@ -1908,23 +2062,24 @@ the contract; they do not create another repository mutation path.
 | `FLOW-DT-LAUNCH-001` | `FLOW-DT-ONBOARD-001` | Publish a usable local shell or a recoverable store state. | `DT-SHELL-003` / `DATA-DEVICE-STATE-001` / `PS-BOOT-001` / `AX-NAV-001` / `TEST-SHELL-001` |
 | `FLOW-DT-NAV-001` | `FLOW-DT-ONBOARD-001` | Restore only current account/store-scoped routes and safe drafts; preserve task/selection/focus across compact/regular and Stage Manager transitions; keep windows independent; and validate same/interwindow copy/move drops against current source/destination revisions with a keyboard/VoiceOver destination-picker path. Stale, deleted, cross-account, protected-data-unavailable, or destructive-confirmation state restores to an explicit safe recovery/no-op. | `DT-SHELL-001`, `DT-SHELL-004` / `DATA-DEVICE-STATE-001` / `PS-BOOT-001` / `AX-FOCUS-003`, `AX-ACTION-001` / `TEST-SHELL-004`, `TEST-SHELL-006`, `TEST-AX-005`, `TEST-AX-009` |
 | `FLOW-DT-DEEPLINK-001` | `FLOW-DT-SYSTEM-001` | Route a stable entity link or a recoverable not-found result. | `DT-SYS-003` / `DATA-CONTENT-001` / `PS-INTENT-001` / `AX-FOCUS-002` / `TEST-SHELL-003` |
-| `FLOW-DT-PRIVACY-001` | `FLOW-DT-SYSTEM-001` | Emit only the selected surface's allowlisted, redacted projection. | `DT-SYS-004` / `DATA-APP-SETTINGS-001` / `PS-PRIVACY-001` / `AX-PRIVACY-001` / `TEST-PRIVACY-003` |
-| `FLOW-DT-WIDGET-001` | `FLOW-DT-SYSTEM-001` | Render and mutate through a minimal App Group projection and narrow command. | `DT-SYS-004` / `DATA-APP-SETTINGS-001` / `PS-PRIVACY-001` / `AX-PRIVACY-001` / `TEST-SYSTEM-001` |
+| `FLOW-DT-PRIVACY-001` | `FLOW-DT-SYSTEM-001` | Emit only the selected surface's allowlisted, redacted projection. | `DT-SYS-003`, conditional `DT-SYS-004`, `DT-SYS-010` / `DATA-APP-SETTINGS-001` / `PS-PRIVACY-001` / `AX-PRIVACY-001` / `TEST-PRIVACY-003` |
+| `FLOW-DT-WIDGET-001` | `FLOW-DT-SYSTEM-001` | Conditional alias only after `DEC-SYSTEM-EXTENSIONS-001`; render and mutate through the approved minimal projection and narrow command. | conditional `DT-SYS-004` / `DATA-APP-SETTINGS-001` / `PS-PRIVACY-001` / `AX-PRIVACY-001` / `TEST-SYSTEM-001` |
 | `FLOW-DT-INTENT-001` | `FLOW-DT-SYSTEM-001` | Resolve one entity and confirm ambiguous, bulk, external, or destructive work. | `DT-SYS-003` / `DATA-OUTBOX-ENTRY-001` / `PS-INTENT-001` / `AX-VOICECONTROL-001` / `TEST-SYSTEM-002` |
-| `FLOW-DT-CONTROL-001` | `FLOW-DT-SYSTEM-001` | Execute one visible, idempotent control action with a truthful receipt. | `DT-SYS-004` / `DATA-OUTBOX-ENTRY-001` / `PS-INTENT-001` / `AX-ACTION-001` / `TEST-SYSTEM-001` |
-| `FLOW-DT-ENTITLEMENT-001` | `FLOW-DT-SETTINGS-001` | Under `DEC-BUSINESS-001`, gate an entry/capability without gating owned data, export, cleanup, or accessibility. | `DT-SYS-008` / `DATA-APP-SETTINGS-001` / `PS-ENTITLEMENT-001` / `AX-BASE-001` / `TEST-SYSTEM-009` |
+| `FLOW-DT-CONTROL-001` | `FLOW-DT-SYSTEM-001` | Conditional alias only after `DEC-SYSTEM-EXTENSIONS-001`; execute one visible, idempotent control action with a truthful receipt. | conditional `DT-SYS-004` / `DATA-OUTBOX-ENTRY-001` / `PS-INTENT-001` / `AX-ACTION-001` / `TEST-SYSTEM-001` |
+| `FLOW-DT-PURCHASE-001` | `FLOW-DT-SETTINGS-001` | Resolve only a separately approved cosmetic theme or supporter acknowledgement; every functional entry and command remains available regardless of purchase state. | `DT-SYS-008` / `DATA-APP-SETTINGS-001` / `PS-PURCHASE-001` / `AX-BASE-001` / `TEST-SYSTEM-009` |
 | `FLOW-DT-CARPLAY-001` | `FLOW-DT-PLAYER-001` | Publish a privacy-safe Player template and route controls to the same playback state. | `DT-PLAYER-007` / `DATA-PLAYBACK-STATE-001` / `PS-PLAYER-REMOTE-001`, `PS-PLAYBACK-001` / `AX-PLAYER-001` / `TEST-PLAYER-012` |
 | `FLOW-DT-PLAYER-SYSTEM-001` | `FLOW-DT-PLAYER-001` | Keep Now Playing, lock-screen, route, and in-app state coherent. | `DT-PLAYER-003` / `DATA-PLAYBACK-STATE-001` / `PS-PLAYER-REMOTE-001`, `PS-PLAYBACK-001` / `AX-PLAYER-001` / `TEST-SYSTEM-008` |
 | `FLOW-DT-CATEGORY-001` | `FLOW-DT-SETTINGS-001` | Create, edit, hide, or restore a category without deleting its items. | `DT-LIB-008` / `DATA-CATEGORY-001` / `PS-CUSTOMIZE-001` / `AX-ERROR-001` / `TEST-LIB-010` |
-| `FLOW-DT-FIELD-001` | `FLOW-DT-SETTINGS-001` | Validate and commit a typed custom field definition/value. | `DT-LIB-008` / `DATA-FIELD-DEF-001` / `PS-CUSTOMIZE-001` / `AX-TEXT-002` / `TEST-LIB-010` |
-| `FLOW-DT-FIELD-RETIRE-001` | `FLOW-DT-SETTINGS-001` | Preview migration, retention, or deletion and preserve quarantined invalid values. | `DT-LIB-008` / `DATA-FIELD-VALUE-001` / `PS-CUSTOMIZE-001` / `AX-ACTION-002` / `TEST-LIB-010` |
+| `FLOW-DT-FIELD-001` | `FLOW-DT-SETTINGS-001` | Validate and commit exactly one V1 text, number, date, link, checkbox, single-select, or multi-select definition/value; reject formula/currency definitions. | `DT-LIB-008` / `DATA-FIELD-DEF-001` / `PS-CUSTOMIZE-001` / `AX-TEXT-002` / `TEST-LIB-015` |
+| `FLOW-DT-FIELD-RETIRE-001` | `FLOW-DT-SETTINGS-001` | Preview migration, retention, or deletion and preserve quarantined invalid values. | `DT-LIB-008` / `DATA-FIELD-VALUE-001` / `PS-CUSTOMIZE-001` / `AX-ACTION-002` / `TEST-LIB-011`, `TEST-LIB-015` |
 | `FLOW-DT-LIST-001` | `FLOW-DT-TRIAGE-001` | Create Todo, Collection, or Smart Lists; place only into Todo/Collection via `ListEntry` or into Pile via `PileEntry`. Smart membership stays derived. | `DT-LIB-005` / `DATA-LIST-001`, `DATA-LIST-ENTRY-001`, `DATA-PILE-ENTRY-001` / `PS-LIST-001` / `AX-ACTION-001` / `TEST-LIB-005`, `TEST-LIB-008` |
 | `FLOW-DT-LIST-EDIT-001` | `FLOW-DT-TRIAGE-001` | Rename, reorder, move, duplicate, archive, trash, or restore the chosen list owner. | `DT-LIB-006` / `DATA-LIST-001` / `PS-LIST-001`, `PS-RANK-001` / `AX-KEYBOARD-001` / `TEST-LIB-007`, `TEST-LIB-012` |
 | `FLOW-DT-LIST-FILTER-001` | `FLOW-DT-TRIAGE-001` | Publish a stable local filtered view without materializing duplicate membership. | `DT-LIB-009` / `DATA-LIST-ENTRY-001` / `PS-QUERY-001` / `AX-TEXT-002` / `TEST-PERF-003` |
 | `FLOW-DT-LIST-COMPLETE-001` | `FLOW-DT-TRIAGE-001` | Complete or reopen one ListEntry without changing item/session state implicitly. | `DT-LIB-005` / `DATA-LIST-ENTRY-001` / `PS-LIST-001` / `AX-ACTION-002` / `TEST-LIB-006` |
 | `FLOW-DT-SMART-001` | `FLOW-DT-TRIAGE-001` | Evaluate a versioned rule into derived membership only. | `DT-LIB-007` / `DATA-SMART-RULE-001` / `PS-SMART-001` / `AX-TEXT-002` / `TEST-LIB-008` |
 | `FLOW-DT-BULK-001` | `FLOW-DT-TRIAGE-001` | Apply stable child operations to the previewed selection and reconcile counts. | `DT-LIB-009` / `DATA-LIST-ENTRY-001` / `PS-TXN-001` / `AX-ACTION-001` / `TEST-REPO-011` |
-| `FLOW-DT-ENJOYING-001` | `FLOW-DT-TRACK-001` | Rebuild explainable active/resurfacing lanes from sessions/events while projecting at most one provisional active session and surfacing concurrent-start/lifecycle repair. | `DT-TRACK-008` / `DATA-TRACK-SESSION-001` / `PS-QUERY-001` / `AX-PROGRESS-001` / `TEST-TRACK-001`, `TEST-TRACK-011`, `TEST-TRACK-013` |
+| `FLOW-DT-PEOPLE-001` | `FLOW-DT-NOTE-001` | Create/select a private PersonReference and attach or remove one typed item/session/event context; name-only use survives Contacts denial and content credits never auto-merge. | `DT-PEOPLE-001`, `DT-PEOPLE-002` / `DATA-PERSON-REFERENCE-001`, `DATA-PERSON-CONTEXT-001`, device-local `DATA-CONTACT-LINK-001` / `PS-PEOPLE-001` / `AX-PRIVACY-001`, `AX-ACTION-001` / `TEST-PEOPLE-*` |
+| `FLOW-DT-ENJOYING-001` | `FLOW-DT-TRACK-001` | Rebuild explainable active/resurfacing lanes from sessions/events while projecting at most one provisional current active-or-paused session, removing a successfully cancelled empty claim, and surfacing concurrent-start/lifecycle repair. | `DT-TRACK-008` / `DATA-TRACK-SESSION-001`, `DATA-TRACK-LIFECYCLE-EVENT-001` / `PS-QUERY-001` / `AX-PROGRESS-001` / `TEST-TRACK-001`, `TEST-TRACK-011`, `TEST-TRACK-013` through `TEST-TRACK-016` |
 | `FLOW-DT-TRACK-MODE-001` | `FLOW-DT-TRACK-001` | Run the selected one of five modes, preserve old configuration interpretation, and distinguish commutative raw deltas from base-bound assertions. | `DT-TRACK-002` / `DATA-TRACK-CONFIG-001`, `DATA-PROGRESS-EVENT-001` / `PS-MODE-001`, `PS-PROGRESS-001` / `AX-PROGRESS-001` / `TEST-TRACK-006`, `TEST-TRACK-012` |
 | `FLOW-DT-TV-COMPLETE-001` | `FLOW-DT-TV-001` | Append explicit episode/range child completions and rebuild progress. | `DT-TV-002` / `DATA-CHECKPOINT-COMPLETION-001` / `PS-TV-002` / `AX-ACTION-002` / `TEST-TV-007` |
 | `FLOW-DT-TV-SKIP-001` | `FLOW-DT-TV-001` | Record a skip in episode/checkpoint progress distinct from completion and retain it through projection rebuild. | `DT-TV-002` / `DATA-CHECKPOINT-COMPLETION-001` / `PS-TV-002` / `AX-TV-001` / `TEST-TV-002` |
@@ -1943,11 +2098,13 @@ the contract; they do not create another repository mutation path.
 | `FLOW-DT-PLAN-RELEASE-001` | `FLOW-DT-PLAN-001` | Reconcile derived release evidence while preserving a user-pinned occurrence. | `DT-PLAN-007` / `DATA-PLANNER-ENTRY-001` / `PS-RELEASE-001` / `AX-PLAN-001` / `TEST-PLAN-006` |
 | `FLOW-DT-PLAN-SUMMARY-001` | `FLOW-DT-PLAN-001` | Publish Upcoming/Today/Past/Someday views without duplicating entries. | `DT-PLAN-002` / `DATA-PLANNER-ENTRY-001` / `PS-QUERY-001` / `AX-NAV-001` / `TEST-PLAN-001` |
 | `FLOW-DT-EXPORT-001` | `FLOW-DT-BACKUP-001` | Create an account/store-bound documented export with stable IDs/provenance, safe pending canonical intent, disclosed exclusions, verified atomic publication, and a recovery receipt. | `DT-DATA-004` / `DATA-ATTACHMENT-001`, `DATA-RECOVERY-POINT-001`, `DATA-STORE-OPERATION-001` / `PS-EXPORT-001` / `AX-PRIVACY-001` / `TEST-BACKUP-007`, `TEST-BACKUP-008`, `TEST-BACKUP-013`, `TEST-BACKUP-020` |
+| `FLOW-DT-LIST-SEND-001` | `FLOW-DT-BACKUP-001` | Build one versioned redacted list package, verify counts/checksum, and hand the independent-copy file to the system share sheet or cancel before handoff. | `DT-DATA-009` / `DATA-LIST-PACKAGE-001` / `PS-LIST-PACKAGE-001` / `AX-IMPORT-001`, `AX-PRIVACY-001` / `TEST-LIST-PACKAGE-001`, `TEST-LIST-PACKAGE-002` |
+| `FLOW-DT-LIST-IMPORT-001` | `FLOW-DT-IMPORT-001` | Validate and stage a list package, review probable duplicates, and atomically create an independent recipient-owned copy or cancel/reject with no partial graph. | `DT-DATA-009`, `DT-LIB-003` / `DATA-LIST-PACKAGE-001`, `DATA-LIST-001`, `DATA-LIBRARY-ITEM-001` / `PS-LIST-PACKAGE-001` / `AX-IMPORT-001`, `AX-ERROR-001` / `TEST-LIST-PACKAGE-003` through `TEST-LIST-PACKAGE-005` |
 | `FLOW-DT-RESTORE-001` | `FLOW-DT-BACKUP-001` | Bound-copy and validate source account/schema/scopes, atomically pin preview artifacts to commit ownership, disposition/consume the exact protected source genesis proof, create a surviving rollback point, fork immutable staging into a new fenced store/cloud generation, and atomically commit or return a terminal rollback receipt without a double append or cleanup race after crash. | `DT-DATA-005` / `DATA-IMPORT-ARTIFACT-001`, `DATA-DEVICE-STATE-001`, `DATA-RECOVERY-POINT-001`, `DATA-STORE-OPERATION-001` / `PS-RESTORE-001` / `AX-ERROR-001` / `TEST-BACKUP-006`, `TEST-BACKUP-014`, `TEST-BACKUP-016` through `TEST-BACKUP-018`, `TEST-BACKUP-021` through `TEST-BACKUP-024`, `TEST-REPO-012`, `TEST-CLOUD-016`, `TEST-CLOUD-028` |
 | `FLOW-DT-DELETE-ALL-001` | `FLOW-DT-DELETE-001` | Preview exact scope/recovery, type-confirm, atomically freeze source and registration operations, publish barrier plus authenticated server lease/key verifier, satisfy exact generation dispositions, retention, recovery and authoritative inventory, fence every batch/checkpoint, support expired-owner takeover or pre-delete cancel-to-local-only, publish/adopt the truthful terminal outcome, reconcile every device local-only, and verify final control-key cleanup. | `DT-DATA-008` / `DATA-TOMBSTONE-001`, `DATA-DEVICE-REGISTRATION-001`, `DATA-RECOVERY-POINT-001`, `DATA-STORE-OPERATION-001` / `PS-ERASE-001`, `PS-DEVICE-ACK-001` / `AX-DELETE-001` / `TEST-PRIVACY-009` through `TEST-PRIVACY-013`, `TEST-CLOUD-017` through `TEST-CLOUD-031`, `TEST-BACKUP-015`, `TEST-BACKUP-022`, `TEST-BACKUP-023` |
 | `FLOW-DT-STATS-001` | `FLOW-DT-LOG-001` | Derive deterministic activity/count/time/streak/rating summaries plus textual equivalents. | `DT-LOG-005` / `DATA-LOG-EVENT-001` / `PS-STATS-001` / `AX-CHART-001` / `TEST-LOG-006` |
 | `FLOW-DT-THEME-001` | `FLOW-DT-SETTINGS-001` | Resolve paired theme from system appearance with semantic accessibility fallbacks. | `DT-SYS-001` / `DATA-THEME-PAIR-001` / `PS-THEME-001` / `AX-CONTRAST-001` / `TEST-SHELL-007` |
-| `FLOW-DT-SMART-AI-001` | `FLOW-DT-SYSTEM-001` | Return an explainable read result or a previewed, confirmed canonical command. | `DT-SYS-007` / `DATA-APP-SETTINGS-001` / `PS-AI-001` / `AX-COGNITIVE-001` / `TEST-SEC-004` |
+| `FLOW-DT-SMART-AI-001` | deferred; no current parent flow | Future reference for an explainable local read or previewed canonical command. It is not a current route or requirement. | deferred `DT-SYS-007` / `DATA-APP-SETTINGS-001` / `PS-AI-001` / `AX-COGNITIVE-001` / conditional future `TEST-SEC-004` |
 
 ### Shell and system focused flows
 
@@ -1970,8 +2127,8 @@ flowchart TD
   SS4 --> SS7
   SS5 --> SS7
   SS6 --> SS7
-  SS7 --> SS8{"Capability included and entitled?"}
-  SS8 -->|no| SS9["FLOW-DT-ENTITLEMENT-001: hide entry, preserve owned data and export"]
+  SS7 --> SS8{"Surface included in this approved release?"}
+  SS8 -->|no| SS9["Explain unavailable future surface; no purchase may unlock a functional route"]
   SS8 -->|Player system| SS10["FLOW-DT-PLAYER-SYSTEM-001: one playback state"]
   SS10 --> SS11["FLOW-DT-CARPLAY-001: privacy-safe template and same controls"]
 ```
@@ -1991,9 +2148,11 @@ flowchart TD
   OR7 -->|complete| OR8["FLOW-DT-LIST-COMPLETE-001: ListEntry only"]
   OR7 -->|rule| OR9["FLOW-DT-SMART-001: evaluate versioned SmartRule"]
   OR7 -->|selection| OR10["FLOW-DT-BULK-001: stable child operations and counts"]
+  OR7 -->|send copy| OR12["FLOW-DT-LIST-SEND-001: versioned redacted package"]
   OR8 --> OR11["FLOW-DT-ENJOYING-001: independently derived session lanes"]
   OR9 --> OR11
   OR10 --> OR11
+  OR12 --> OR11
 ```
 
 ### Tracking and TV focused flows
@@ -2046,6 +2205,7 @@ flowchart TD
 
 ```mermaid
 flowchart LR
+  DML0["FLOW-DT-LIST-SEND-001: independent copy package"] --> DML1["FLOW-DT-LIST-IMPORT-001: review and create recipient-owned copy"]
   DM0["FLOW-DT-EXPORT-001: portable documented export"] --> DM1{"Use"}
   DM1 -->|recovery input| DM2["FLOW-DT-RESTORE-001: isolated validation and dry run"]
   DM1 -->|recovery decision| DM3["FLOW-DT-DELETE-ALL-001: partition surviving recovery points and type-confirm"]
@@ -2053,13 +2213,13 @@ flowchart LR
   DM3 --> DM5["Generation-fenced selected-scope erase: preserve nonsecret phase receipts until both scopes verify"]
 ```
 
-### Projection, theme, and safe-intelligence focused flows
+### Projection, theme, and deferred-intelligence reference
 
 ```mermaid
 flowchart LR
   PI0["Canonical semantic events"] --> PI1["FLOW-DT-STATS-001: deterministic visual and textual summaries"]
   PI2["System appearance plus ThemePair"] --> PI3["FLOW-DT-THEME-001: semantic accessible presentation"]
-  PI4["Minimum redacted local context"] --> PI5["FLOW-DT-SMART-AI-001: explain or prepare command"]
+  PI4["Future separately approved intelligence milestone"] -.-> PI5["Deferred FLOW-DT-SMART-AI-001 reference"]
   PI5 --> PI6{"Explicit confirmation for mutation?"}
   PI6 -->|no| PI7["No-op"]
   PI6 -->|yes| PI8["Canonical repository command"]

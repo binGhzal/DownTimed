@@ -5,8 +5,12 @@ test evidence.
 
 This is the lean product-document index for the native repository. Target
 structure and engineering boundaries are defined in
-[Architecture](../Architecture.md); implementation order is defined in the
-[native foundation plan](../Plans/native-ios-foundation.md).
+[Architecture](../Architecture.md); current implementation order is defined in
+the [approved release-one foundation plan](../Plans/2026-07-15-approved-release-one-foundation.md).
+Current repository and verification state is recorded in the canonical
+[agent handoff](../../docs/agent-handoff.md).
+The [original native foundation plan](../Plans/native-ios-foundation.md) is
+retained as execution history.
 
 The suite is traceable by design:
 
@@ -38,15 +42,53 @@ indexed here.
 | [08 Test and release strategy](08-test-and-release-strategy.md) | Required automated, manual, privacy, performance, migration, and release evidence |
 | [09 DownTimed flow atlas](09-downtimed-flow-atlas.md) | Happy, alternate, failure, offline, cancellation, and recovery flows |
 | [15 Comparator opportunity matrix](15-comparator-opportunity-matrix.md) | Adopt/adapt/rescue/spike/reject decisions distilled from comparator research |
+| [16 Comparator parity evidence ledger](16-comparator-parity-ledger.md) | Atomic comparator outcomes, lifecycle normalization, provenance, and denominator limits |
+| [18 iPad experience blueprint](18-ipad-experience-blueprint.md) | Original adaptive iPad composition, workflows, Figma coverage, and validation contract |
+| [19 Figma prototype coverage ledger](19-figma-prototype-coverage-ledger.md) | Live Planned/In progress/Verified traceability for required screens, flows, widths, states, accessibility, and open decision gates |
+| [20 Sofa and Listy parity gap audit](20-sofa-listy-parity-gap-audit.md) | Current verified contradictions, missing pages, organization/workflow gaps, deliberate exclusions, decision gates, and required parity evidence |
+| [21 Approved parity expansion and roadmap placeholders](21-approved-parity-expansion-and-roadmap-placeholders.md) | Approved release-one additions, explicit exclusions, and disconnected later-module records |
+| [22 Library organization contract](22-library-organization-contract.md) | Storage-neutral ownership, list, group, Smart List, Pile, tag, and bulk-operation contract |
+
+### Superseded historical decisions
+
+[17 Community architecture and flows](17-community-architecture-and-flows.md)
+is a non-normative historical notice. `DEC-COMMUNITY-001` and its requirement,
+flow, pseudocode, test, and release-gate namespaces were superseded by
+`DEC-PRIVATE-ONLY-001`; they are not destination requirements.
 
 ## Locked product boundary
 
 - Apple-native SwiftUI for iPhone and iPad, minimum iOS/iPadOS 26.0.
 - One person and one private local-authority library across that person's
-  devices; no household, roles, shared spaces, or public social graph.
+  devices. There is no DownTimed account, social graph, community product,
+  publication surface, or app-owned backend.
+- Personal companions are private contextual references, separate from content
+  credits. They work as local names; an optional Contacts association is
+  permission-gated and device-local.
 - Release one is tracker-first: Library, Enjoying, and Logbook. Player and
   Planner are future projects.
-- Private iCloud and providers are optional adapters, never canonical owners.
+- No widget, control, Share extension, App Group, or related entitlement is
+  approved until `DEC-SYSTEM-EXTENSIONS-001` is explicitly resolved.
+- Private iCloud uses the approved explicit `CKSyncEngine` adapter, defaults on
+  after disclosure, and remains opt-out; the local store is canonical. Opt-out
+  is device-only and never changes another device's independently held choice.
+- All functional capabilities remain free. Future purchases, if any, are
+  cosmetic or voluntary supporter purchases and cannot gate data, sync,
+  accessibility, automation, repair, export, or backup behavior.
+- Sent lists use versioned recipient-owned packages whose copies never sync.
+  An inbound Share Extension/App Group remains deferred.
+- The initial custom-field types are text, number, date, link, checkbox,
+  single-select, and multi-select. Currency/formula fields, a Pocket-style
+  Reader, Ask DownTimed, and Foundation Models integration are deferred.
+- Ratings may target an item, tracking session, or LogEvent. Component ratings
+  are deferred; `DEC-RATING-001` selects an optional private five-star display
+  with half-star increments for the approved targets.
+- `DEC-STORE-001` selects Core Data as the local transactional engine. The
+  production factory and production schema/private-cloud freeze remain separate
+  gates; current V2 evidence is not the final release schema.
+- `DEC-LEGACY-STORE-001` treats the prerelease `DownTimedLocal.store` family as
+  disposable only after typed detection and explicit deletion review. Its
+  presence never triggers migration, deletion, or a replacement first install.
 - System appearance and native controls are required; lime `#C6FF24` is the
   only interface accent.
 - Human-readable export, interoperability files, diagnostic archives, and
@@ -103,13 +145,23 @@ replace them with plausible defaults.
 
 ## Archived research policy
 
-Raw Sofa/comparator inventories, screenshots, site captures, and repository
-sanity evidence were intentionally not copied into this lean native repository.
-They remain quarantined in the
+The frozen legacy inventories, screenshots, and behavioral models remain in the
 [DownTimed-Legacy-Web archive](https://github.com/binGhzal/DownTimed-Legacy-Web)
-and are research provenance, not implementation authority.
+as historical provenance, not implementation authority.
 
-The comparator opportunity matrix is the only migrated comparator synthesis.
-It links directly to the archived inventories, flows, pseudocode, and audit
-manifest when underlying research evidence is needed. Do not copy raw evidence
-into this repository merely to make those links local.
+New evidence gathered specifically for the native product belongs in a dated,
+self-contained folder under `Documentation/Research`. It must include its
+method, source precedence, evidence limits, contradictions, and product
+dispositions. Raw captures do not become normative requirements merely because
+they live in this repository.
+
+Current native evidence:
+
+- [2026-07-15 Sofa, Listy, Pocket, and Figma audit](../Research/Competitor-Audit-2026-07-15/README.md)
+- [Candidate rundown decision ledger](../Research/Competitor-Audit-2026-07-15/candidate-rundown-decision-ledger.md)
+- [Sofa official-source audit](../Research/Competitor-Audit-2026-07-15/sofa-official-source-audit.md)
+- [Current Sofa/Listy parity recheck](../Research/Competitor-Audit-2026-07-15/current-parity-recheck/README.md)
+
+The opportunity matrix records coarse dispositions; the parity ledger exposes
+atomic evidence and denominator limits. Neither document authorizes copying
+competitor trade dress or bypassing an open `DEC-*` gate.

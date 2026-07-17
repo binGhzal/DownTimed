@@ -1,43 +1,16 @@
 import DownTimedDomain
 import Observation
-import SwiftUI
 
-public enum SidebarDestination: Hashable, Sendable {
-  case library
-  case enjoying
-  case logbook
+public enum LibrarySourceSelection: Equatable, Hashable, Sendable {
+  case home
   case pile
   case list(id: ListID)
 
-  public static let primaryDestinations: [Self] = [
-    .library,
-    .enjoying,
-    .logbook,
-  ]
-
-  public var parentTab: AppTab {
+  fileprivate var route: AppRoute? {
     switch self {
-    case .library, .pile, .list:
-      .library
-    case .enjoying:
-      .enjoying
-    case .logbook:
-      .logbook
-    }
-  }
-
-  var accessibilityIdentifier: String {
-    switch self {
-    case .library:
-      "dt.sidebar.library"
-    case .enjoying:
-      "dt.sidebar.enjoying"
-    case .logbook:
-      "dt.sidebar.logbook"
-    case .pile:
-      "dt.sidebar.pile"
-    case .list(let id):
-      "dt.sidebar.list.\(id.rawValue.uuidString.lowercased())"
+    case .home: nil
+    case .pile: .pile
+    case .list(let id): .list(id: id)
     }
   }
 }
@@ -46,15 +19,56 @@ public enum SidebarDestination: Hashable, Sendable {
 @Observable
 public final class SceneRouter {
   public var selectedTab: AppTab = .library
-  public var libraryPath: [AppRoute] = []
-  public var enjoyingPath: [AppRoute] = []
-  public var logbookPath: [AppRoute] = []
+  public private(set) var libraryPath: [AppRoute] = []
+  public private(set) var enjoyingPath: [AppRoute] = []
+  public private(set) var logbookPath: [AppRoute] = []
   public var sheet: SheetDestination?
-  public var selectedSidebarDestination: SidebarDestination? = .library
-  public var selectedItemID: LibraryItemID?
-  public var columnVisibility: NavigationSplitViewVisibility = .all
 
   public init() {}
+
+  public var librarySource: LibrarySourceSelection {
+    guard let first = libraryPath.first else { return .home }
+    switch first {
+    case .pile:
+      return .pile
+    case .list(let id):
+      return .list(id: id)
+    case .item, .trackingSession, .logEvent, .dataManagement, .settings:
+      return .home
+    }
+  }
+
+  public var libraryDetailPath: [AppRoute] {
+    switch librarySource {
+    case .home:
+      libraryPath
+    case .pile, .list:
+      Array(libraryPath.dropFirst())
+    }
+  }
+
+  public func selectLibrarySource(_ source: LibrarySourceSelection) {
+    selectedTab = .library
+    libraryPath = source.route.map { [$0] } ?? []
+  }
+
+  public func setLibraryDetailPath(_ path: [AppRoute]) {
+    setLibraryDetailPath(path, expectedSource: librarySource)
+  }
+
+  public func setLibraryDetailPath(
+    _ path: [AppRoute],
+    expectedSource: LibrarySourceSelection
+  ) {
+    guard librarySource == expectedSource else { return }
+    let base = expectedSource.route.map { [$0] } ?? []
+    libraryPath =
+      base
+      + Self.normalizedLibraryDetailPath(
+        path,
+        for: expectedSource
+      )
+  }
 
   public func path(for tab: AppTab) -> [AppRoute] {
     switch tab {
@@ -70,154 +84,94 @@ public final class SceneRouter {
   public func setPath(_ path: [AppRoute], for tab: AppTab) {
     switch tab {
     case .library:
-      libraryPath = path
+      libraryPath = Self.normalizedLibraryPath(path)
     case .enjoying:
-      enjoyingPath = path
-    case .logbook:
-      logbookPath = path
-    }
-  }
-
-  public func selectSidebarDestination(_ destination: SidebarDestination?) {
-    selectedSidebarDestination = destination
-
-    guard let destination else {
-      selectedItemID = nil
-      return
-    }
-
-    selectedTab = destination.parentTab
-
-    switch destination {
-    case .library:
-      libraryPath = []
-      selectedItemID = nil
-
-    case .pile:
-      libraryPath = [.pile]
-      selectedItemID = nil
-
-    case .list(let id):
-      libraryPath = [.list(id: id)]
-      selectedItemID = nil
-
-    case .enjoying:
-      selectedItemID = enjoyingPath.lastItemID
-
-    case .logbook:
-      selectedItemID = nil
-    }
-  }
-
-  public func synchronizeSelection(for composition: RootComposition) {
-    switch composition {
-    case .compact:
-      synchronizeCompactSelection()
-
-    case .regular:
-      synchronizeRegularSelection()
-    }
-  }
-
-  private func synchronizeCompactSelection() {
-    guard let selectedSidebarDestination else { return }
-    selectedTab = selectedSidebarDestination.parentTab
-
-    switch selectedSidebarDestination {
-    case .library, .pile, .list:
-      synchronizeLibraryPath(
-        destination: selectedSidebarDestination,
-        selectedItemID: selectedItemID
-      )
-
-    case .enjoying:
-      synchronizeItemSelection(in: &enjoyingPath, selectedItemID: selectedItemID)
-
-    case .logbook:
-      break
-    }
-  }
-
-  private func synchronizeLibraryPath(
-    destination: SidebarDestination,
-    selectedItemID: LibraryItemID?
-  ) {
-    let currentDestination = libraryPath.lastLibraryDestination ?? .library
-    if currentDestination != destination {
-      libraryPath = destination.libraryBasePath
-      if let selectedItemID {
-        libraryPath.append(.item(id: selectedItemID))
+      enjoyingPath = Self.firstRoute(in: path) { route in
+        if case .trackingSession = route { true } else { false }
       }
-      return
-    }
-
-    synchronizeItemSelection(in: &libraryPath, selectedItemID: selectedItemID)
-  }
-
-  private func synchronizeItemSelection(
-    in path: inout [AppRoute],
-    selectedItemID: LibraryItemID?
-  ) {
-    guard path.lastItemID != selectedItemID else { return }
-    path.removeAll { route in
-      if case .item = route { return true }
-      return false
-    }
-    if let selectedItemID {
-      path.append(.item(id: selectedItemID))
-    }
-  }
-
-  private func synchronizeRegularSelection() {
-    switch selectedTab {
-    case .library:
-      selectedSidebarDestination = libraryPath.lastLibraryDestination ?? .library
-      selectedItemID = libraryPath.lastItemID
-
-    case .enjoying:
-      selectedSidebarDestination = .enjoying
-      selectedItemID = enjoyingPath.lastItemID
-
     case .logbook:
-      selectedSidebarDestination = .logbook
-      selectedItemID = nil
+      logbookPath = Self.firstRoute(in: path) { route in
+        if case .logEvent = route { true } else { false }
+      }
     }
   }
-}
 
-extension Array where Element == AppRoute {
-  fileprivate var lastItemID: LibraryItemID? {
-    reversed().lazy.compactMap { route in
-      if case .item(let id) = route { return id }
-      return nil
-    }.first
+  public func open(_ route: AppRoute) {
+    switch route {
+    case .item:
+      selectedTab = .library
+      let base = librarySource.route.map { [$0] } ?? []
+      libraryPath = base + [route]
+
+    case .trackingSession:
+      selectedTab = .enjoying
+      enjoyingPath = [route]
+
+    case .logEvent:
+      selectedTab = .logbook
+      logbookPath = [route]
+
+    case .pile, .list, .dataManagement, .settings:
+      selectedTab = .library
+      setPath([route], for: .library)
+    }
   }
 
-  fileprivate var lastLibraryDestination: SidebarDestination? {
-    reversed().lazy.compactMap { route in
-      switch route {
-      case .pile:
-        return .pile
-      case .list(let id):
-        return .list(id: id)
-      case .item, .trackingSession, .logEvent, .dataManagement, .settings:
-        return nil
+  private static func normalizedLibraryPath(_ path: [AppRoute]) -> [AppRoute] {
+    guard let rootIndex = path.firstIndex(where: isLibraryRoute) else {
+      return []
+    }
+
+    let root = path[rootIndex]
+    switch root {
+    case .pile, .list:
+      let remaining = path[path.index(after: rootIndex)...]
+      let detail = firstRoute(in: remaining) { route in
+        if case .item = route { true } else { false }
       }
-    }.first
-  }
-}
+      return [root] + detail
 
-extension SidebarDestination {
-  fileprivate var libraryBasePath: [AppRoute] {
-    switch self {
-    case .library:
-      []
-    case .pile:
-      [.pile]
-    case .list(let id):
-      [.list(id: id)]
-    case .enjoying, .logbook:
-      []
+    case .item, .dataManagement, .settings:
+      return [root]
+
+    case .trackingSession, .logEvent:
+      return []
+    }
+  }
+
+  private static func normalizedLibraryDetailPath(
+    _ path: [AppRoute],
+    for source: LibrarySourceSelection
+  ) -> [AppRoute] {
+    firstRoute(in: path) { route in
+      switch source {
+      case .home:
+        switch route {
+        case .item, .dataManagement, .settings:
+          true
+        case .pile, .list, .trackingSession, .logEvent:
+          false
+        }
+
+      case .pile, .list:
+        if case .item = route { true } else { false }
+      }
+    }
+  }
+
+  private static func firstRoute<S: Sequence>(
+    in routes: S,
+    matching predicate: (AppRoute) -> Bool
+  ) -> [AppRoute] where S.Element == AppRoute {
+    routes.first(where: predicate).map { [$0] } ?? []
+  }
+
+  private static func isLibraryRoute(_ route: AppRoute) -> Bool {
+    switch route {
+    case .pile, .list, .item, .dataManagement, .settings:
+      true
+    case .trackingSession, .logEvent:
+      false
     }
   }
 }

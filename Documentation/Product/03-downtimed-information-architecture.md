@@ -1,8 +1,12 @@
 # DownTimed Information Architecture
 
-Status: pre-implementation native product specification
+Status: normative native product specification
 Applies to: iPhone and iPad
-Implementation status: not started
+Implementation status: native tracker shell, file-backed SwiftData comparison,
+Core Data comparison, and deterministic UI-test slices exist. No production
+store is selected; production Pile/lists, private-iCloud replication, and
+release evidence are incomplete. See the canonical
+[agent handoff](../../docs/agent-handoff.md).
 
 ## Reading contract
 
@@ -19,9 +23,14 @@ semantics are defined in [04 Domain and sync](04-downtimed-domain-and-sync.md),
 executable use-case contracts belong in
 [05 Pseudocode](05-downtimed-pseudocode.md), platform and assistive-technology
 adaptations belong in [07 Accessibility and platform matrix](07-accessibility-and-platform-matrix.md),
+the original adaptive iPad composition and prototype coverage belong in
+[18 iPad experience blueprint](18-ipad-experience-blueprint.md),
 the expanded success/failure/cancel/offline/interruption/recovery contracts and
 diagrams belong in [09 DownTimed flow atlas](09-downtimed-flow-atlas.md), and
 release evidence belongs in [08 Test and release strategy](08-test-and-release-strategy.md).
+[17 Community architecture](17-community-architecture-and-flows.md) is retained
+only as a superseded historical decision record. `DEC-PRIVATE-ONLY-001`
+prohibits that account/service boundary.
 
 The compact `FLOW-DT-*` table in this file defines the canonical journey IDs.
 File `09` is the detailed behavioral and visual authority for those IDs; a
@@ -29,23 +38,32 @@ surface may not introduce a second write path that bypasses its contract.
 
 ## Product boundary
 
-- `DT-SHELL-001` through `DT-SYS-009` describe a fully native SwiftUI product.
+- Every requirement in this file describes the private native product. There is
+  no DownTimed account, social graph, Community service, or app-owned backend.
 - iPhone uses a tab bar, `NavigationStack`, native search, menus, and sheets.
-- iPad uses adaptive `NavigationSplitView`, inspectors where useful, keyboard
-  commands, pointer interaction, drag and drop, and multi-selection.
+- iPad keeps the same three fixed tabs through the native adaptive tab/sidebar
+  system. Each destination uses only the `NavigationSplitView`, inspector,
+  keyboard, pointer, drag/drop, and multi-selection depth its content needs.
+- iPad presentation is original DownTimed design under `DEC-IPAD-DESIGN-001`.
+  Sofa/Listy Catalyst or iPad-sized Mac captures cannot define its layout or
+  count as iPad acceptance evidence.
 - Every iPad window owns only noncanonical scene presentation state (navigation
   path, selection, search/filter, inspector visibility, scroll anchors, and
   uncommitted drafts). All scenes resolve stable IDs against the same canonical
   repository and no scene state enters CloudKit, backup, outbox, or domain
   history.
-- No screen selects a household, person, role, shared space, or participant.
-- No screen assumes a web session, email login, PostgreSQL server, or Mac-only
-  window geometry.
+- No screen selects a household, account role, shared space, or synchronized
+  participant. A private `PersonReference` picker may attach contextual roles
+  such as Recommended By or Watched With; it never creates an account, shares
+  activity, or merges with provider-derived cast/creator credits.
+- No private-library screen assumes a web session, product login, app-owned
+  server availability, or Mac-only window geometry.
 - Player and Planner are modeled at full destination depth but are outside the
   user-approved tracker-first release-one milestone; their IA is not provisional.
-- Persistence topology is `prototype-first` under `DEC-SYNC-001`. UI promises
-  local commit, recoverability, and understandable sync state without claiming
-  that either managed SwiftData sync or explicit `CKSyncEngine` has been chosen.
+- `DEC-SYNC-001` selects a transactional local canonical store plus explicit
+  `CKSyncEngine` private-iCloud replication. Enabled is the disclosed default
+  selection, while binding and replication remain blocked until acknowledgement
+  and no opt-out. This never changes the local-commit success boundary.
 
 ## Stable requirement inventory
 
@@ -56,9 +74,9 @@ says `prototype-first` or `decision`.
 
 | ID | Requirement | Status |
 |---|---|---|
-| `DT-SHELL-001` | Provide an adaptive five-area shell: Library, Enjoying, Player, Planner, and Logbook. | required |
-| `DT-SHELL-002` | Make global search and Add reachable from every primary area without adding a sixth permanent tab. | required |
-| `DT-SHELL-003` | Launch into usable local data, run onboarding when needed, and disclose protected-data-unavailable, migration, and iCloud readiness without treating an unopened protected store as empty, corrupt, signed out, or ready. Offline access remains usable after protected data becomes available. | prototype-first |
+| `DT-SHELL-001` | Provide exactly three adaptive release-one destinations: Library, Enjoying, and Logbook. Player and Planner remain post-release modules, not hidden or empty tabs. | required |
+| `DT-SHELL-002` | Make global search and Add reachable from every primary area without adding another permanent destination. | required |
+| `DT-SHELL-003` | Launch into usable local data, run onboarding when needed, disclose protected-data-unavailable, migration, and iCloud readiness, and explain that private iCloud defaults on unless opted out. Never treat an unopened protected store as empty, corrupt, signed out, or ready; offline access remains usable after protected data becomes available. | required |
 | `DT-SHELL-004` | Present item, episode, planner-entry, conflict, and import detail with native push, sheet, inspector, or popover behavior appropriate to size class; each window keeps scene-scoped noncanonical navigation, selection, search, scroll, and draft state and re-resolves stable IDs after sync, delete, restore, or account/store replacement. | required |
 | `DT-SHELL-005` | Expose queued, syncing, synced, needs-attention, paused, and failed states in plain language. | required |
 | `DT-SHELL-006` | Centralize Settings, Trash, Data Management, integrations, and diagnostics without turning them into a primary content tab. | required |
@@ -68,13 +86,13 @@ says `prototype-first` or `decision`.
 | ID | Requirement | Status |
 |---|---|---|
 | `DT-LIB-001` | Provide one undeletable Pile as the inbox for untriaged captures; Pile is a placement, not a consumption status. | required |
-| `DT-LIB-002` | Capture from catalog search, local search, URL, ISBN, RSS, Share Sheet, manual input, App Intent, Shortcut, and import. | required |
+| `DT-LIB-002` | Capture from catalog search, local search, main-app URL/ISBN/RSS entry, Files/Open In, manual input, App Intent, Shortcut, and import. An inbound Share Extension remains conditional under `DEC-SYSTEM-EXTENSIONS-001`. | required |
 | `DT-LIB-003` | Detect exact and probable duplicates before commit and offer open existing, merge, keep separate, or cancel as semantically valid. | prototype-first |
 | `DT-LIB-004` | Create custom items and categories with editable metadata, artwork, destination, fields, release date, and tracking defaults. | required |
 | `DT-LIB-005` | Support Todo, Collection, and Smart Lists. Completion on Todo/Collection membership is owned by its canonical manual `ListEntry`, never the `LibraryItem`; Smart List membership is derived and read-only for entry completion, though an explicit action may target another declared canonical owner. | required |
 | `DT-LIB-006` | Create, rename, reorder, move, duplicate, archive, trash, and restore list groups and lists. | required |
 | `DT-LIB-007` | Build Smart Lists from inspectable rules; derived membership never creates duplicate physical ListEntries. | required |
-| `DT-LIB-008` | Support reusable tags, typed custom fields, built-in category preferences, and custom-category assignments as orthogonal organization. | required |
+| `DT-LIB-008` | Support reusable tags, built-in category preferences, custom-category assignments, and V1 custom fields of exactly text, number, date, link, checkbox, single select, or multi select as orthogonal organization. Formula and currency custom fields are deferred by `DEC-FIELD-TYPES-001`; Planner money remains a separate typed concern. | required |
 | `DT-LIB-009` | Support list layouts, artwork shapes, grouping, sorting, manual order, pinned lists/items, selection, bulk actions, and non-gesture alternatives. | required |
 | `DT-LIB-010` | Keep remove-placement, archive, trash, restore, and permanent delete distinct in language and behavior. | required |
 
@@ -82,9 +100,9 @@ says `prototype-first` or `decision`.
 
 | ID | Requirement | Status |
 |---|---|---|
-| `DT-TRACK-001` | Start, pause, resume, complete, abandon, cancel, reopen, and repeat a tracking session without rewriting earlier sessions. | required |
+| `DT-TRACK-001` | Start, pause, resume, complete, abandon, cancel, reopen, and repeat a tracking session without rewriting earlier sessions. Pause and Resume are distinct base-checked commands; paused remains the exclusive current session, and neither transition creates Logbook history. Cancelling an empty Just Enjoying session is a separate base-checked command that preserves the cancelled occurrence and LibraryItem, releases the current-session claim, and creates no Logbook history. | required |
 | `DT-TRACK-002` | Implement Just Enjoying with start/end state and no fabricated quantitative progress. | required |
-| `DT-TRACK-003` | Implement Quick Log as an occurrence that may be recorded without first entering an active session. | required |
+| `DT-TRACK-003` | Implement Quick Log as an occurrence that may be recorded without first entering an active session. One-tap Log Now captures today's validated `LocalDate`; Choose Date accepts today or a past civil day with its selecting timezone, never a fabricated midnight/noon Instant. | required |
 | `DT-TRACK-004` | Implement Simple Counter with typed unit, nonnegative value, optional total, corrections, and time-remaining derivation where valid. | required |
 | `DT-TRACK-005` | Implement Keep a Journal as ordered, timestamped entries attached to a session. | required |
 | `DT-TRACK-006` | Implement Check Things Off with ordered or unordered checkpoints and explicit completion events. | required |
@@ -106,14 +124,21 @@ says `prototype-first` or `decision`.
 | ID | Requirement | Status |
 |---|---|---|
 | `DT-RATING-001` | Preserve raw provider scale and value while projecting a loss-aware normalized value for comparison. | required |
-| `DT-RATING-002` | Set, revise, clear, backdate, import, and sync ratings through auditable RatingEvents. | required |
+| `DT-RATING-002` | Set, revise, clear, backdate, import, and sync ratings through auditable RatingEvents targeting only a LibraryItem, TrackingSession, or LogEvent. Checkpoint and episode ratings are deferred by `DEC-RATING-TARGETS-001`. | required |
 | `DT-RATING-003` | Allow display-scale and rating-field customization without changing canonical history or making ratings mandatory. | required |
 
 ### Private notes and reviews
 
 | ID | Requirement | Status |
 |---|---|---|
-| `DT-NOTE-001` | Create, attach, revise, correct, and remove private item/session/episode notes or reviews with optional attachments; never publish them socially or expose them to providers without explicit future consent. | required |
+| `DT-NOTE-001` | Create, attach, revise, correct, and remove private item/session/episode notes or reviews with optional attachments. A `PrivateNote` is never sent to a provider, included in a V1 list package, or published socially. | required |
+
+### Private people and companions
+
+| ID | Requirement | Status |
+|---|---|---|
+| `DT-PEOPLE-001` | Create, edit, and archive private person references that are distinct from provider-derived cast, creator, author, artist, and other content credits. A local name is sufficient. | required |
+| `DT-PEOPLE-002` | Attach typed contextual roles such as Recommended By, Watched With, Played With, Read With, Listened With, Borrowed From, or Gift From to items, sessions, and events. Optional Contacts linkage is permission-gated and device-local; it never enters private iCloud, export, backup, or list packages. | required |
 
 ### Podcast Player
 
@@ -158,10 +183,11 @@ says `prototype-first` or `decision`.
 | `DT-DATA-002` | Support versioned adapters for Goodreads, Hardcover, StoryGraph, Letterboxd, Trakt files, IMDb, generic CSV/text, backup, and OPML where formats are available. | required |
 | `DT-DATA-003` | Stage, parse, match, review, count-reconcile, commit, pause, resume, cancel from every prepublication state, and roll back imports with idempotency keys. Cancellation fences every parser/matcher/preparer/publisher before another checkpoint or publication; rollback emits owner-typed compensating events or tombstones plus matching private-cloud/provider delivery intents rather than silently rewriting projections. | required |
 | `DT-DATA-004` | Export complete, documented, non-paywalled CSV/JSON archives with stable IDs/provenance, disclosed exclusions, account/store-bound idempotency, verified atomic publication, and a recoverable destination receipt. | required |
-| `DT-DATA-005` | Create and verify a versioned backup; classify every RecoveryPoint as `losslessRestorable`, `interoperableLossyImport`, or `diagnosticOnly`; configure approved destination/cadence/retention; and restore through source-account/schema/scope validation, preview, rollback point, immutable-staging fork, merge/replace or policy-reviewed seed, exact-once target publication, atomic binding switch, and post-restore verification. A strict erase gate accepts only a currently available, decryptable, schema-compatible, count-reconciled full `losslessRestorable` point that survives the selected erase scope. | decisions: `DEC-BACKUP-SCHEDULE-001`, `DEC-RESTORE-ACCOUNT-001` |
+| `DT-DATA-005` | Create and verify a versioned backup; classify every RecoveryPoint as `losslessRestorable`, `interoperableLossyImport`, or `diagnosticOnly`; configure the `DEC-BACKUP-SCHEDULE-001` destination/cadence/retention; and restore through source-account/schema/scope validation, preview, rollback point, immutable-staging fork, merge/replace or policy-reviewed seed, exact-once target publication, atomic binding switch, and post-restore verification. A strict erase gate accepts only a currently available, decryptable, schema-compatible, count-reconciled full `losslessRestorable` point that survives the selected erase scope. | decision: `DEC-RESTORE-ACCOUNT-001`; schedule fixed by `DEC-BACKUP-SCHEDULE-001` |
 | `DT-DATA-006` | Exclude every device-operational event/entity, OAuth/private-feed secret or reference, transient cache, timer/system receipt, download job, and device-local podcast audio from portable exports/backups while disclosing omissions. | required |
 | `DT-DATA-007` | Protect attachments and policy-safe import evidence, retain source-safe checksums/parser/adapter versions/redaction manifests, and include artifact bytes only under an explicit backup policy that cannot reintroduce reusable credentials. | required |
 | `DT-DATA-008` | Provide soft Trash, higher-generation restore, compact-barrier permanent delete, and account-wide delete-data flows with dependent-owner preview, strict lossless recovery-point survival where policy requires it, typed confirmation, generation fencing, and honest requested/cleanup-pending/verified states. Purging a subject referenced by retained LogEvents seals an explicit privacy-minimized tombstoned-subject snapshot for those events before removing the live subject payload. | decisions: `DEC-DELETE-001`, `DEC-ERASE-RECOVERY-001`, `DEC-DEVICE-ERASE-QUARANTINE-001`, `DEC-ERASE-BARRIER-001` |
+| `DT-DATA-009` | Send and import a versioned list-package file as an independent recipient-owned copy with list metadata/order, provider identifiers, safe manual metadata, and duplicate review. Copies never synchronize. V1 excludes private notes, ratings, history, progress, companions, Contacts links, and attachments. Outbound system sharing of the prepared file requires no Share Extension or App Group. | decision: `DEC-LIST-PACKAGE-001` |
 
 ### Private iCloud and Trakt sync
 
@@ -169,50 +195,49 @@ says `prototype-first` or `decision`.
 |---|---|---|
 | `DT-SYNC-001` | Treat the local repository as canonical and external providers as adapters with provenance. | required |
 | `DT-SYNC-002` | Sync only through the person's private iCloud database; never create shared-database or `CKShare` flows. | required |
-| `DT-SYNC-003` | Commit locally first and enqueue idempotent outbox work; UI success and normal session completion never wait for network acceptance or acknowledgements from every registered device. A server/aggregate epoch CAS rejects stale offline terminal publication into an inspectable conflict instead of using fleet-wide ACK as a completion barrier. | prototype-first |
-| `DT-SYNC-004` | Merge append-only events and disjoint field edits automatically while journaling meaningful same-field conflicts. | prototype-first |
-| `DT-SYNC-005` | Propagate recoverable soft Trash, purge barriers, compact tombstones, and higher-generation restore without resurrection or silent destructive cascades; an offline old device cannot make a retired generation current. | prototype-first |
-| `DT-SYNC-006` | Handle iCloud unavailable, sign-out, account replacement, private-cloud erase, partial hydration, retry, and repair with account/store-generation-bound work, quarantining prior outbox data and preserving explicitly retained local-only data. | prototype-first |
+| `DT-SYNC-003` | Commit locally first and enqueue idempotent outbox work; UI success and normal session completion never wait for network acceptance or acknowledgements from every registered device. A server/aggregate epoch CAS rejects stale offline terminal publication into an inspectable conflict instead of using fleet-wide ACK as a completion barrier. | required |
+| `DT-SYNC-004` | Merge append-only events and disjoint field edits automatically while journaling meaningful same-field conflicts. | required |
+| `DT-SYNC-005` | Propagate recoverable soft Trash, purge barriers, compact tombstones, and higher-generation restore without resurrection or silent destructive cascades; an offline old device cannot make a retired generation current. | required |
+| `DT-SYNC-006` | Handle iCloud unavailable, sign-out, account replacement, private-cloud erase, partial hydration, retry, and repair with account/store-generation-bound work, quarantining prior outbox data and preserving explicitly retained local-only data. | required |
 | `DT-SYNC-007` | Connect Trakt through OAuth, sync only the nonsecret ExternalAccount connection intent, store credentials as per-device Keychain bindings, relink an existing synced account intent instead of duplicating it, elect exactly one credential-capable device at a time for provider sync, disclose scope, and keep connection optional. | required |
 | `DT-SYNC-008` | Preview Trakt initial merge and run cursor-based pull, reconcile, push, and verification phases. | required |
 | `DT-SYNC-009` | Preserve local history on Trakt deletion/disconnect and require explicit consent for destructive remote pushes. | required |
 | `DT-SYNC-010` | Expose operation counts, last success, queue, retries, conflicts, and repair actions without exposing CloudKit implementation jargon. | required |
+| `DT-SYNC-011` | Present enabled as the private-iCloud default selection, but perform no account query for replication, binding, hydration, pull, receipt lookup, or send until disclosure is acknowledged without opt-out. Device-only opt-out keeps local use available, atomically fences new cloud enqueue, pauses existing work/evidence without network access, survives relaunch, and does not change another device's preference. Re-enable installs a durable reconciliation-required barrier; enabled-period commands become barrier-paused intents, and reviewed receipt/binding/remote/local-only reconciliation must close an exclusive-fence event high-water before ordinary replication resumes. Disabling sync and deleting cloud data remain separate authorizations. | required; decision: `DEC-SYNC-OPTOUT-001` |
 
 ### System integration and settings
 
 | ID | Requirement | Status |
 |---|---|---|
 | `DT-SYS-001` | Follow system light/dark appearance while allowing paired adaptive theme selection and accessible semantic color fallbacks. | required |
-| `DT-SYS-002` | Configure enabled categories, default tracking modes, tabs, home sections, layouts, Player, Planner, notifications, and privacy without deleting hidden data. | required |
-| `DT-SYS-003` | Index eligible local entities in Spotlight only through a conservative persisted-field ceiling safe regardless of later lock state, and support Share Sheet, App Intents, Shortcuts, Siri, keyboard commands, and deep links with entity resolution. Share-extension input is bounded and device-local in an App Group ledger with explicit `prepared` → `claimed` → `committed`/`cancelled`/`expired` ownership before canonical capture. | required |
-| `DT-SYS-004` | Provide privacy-safe widgets and controls that reveal only user-selected content and require confirmation for sensitive mutations. | required |
+| `DT-SYS-002` | Configure enabled categories, default tracking modes, Library/Enjoying/Logbook home sections, layouts, notifications, and privacy without deleting hidden data. Player and Planner settings appear only in releases that implement those modules. | required |
+| `DT-SYS-003` | Index eligible local entities in Spotlight only through a conservative persisted-field ceiling safe regardless of later lock state, and support in-app sharing, App Intents, Shortcuts, Siri, keyboard commands, and deep links with entity resolution. This requirement introduces no extension target, App Group, or new entitlement. | required |
+| `DT-SYS-004` | If separately approved, provide privacy-safe widgets and controls that reveal only user-selected content and require confirmation for sensitive mutations. No extension target, App Group, or entitlement exists before `DEC-SYSTEM-EXTENSIONS-001`. | decision: `DEC-SYSTEM-EXTENSIONS-001` |
 | `DT-SYS-005` | Make every primary action operable with VoiceOver, Voice Control, Switch Control, Full Keyboard Access, large Dynamic Type, and non-gesture alternatives. | required |
-| `DT-SYS-006` | Schedule background sync, metadata, release, reminder, and podcast work with idempotent resumable jobs, visible failure state, and a nonfailure `protectedDataUnavailable` deferral that performs no canonical read, checkpoint, credential access, or empty-store inference until protected data is available. | prototype-first |
-| `DT-SYS-007` | Restrict on-device AI to explainable read tools and previewed mutations; external or destructive actions require explicit confirmation. | required |
-| `DT-SYS-008` | If entitlements are introduced, never gate reading existing data, export, restore, accessibility, cleanup, or cause synced devices to interpret the same record differently. | decision: `DEC-BUSINESS-001` |
+| `DT-SYS-006` | Schedule background sync, metadata, release, reminder, and any shipped module work with idempotent resumable jobs, visible failure state, and a nonfailure `protectedDataUnavailable` deferral that performs no canonical read, checkpoint, credential access, or empty-store inference until protected data is available. | required |
+| `DT-SYS-007` | Ask DownTimed and Foundation Models integration are deferred. Any future intelligence milestone must use explainable local reads and previewed mutations with explicit confirmation; it is not a release-one destination or requirement. | deferred: `DEC-INTELLIGENCE-001` |
+| `DT-SYS-008` | Keep every functional capability free. A later separately approved StoreKit surface may unlock only cosmetic themes or record supporter status and may never gate domain commands, lists, custom fields, tracking, Stats, Smart Lists, automation, import/export, backup/restore, sync, accessibility, or repair. | required; decision: `DEC-BUSINESS-001` |
 | `DT-SYS-009` | Externalize all user-facing copy, use locale-aware dates/numbers/units, support bidirectional text and right-to-left layout, and define the launch-language policy without embedding English-only identity keys. | decision: `DEC-LOCALIZATION-001` for launch languages |
+| `DT-SYS-010` | If separately approved, accept Share-extension input through a bounded device-local App Group ledger with explicit `prepared` → `claimed` → `committed`/`cancelled`/`expired` ownership before canonical capture. No Share extension, App Group, or entitlement exists before `DEC-SYSTEM-EXTENSIONS-001`. | decision: `DEC-SYSTEM-EXTENSIONS-001` |
 
-## Adaptive product hierarchy
+## Release-one adaptive product hierarchy
 
 ```mermaid
 flowchart TB
-  Entry["Launch and system entry points"] --> Phone["iPhone tab shell"]
-  Entry --> Pad["iPad split-view shell"]
+  Entry["Launch and system entry points"] --> Root["Fixed TabView: Library, Enjoying, Logbook"]
+  Root --> Phone["iPhone bottom tab presentation"]
+  Root --> Pad["iPad adaptive tab/sidebar presentation"]
 
   Phone --> PLib["Library"]
   Phone --> PEnjoy["Enjoying"]
-  Phone --> PPlayer["Player"]
-  Phone --> PPlan["Planner"]
   Phone --> PLog["Logbook"]
 
-  Pad --> Sidebar["Primary sidebar"]
-  Sidebar --> ILib["Library sources"]
-  Sidebar --> IEnjoy["Enjoying sources"]
-  Sidebar --> IPlayer["Player sources"]
-  Sidebar --> IPlan["Planner sources"]
-  Sidebar --> ILog["Logbook sources"]
-  Pad --> Content["Content column"]
-  Content --> Detail["Detail or inspector"]
+  Pad --> ILib["Library tab"]
+  Pad --> IEnjoy["Enjoying tab"]
+  Pad --> ILog["Logbook tab"]
+  ILib --> LSplit["Sources → items/lists → detail"]
+  IEnjoy --> ESplit["Active/resurfaced items → tracking detail"]
+  ILog --> GSplit["Timeline → event detail"]
 
   Global["Global search and Add"] --> PLib
   Global --> ILib
@@ -228,21 +253,28 @@ flowchart TB
   full-screen cover because interruption/recovery state must remain legible.
 - Item detail normally pushes. Quick capture, rating, progress, reminder, and
   list assignment may use sheets or confirmation dialogs.
-- The mini-player sits above the tab bar and expands to the Player now-playing
-  screen without changing the selected tab unexpectedly.
 - Settings is opened from a toolbar menu and returns focus to its invoker.
 
 ### iPad navigation contract
 
-- `NavigationSplitView` adapts from two to three columns without changing task
-  ownership: source, collection, then detail.
-- Sidebar sections mirror the five iPhone tabs and expose their source lists.
+- A native adaptive `TabView` owns exactly Library, Enjoying, and Logbook. The
+  three tabs cannot be hidden or reordered, and the tab/sidebar presentation
+  may change only as a non-destructive response to available width or the
+  person's system-provided choice.
+- Secondary navigation never changes the active primary tab. Library adapts
+  from sources → items/lists → detail; Enjoying adapts from active/resurfaced
+  content → tracking detail; Logbook adapts from timeline → event detail.
+- A revealed root sidebar and a destination's secondary navigation must not
+  produce a redundant four-column shell. The approved Figma prototype in
+  [18](18-ipad-experience-blueprint.md) controls the resolved responsive state.
 - Selection, bulk operations, list reordering, and drag/drop have menu and
   keyboard alternatives.
 - Item detail can occupy the detail column; short metadata and queue controls
   may use an inspector. Import review and conflict review use full-width content
   with a stable row selection and detail pane.
-- Compact-width iPad falls back to the iPhone hierarchy, not a separate product.
+- Compact-width iPad uses the same three-tab hierarchy and task order as
+  iPhone, not a separate product. Resizing restores the widest composition that
+  fits without losing selection, route, focus, filters, scroll, or safe drafts.
 - Opening a second window creates a new scene presentation owner, not another
   repository or mutable copy. A scene-restoration payload may contain only
   stable IDs and noncanonical UI state; on resume it drops or repairs stale
@@ -255,6 +287,10 @@ Every data-backed screen supports the applicable states `loadingLocal`,
 and `readOnlyDuringMigration`. Empty is never represented by an endless
 spinner. A provider outage never hides saved local content.
 
+Player and Planner rows below are post-release destination contracts. They have
+no release-one tab, sidebar source, mini-player, settings section, or runtime
+target until their separately approved module milestone begins.
+
 | Area | Screen or presentation | Required content and actions | iPhone | iPad | Requirement owners |
 |---|---|---|---|---|---|
 | Launch | Store and migration gate | protected-data availability, local-store open, schema migration, recoverable/fatal distinction; protected bytes unavailable is deferred, never empty/corrupt | launch phase | launch phase | `DT-SHELL-003`, `DT-DATA-005` |
@@ -263,7 +299,7 @@ spinner. A provider outage never hides saved local content.
 | Onboarding | Category setup | built-in categories, defaults, skip | paged flow | form/detail | `DT-SYS-002`, `DT-LIB-004` |
 | Onboarding | Migration offer | TV Time rescue, backup restore, Trakt later, skip | paged flow | form/detail | `DT-DATA-001`, `DT-SYNC-007` |
 | Shell | Library Home | Pile count, pinned lists/items, recent capture, suggested/resurfaced items, sync summary | tab root | source/content | `DT-SHELL-001`, `DT-LIB-001`, `DT-TRACK-008` |
-| Shell | Global search | local results first, disclosed provider sections, local recent/empty state; provider trending only if selected by `DEC-SEARCH-001` | sheet/search | toolbar search/content | `DT-SHELL-002`, `DT-LIB-002` |
+| Shell | Global search | local results first, typed filters, category browsing, disclosed provider sections, and local recent/empty state; no generic provider Trending lane in release one | sheet/search | toolbar search/content | `DT-SHELL-002`, `DT-LIB-002` |
 | Capture | Search result detail | identity, source, duplicate confidence, destination, tracking default | sheet step | detail pane | `DT-LIB-002`, `DT-LIB-003` |
 | Capture | Add from link or ISBN | recognized source, canonicalized value, failure/manual fallback | sheet step | detail pane | `DT-LIB-002`, `DT-DATA-003` |
 | Capture | Add custom item | category, title, fields, artwork, date, destination, tracking | form sheet | form/detail | `DT-LIB-004` |
@@ -274,8 +310,9 @@ spinner. A provider outage never hides saved local content.
 | Library | Smart List editor | predicates, live result preview, invalid-rule repair | sheet | content/inspector | `DT-LIB-007` |
 | Library | Categories | enabled and custom categories, defaults, dependent-value preview | settings push | settings content | `DT-LIB-004`, `DT-LIB-008`, `DT-SYS-002` |
 | Library | Custom field editor | type, options, assignments, retirement/migration | sheet | detail/inspector | `DT-LIB-008` |
-| Detail | LibraryItem detail | metadata, placements, tracking, fields, notes, history, external sources, archive/trash | push | detail column | `DT-SHELL-004`, `DT-LIB-010`, `DT-TRACK-001` |
+| Detail | LibraryItem detail | metadata, placements, tracking, fields, notes, history, one-tap Log Now, visible Choose Date for a validated past/today `LocalDate`, external sources, archive/trash | push plus native date editor | detail column plus anchored date editor | `DT-SHELL-004`, `DT-LIB-010`, `DT-TRACK-001`, `DT-TRACK-003` |
 | Enjoying | Enjoying overview | All, Finish Tonight, On a Roll, Dusty, paused, categories | tab root | source/content | `DT-TRACK-008` |
+| Tracking | Session detail | authoritative current state, progress basis, native Pause Session or Resume Session action, Cancel Session behind a destructive confirmation only when the active-or-paused Just Enjoying session is provably empty, and shared Log Now/Choose Date occurrence actions; submission progress; no lifecycle backdating control | push/detail plus native date editor | content/detail plus anchored date editor | `DT-TRACK-001`, `DT-TRACK-003`, `DT-TRACK-008` |
 | Tracking | Choose/change mode | five modes, recommended reason, conversion consequences | sheet | inspector/sheet | `DT-TRACK-001` through `DT-TRACK-006` |
 | Tracking | Progress editor | current value, unit, total, correction, effective date | sheet | inspector | `DT-TRACK-004` |
 | Tracking | Journal | entries, add, edit, effective date, remove | push | content/detail | `DT-TRACK-005`, `DT-LOG-003` |
@@ -285,12 +322,12 @@ spinner. A provider outage never hides saved local content.
 | TV | Episode detail | spoiler-safe metadata, completion, backdate, repeat, skip | push/sheet | detail/inspector | `DT-TV-002`, `DT-TV-003` |
 | Rating | Rating editor | display scale, clear, effective date, provider difference | sheet | popover/inspector | `DT-RATING-001` through `DT-RATING-003` |
 | Detail | Private note/review editor | authored text, target item/session/episode, attachments, correction lineage, remove | sheet/push | detail/inspector | `DT-NOTE-001` |
-| Player | Player home | Up Next, Played, Archived, Skipped, followed shows, playlists | tab root | source/content | `DT-PLAYER-001`, `DT-PLAYER-002`, `DT-PLAYER-008` |
+| Player | Player home | Up Next, Played, Archived, Skipped, followed shows, playlists | post-release module root | post-release source/content | `DT-PLAYER-001`, `DT-PLAYER-002`, `DT-PLAYER-008` |
 | Player | Podcast discovery/show | catalog/RSS, follow, episodes, show settings | push | content/detail | `DT-PLAYER-001`, `DT-PLAYER-006` |
 | Player | Now Playing | artwork, transport, speed, chapters, timer, notes, route | full-screen push | detail/inspector | `DT-PLAYER-003`, `DT-PLAYER-004`, `DT-PLAYER-007` |
 | Player | Queue and playlists | reorder, add/remove, insertion policy, bulk archive/skip | push | content/detail | `DT-PLAYER-002` |
 | Player | Downloads and storage | device usage, policies, retry, delete, downloaded-only | settings push | settings content | `DT-PLAYER-005`, `DT-PLAYER-006` |
-| Planner | Planner home | Upcoming, Today, Past, Someday, type/category filters | tab root | source/content | `DT-PLAN-001`, `DT-PLAN-002` |
+| Planner | Planner home | Upcoming, Today, Past, Someday, type/category filters | post-release module root | post-release source/content | `DT-PLAN-001`, `DT-PLAN-002` |
 | Planner | Entry editor/detail | type-specific fields, dates, links, location, attachments, lifecycle | sheet/push | detail/inspector | `DT-PLAN-001`, `DT-PLAN-003` |
 | Planner | Trip and itinerary | date range, ordered stops, maps, weather, budget, expenses | push | content/detail | `DT-PLAN-004` through `DT-PLAN-006` |
 | Planner | Releases | category views, source, notification, linked item, dedupe | push | content/detail | `DT-PLAN-007` |
@@ -305,27 +342,44 @@ spinner. A provider outage never hides saved local content.
 | Sync | Sync status | local commit state, iCloud state, Trakt state, queue, last success | settings push | settings content | `DT-SHELL-005`, `DT-SYNC-010` |
 | Sync | Conflict journal | field/identity conflict, local/base/remote, provenance, resolution | push | row/detail | `DT-SYNC-004`, `DT-SYNC-010` |
 | Sync | Trakt connection/merge | synced nonsecret intent, this-device credential/relink state, elected sync-device status, OAuth scope, initial preview, mapping, progress, disconnect | sheet/full-screen | content/detail | `DT-SYNC-007` through `DT-SYNC-009` |
-| Settings | Settings root | Appearance, Library, Tracking, Player, Planner, Notifications, Sync, Data, Privacy, About | push | source/content | `DT-SHELL-006`, `DT-SYS-001`, `DT-SYS-002` |
-| System | Intent/entity confirmation | resolved entity, proposed mutation, confirmation, result; Share input claims one device-local App Group staging owner before capture | system sheet | system sheet | `DT-SYS-003`, `DT-SYS-007` |
+| Settings | Settings root | Appearance, Library, Tracking, Notifications, Sync, Data, Privacy, About; Player/Planner rows appear only in releases containing those modules | push | source/content | `DT-SHELL-006`, `DT-SYS-001`, `DT-SYS-002` |
+| System | Intent/entity confirmation | resolved entity, proposed mutation, confirmation, result; optional Share-extension capture exists only after `DEC-SYSTEM-EXTENSIONS-001` | system sheet | system sheet | `DT-SYS-003`, conditional `DT-SYS-010` |
 
 ## Launch and onboarding flow
 
 ```mermaid
 stateDiagram-v2
-  [*] --> OpenLocalStore
-  OpenLocalStore --> MigrationGate
+  [*] --> ReadProtectedOnboardingReceipt
+  ReadProtectedOnboardingReceipt --> TemporaryLocked: protected data unavailable
+  TemporaryLocked --> ReadProtectedOnboardingReceipt: retry after unlock
+  ReadProtectedOnboardingReceipt --> ExplainOwnership: receipt absent
+  ReadProtectedOnboardingReceipt --> PrepareLocalStore: completed receipt
+  ExplainOwnership --> ExplainSyncDefault
+  ExplainSyncDefault --> CommitEnabledPreference: keep enabled default
+  ExplainSyncDefault --> CommitOptOutPreference: opt out explicitly
+  CommitEnabledPreference --> PrepareLocalStore: durable receipt committed
+  CommitEnabledPreference --> ExplainSyncDefault: receipt commit failed; retry
+  CommitOptOutPreference --> PrepareLocalStore: durable receipt committed
+  CommitOptOutPreference --> ExplainSyncDefault: receipt commit failed; retry
+  PrepareLocalStore --> FirstInstall: empty canonical root
+  FirstInstall --> PrepareLocalStore: durable generation published
+  PrepareLocalStore --> LegacyReview: prerelease family detected
+  LegacyReview --> PrepareLocalStore: reviewed deletion confirmed
+  PrepareLocalStore --> MigrationGate: candidate generation found
   MigrationGate --> Recovery: migration cannot complete safely
-  MigrationGate --> CheckOnboarding: local store ready
-  CheckOnboarding --> CheckICloud: onboarding complete
-  CheckOnboarding --> ExplainOwnership: first run
-  ExplainOwnership --> ChooseCategories
-  ChooseCategories --> OfferMigration
-  OfferMigration --> FirstCapture
-  OfferMigration --> CompleteOnboarding: skip
-  FirstCapture --> CompleteOnboarding
-  CompleteOnboarding --> CheckICloud
+  MigrationGate --> ReadyLocal: verified local store ready
+  ReadyLocal --> OptionalSetup
+  OptionalSetup --> ChooseCategories
+  OptionalSetup --> OfferMigration
+  OptionalSetup --> FirstCapture
+  OptionalSetup --> CheckICloud: skip or finish
+  ChooseCategories --> CheckICloud
+  OfferMigration --> CheckICloud
+  FirstCapture --> CheckICloud
   CheckICloud --> Hydrate: private iCloud available
-  CheckICloud --> ReadyLocal: unavailable or offline
+  CheckICloud --> ReadyLocal: unavailable, offline, restricted, or signed out
+  CheckICloud --> ReviewAccountChange: account changed
+  ReviewAccountChange --> ReadyLocal: quarantine prior binding and show review
   Hydrate --> ReadySynced
   Hydrate --> ReadyLocal: partial or delayed
   ReadyLocal --> [*]: usable offline
@@ -335,23 +389,28 @@ stateDiagram-v2
 ```
 
 `ReadyLocal` is a successful usable state, not onboarding failure. Account-change
-handling is defined by `FLOW-DT-CLOUD-001` and the prototype-first policy in
-[04 Domain and sync](04-downtimed-domain-and-sync.md).
+handling is defined by `FLOW-DT-CLOUD-001` and the selected topology in
+[04 Domain and sync](04-downtimed-domain-and-sync.md). Under
+`DEC-FIRST-INSTALL-001`, required onboarding ends after the ownership and
+private-iCloud disclosure receipt is durable. Categories, migration import, and
+first capture are optional post-install setup and never require pre-store library
+drafts.
 
 ## Core journey map
 
 | Flow ID | Entry | Required terminal outcome | Requirement owners |
 |---|---|---|---|
-| `FLOW-DT-ONBOARD-001` | first launch or reset onboarding | usable local library with explicit private-iCloud state | `DT-SHELL-003`, `DT-SYNC-002`, `DT-SYNC-006` |
+| `FLOW-DT-ONBOARD-001` | first launch or reset onboarding | usable local library with disclosed default-on private-iCloud intent or explicit opt-out | `DT-SHELL-003`, `DT-SYNC-002`, `DT-SYNC-006`, `DT-SYNC-011` |
 | `FLOW-DT-SEARCH-001` | global or scoped search | local and provider results remain distinguishable; open, capture, or cancel produces no duplicate item | `DT-SHELL-002`, `DT-LIB-002`, `DT-LIB-003`, `DT-SYS-003` |
-| `FLOW-DT-CAPTURE-001` | Add, search, share, URL, ISBN, RSS, Intent | one intentional capture or a clear cancel/failure with no partial object | `DT-SHELL-002`, `DT-LIB-002` through `DT-LIB-004` |
+| `FLOW-DT-CAPTURE-001` | Add, search, main-app URL/ISBN/RSS, Files/Open In, Intent | one intentional capture or a clear cancel/failure with no partial object | `DT-SHELL-002`, `DT-LIB-002` through `DT-LIB-004` |
 | `FLOW-DT-TRIAGE-001` | Pile or selection | placement moved/copied/filed without lifecycle/history mutation | `DT-LIB-001`, `DT-LIB-005`, `DT-LIB-009` |
-| `FLOW-DT-TRACK-001` | Start or change tracking | valid session and mode with local event committed | `DT-TRACK-001` through `DT-TRACK-006` |
+| `FLOW-DT-TRACK-001` | Start, Pause, Resume, Cancel Empty, progress, Quick Log Now/Choose Date, or change tracking | valid authoritative session/mode with its local event committed; a Quick Log owns one explicit date-only occurrence while Pause/Resume preserve the current-session claim and Cancel Empty releases only a provably empty Just Enjoying claim; all three lifecycle commands leave Logbook unchanged | `DT-TRACK-001` through `DT-TRACK-006` |
 | `FLOW-DT-TV-001` | show/season/episode | explicit episode/range event and correctly derived next/caught-up state | `DT-TV-001` through `DT-TV-005` |
 | `FLOW-DT-COMPLETE-001` | Finish action | explicit partial-progress decision, locally committed ended session, at most one new LogEvent, and queued sync; normal completion never waits for every registered-device ACK | `DT-TRACK-007`, `DT-LOG-001` |
 | `FLOW-DT-REPEAT-001` | reopen/rewatch/reread/replay/relisten/correct ending | repeat creates a new session/event while preserving the original occurrence; accidental-ending reopen atomically appends audited compensation and creates exactly one linked successor while keeping the ended session immutable and inactive | `DT-TRACK-001`, `DT-LOG-001`, `DT-LOG-004` |
 | `FLOW-DT-RATING-001` | item/log completion/rating editor | auditable rating set, revised, cleared, or cancelled | `DT-RATING-001` through `DT-RATING-003` |
-| `FLOW-DT-NOTE-001` | item/session/episode detail or Logbook | private note/review committed, corrected, removed, or cancelled without social/provider publication | `DT-NOTE-001`, `DT-DATA-007` |
+| `FLOW-DT-NOTE-001` | item/session/episode detail or Logbook | private note/review committed, corrected, removed, or cancelled; no private record is published | `DT-NOTE-001`, `DT-DATA-007` |
+| `FLOW-DT-PEOPLE-001` | item/session/event companion editor | private person reference created or selected and a typed context attached or cancelled; Contacts denial preserves name-only use | `DT-PEOPLE-001`, `DT-PEOPLE-002` |
 | `FLOW-DT-LOG-001` | Logbook or event-producing flow | browse/correct/backdate/remove/restore without corrupting item state or duplicating an occurrence; retained history survives subject purge through its explicit tombstoned-subject snapshot | `DT-LOG-001` through `DT-LOG-005` |
 | `FLOW-DT-PLAYER-001` | podcast search, RSS, show, queue | followed/queued/downloaded/played/archived state committed and resumable | `DT-PLAYER-001` through `DT-PLAYER-008` |
 | `FLOW-DT-PLAN-001` | Planner Add, release, linked item | valid entry/reminder/trip mutation with optional LogEvent | `DT-PLAN-001` through `DT-PLAN-007` |
@@ -360,9 +419,11 @@ handling is defined by `FLOW-DT-CLOUD-001` and the prototype-first policy in
 | `FLOW-DT-TRAKT-001` | Connect Trakt or Sync now | verified cursor/operations or inspectable partial failure; local data retained | `DT-SYNC-007` through `DT-SYNC-010` |
 | `FLOW-DT-CLOUD-001` | local edit, remote change, retry, account event | local data preserved and records synced, queued, conflicted, or safely quarantined | `DT-SYNC-002` through `DT-SYNC-006` |
 | `FLOW-DT-BACKUP-001` | export/backup/restore | capability-classified verified artifact or verified restore with rollback point; strict erase accepts only a full lossless currently revalidated point | `DT-DATA-004` through `DT-DATA-007` |
+| `FLOW-DT-LIST-SEND-001` | list share action | one versioned redacted package is prepared and handed to the system share sheet, or cancelled with no publication | `DT-DATA-009` |
+| `FLOW-DT-LIST-IMPORT-001` | Files/Open In/import picker | compatible package reviewed and imported as an independent copy with duplicate decisions, or rejected/cancelled without partial publication | `DT-DATA-009`, `DT-LIB-003` |
 | `FLOW-DT-DELETE-001` | remove/archive/trash/permanent delete | intended ownership layer changed, recovery terms explicit, tombstone queued | `DT-LIB-010`, `DT-DATA-008`, `DT-SYNC-005` |
 | `FLOW-DT-SETTINGS-001` | Settings or system permission result | preference committed locally without deleting hidden category/tab data | `DT-SYS-001`, `DT-SYS-002`, `DT-SHELL-006` |
-| `FLOW-DT-SYSTEM-001` | Spotlight, widget, Shortcut, Siri, share, URL, AI | entity resolved; persisted Spotlight data never exceeds its lock-independent ceiling; Share staging reaches committed/cancelled/expired exactly once; read result returned or mutation explicitly confirmed and committed | `DT-SYS-003`, `DT-SYS-004`, `DT-SYS-007` |
+| `FLOW-DT-SYSTEM-001` | Spotlight, Shortcut, Siri, in-app share, URL; widget/control/Share extension only after `DEC-SYSTEM-EXTENSIONS-001` | entity resolved; persisted Spotlight data never exceeds its lock-independent ceiling; any approved Share stage reaches committed/cancelled/expired exactly once; read result returned or mutation explicitly confirmed and committed | `DT-SYS-003`; conditional `DT-SYS-004`, `DT-SYS-010` |
 
 ## Capture, triage, and start
 
@@ -439,8 +500,8 @@ item, or that archiving an item removes its history.
 stateDiagram-v2
   [*] --> NotStarted
   NotStarted --> SessionActive: start and choose mode
-  SessionActive --> Paused: pause
-  Paused --> SessionActive: resume
+  SessionActive --> Paused: separate Pause command; remains current
+  Paused --> SessionActive: separate Resume command; remains current
   SessionActive --> SessionActive: append progress or journal event
   SessionActive --> ActiveCompletionChoice: finish
   Paused --> PausedCompletionChoice: finish while paused
@@ -504,21 +565,21 @@ decision is locked, not as shipped behavior.
 1. **Appearance** — paired theme, layout density, artwork treatment.
 2. **Library** — categories, category search region, default destination,
    default tracking modes, custom fields, Pile and pinned layouts.
-3. **Tabs and Home** — module visibility and section order. Hiding Player does
-   not implicitly stop podcast syncing; syncing is a separate explicit setting.
+3. **Home and Navigation** — Library, Enjoying, and Logbook section order and
+   presentation preferences; the three release-one destinations cannot be
+   replaced by hidden Player or Planner placeholders.
 4. **Tracking and Logbook** — completion/log defaults, episode spoiler policy,
    resurfacing preferences, rating display.
-5. **Player** — seek, speed, queue, series mode, downloads, storage, per-show
-   overrides.
-6. **Planner and Notifications** — weather units, release visibility,
-   reminders, Planner-to-Logbook policy.
-7. **Sync and Integrations** — private iCloud status, Trakt, conflict journal,
+5. **Notifications** — release visibility, reminder permissions, and delivery
+   preferences for capabilities present in the tracker release.
+6. **Sync and Integrations** — default-on private iCloud status and opt-out,
+   Trakt, conflict journal,
    retries, diagnostics.
-8. **Data Management** — import, export, backup, restore, Trash, delete all.
-9. **Privacy and System Integration** — Spotlight, widgets, Intents, analytics
-   consent if ever added, diagnostics export, and entitlement safeguards if a
-   business model is introduced.
-10. **About and Support** — version, privacy information, acknowledgements,
+7. **Data Management** — import, export, backup, restore, Trash, delete all.
+8. **Privacy and System Integration** — Spotlight, Intents, separately approved
+   widgets/extensions, analytics consent if ever added, diagnostics export, and
+   cosmetic/supporter purchase status if separately approved.
+9. **About and Support** — version, privacy information, acknowledgements,
     support and App Store review-safe provenance.
 
 Accessibility settings remain system-owned unless DownTimed has a genuine
@@ -526,10 +587,10 @@ app-specific choice. The app reacts to Dynamic Type, VoiceOver, Reduce Motion,
 Reduce Transparency, Increase Contrast, Differentiate Without Color, and button
 shape preferences rather than duplicating them as cosmetic toggles.
 
-## Architecture-spike boundary visible to IA
+## Selected-sync validation boundary visible to IA
 
-`DEC-SYNC-001` is an explicit schema-freeze gate. The managed SwiftData and
-explicit `CKSyncEngine` prototypes must both prove the same UI contract:
+`DEC-SYNC-001` selects the explicit local-store plus `CKSyncEngine` topology.
+Before production schema freeze, that topology must prove the same UI contract:
 
 - local edits acknowledge immediately;
 - offline edits remain editable;
@@ -539,9 +600,10 @@ explicit `CKSyncEngine` prototypes must both prove the same UI contract:
 - queued, synced, conflicted, quarantined, and failed states are inspectable;
 - backup and restore can verify record counts and stable IDs.
 
-The IA does not expose an implementation selector and does not guess the spike
-winner. If one candidate cannot satisfy these behaviors, it is rejected before
-the full persistence schema is frozen.
+The IA exposes no implementation selector. If the selected adapter cannot
+satisfy a behavior, the affected release promise is removed or repaired before
+the full persistence schema is frozen; managed sync is not substituted
+silently.
 
 ## Stable-ID ledger
 
@@ -553,13 +615,16 @@ the full persistence schema is frozen.
 | `DT-TV` | `DT-TV-001`–`DT-TV-005` | 5 |
 | `DT-RATING` | `DT-RATING-001`–`DT-RATING-003` | 3 |
 | `DT-NOTE` | `DT-NOTE-001` | 1 |
+| `DT-PEOPLE` | `DT-PEOPLE-001`–`DT-PEOPLE-002` | 2 |
 | `DT-PLAYER` | `DT-PLAYER-001`–`DT-PLAYER-008` | 8 |
 | `DT-PLAN` | `DT-PLAN-001`–`DT-PLAN-007` | 7 |
 | `DT-LOG` | `DT-LOG-001`–`DT-LOG-005` | 5 |
-| `DT-DATA` | `DT-DATA-001`–`DT-DATA-008` | 8 |
-| `DT-SYNC` | `DT-SYNC-001`–`DT-SYNC-010` | 10 |
-| `DT-SYS` | `DT-SYS-001`–`DT-SYS-009` | 9 |
-| `FLOW-DT` | 21 named IDs in the Core journey map | 21 |
+| `DT-DATA` | `DT-DATA-001`–`DT-DATA-009` | 9 |
+| `DT-SYNC` | `DT-SYNC-001`–`DT-SYNC-011` | 11 |
+| `DT-SYS` | `DT-SYS-001`–`DT-SYS-010` | 10 |
+| `FLOW-DT` | 24 named IDs in the Core journey map | 24 |
 
-Total DownTimed requirements defined here: **80**. These ranges are reserved;
-new requirements append within their prefix and never renumber existing IDs.
+Total DownTimed requirements defined here: **85** private core/roadmap
+requirements. Superseded Community IDs remain historical references only and
+are not part of the normative count. Active ranges are reserved; new
+requirements append within their prefix and never renumber existing IDs.

@@ -15,9 +15,9 @@ public enum AppTab: String, CaseIterable, Codable, Hashable, Identifiable, Senda
 
   public var systemImage: String {
     switch self {
-    case .library: "books.vertical"
+    case .library: "rectangle.stack"
     case .enjoying: "play.circle"
-    case .logbook: "clock.arrow.circlepath"
+    case .logbook: "clock.arrow.trianglehead.counterclockwise.rotate.90"
     }
   }
 

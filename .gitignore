@@ -40,6 +40,9 @@ node_modules/
 
 # Local agent/runtime scratch state
 .superpowers/
+.codex-artifacts/
 
 # macOS metadata
 .DS_Store
+
+Research/

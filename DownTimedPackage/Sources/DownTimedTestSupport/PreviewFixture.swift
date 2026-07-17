@@ -61,38 +61,108 @@ public enum PreviewFixture {
       progressFraction: 6.0 / 11.0,
       assetName: "copper-sky"
     )
+    func session(
+      _ suffix: String,
+      media: MediaSummary,
+      startDate: Date,
+      state: TrackingSessionState = .active
+    ) -> TrackingSessionSummary {
+      TrackingSessionSummary(
+        id: TrackingSessionID(rawValue: uuid(suffix)),
+        media: media,
+        mode: .simpleCounter,
+        state: state,
+        startDate: startDate,
+        lifecycleRevision: 0
+      )
+    }
+    let harborSession = session(
+      "000000000201",
+      media: harbor,
+      startDate: date(daysBefore: 3, hoursBefore: 1)
+    )
+    let northboundSession = session(
+      "000000000202",
+      media: northbound,
+      startDate: date(daysBefore: 5, hoursBefore: 0),
+      state: .paused
+    )
+    let mosslightSession = session(
+      "000000000203",
+      media: mosslight,
+      startDate: date(daysBefore: 3, hoursBefore: 0)
+    )
+    let copperSkySession = session(
+      "000000000204",
+      media: copperSky,
+      startDate: date(daysBefore: 3, hoursBefore: 3)
+    )
     let lists = [
       ListSummary(
-        id: ListID(rawValue: uuid("000000000105")),
-        title: "Books to Read",
-        count: 12,
-        systemImage: "books.vertical"
+        id: ListID(rawValue: uuid("000000000311")),
+        title: "This Month",
+        kind: .todo,
+        counts: LibraryListCountSummary(
+          primary: LibraryListMetricCount(value: 8, metric: .active),
+          secondary: LibraryListMetricCount(value: 3, metric: .completed)
+        ),
+        systemImage: "checkmark.circle"
       ),
       ListSummary(
-        id: ListID(rawValue: uuid("000000000106")),
-        title: "Audiobooks",
-        count: 8,
-        systemImage: "headphones"
+        id: ListID(rawValue: uuid("000000000312")),
+        title: "Comfort Rewatches",
+        kind: .collection,
+        counts: LibraryListCountSummary(
+          primary: LibraryListMetricCount(value: 21, metric: .items),
+          secondary: LibraryListMetricCount(value: 6, metric: .enjoyed)
+        ),
+        systemImage: "square.stack"
       ),
       ListSummary(
-        id: ListID(rawValue: uuid("000000000107")),
-        title: "Movies & Shows",
-        count: 15,
-        systemImage: "tv"
-      ),
-      ListSummary(
-        id: ListID(rawValue: uuid("000000000108")),
-        title: "Games to Play",
-        count: 9,
-        systemImage: "gamecontroller"
-      ),
-      ListSummary(
-        id: ListID(rawValue: uuid("000000000109")),
-        title: "Podcasts to Listen To",
-        count: 6,
-        systemImage: "mic"
+        id: ListID(rawValue: uuid("000000000313")),
+        title: "Under 2 Hours",
+        kind: .smart,
+        counts: LibraryListCountSummary(
+          primary: LibraryListMetricCount(value: 14, metric: .derivedMatches),
+          secondary: LibraryListMetricCount(value: 3, metric: .rules)
+        ),
+        systemImage: "sparkles"
       ),
     ]
+    guard let pile = PileSummary(
+      totalCount: 12,
+      order: .manual,
+      preview: [
+        PileItemSummary(
+          id: PileEntryID(rawValue: uuid("000000000301")),
+          media: harbor,
+          secondaryMetadata: "Book · Chapter 5"
+        ),
+        PileItemSummary(
+          id: PileEntryID(rawValue: uuid("000000000302")),
+          media: mosslight,
+          secondaryMetadata: "Game · 4h played"
+        ),
+        PileItemSummary(
+          id: PileEntryID(rawValue: uuid("000000000303")),
+          media: copperSky,
+          secondaryMetadata: "Album · 11 tracks"
+        ),
+      ]
+    ) else {
+      preconditionFailure("The canonical Pile preview must fit its total count")
+    }
+    guard
+      let eveningGroup = LibraryListGroupSummary(
+        id: ListGroupID(rawValue: uuid("000000000310")),
+        title: "Evenings",
+        totalListCount: 3,
+        lists: lists
+      )
+    else {
+      preconditionFailure("The canonical group preview must fit its total list count")
+    }
+    let listGroups = [eveningGroup]
     let today = LogbookSection(
       id: "2026-07-13",
       title: "Today",
@@ -102,7 +172,8 @@ public enum PreviewFixture {
           itemID: harbor.id,
           title: harbor.title,
           eventDescription: "Reached chapter 5 of 14",
-          date: date(daysBefore: 0, hoursBefore: 0),
+          legacyOccurredAt: date(daysBefore: 0, hoursBefore: 0),
+          recordedAt: date(daysBefore: 0, hoursBefore: 0),
           kind: harbor.kind,
           assetName: harbor.assetName
         ),
@@ -111,7 +182,8 @@ public enum PreviewFixture {
           itemID: northbound.id,
           title: northbound.title,
           eventDescription: "Watched episode 3",
-          date: date(daysBefore: 0, hoursBefore: 1),
+          legacyOccurredAt: date(daysBefore: 0, hoursBefore: 1),
+          recordedAt: date(daysBefore: 0, hoursBefore: 1),
           kind: northbound.kind,
           assetName: northbound.assetName
         ),
@@ -120,7 +192,8 @@ public enum PreviewFixture {
           itemID: mosslight.id,
           title: mosslight.title,
           eventDescription: "Logged 45 minutes",
-          date: date(daysBefore: 0, hoursBefore: 2),
+          legacyOccurredAt: date(daysBefore: 0, hoursBefore: 2),
+          recordedAt: date(daysBefore: 0, hoursBefore: 2),
           kind: mosslight.kind,
           assetName: mosslight.assetName
         ),
@@ -129,7 +202,8 @@ public enum PreviewFixture {
           itemID: copperSky.id,
           title: copperSky.title,
           eventDescription: "Listened through track 6",
-          date: date(daysBefore: 0, hoursBefore: 3),
+          legacyOccurredAt: date(daysBefore: 0, hoursBefore: 3),
+          recordedAt: date(daysBefore: 0, hoursBefore: 3),
           kind: copperSky.kind,
           assetName: copperSky.assetName
         ),
@@ -144,7 +218,8 @@ public enum PreviewFixture {
           itemID: harbor.id,
           title: harbor.title,
           eventDescription: "Reached chapter 4 of 14",
-          date: date(daysBefore: 1, hoursBefore: 0),
+          legacyOccurredAt: date(daysBefore: 1, hoursBefore: 0),
+          recordedAt: date(daysBefore: 1, hoursBefore: 0),
           kind: harbor.kind,
           assetName: harbor.assetName
         ),
@@ -153,7 +228,8 @@ public enum PreviewFixture {
           itemID: northbound.id,
           title: northbound.title,
           eventDescription: "Watched episode 2",
-          date: date(daysBefore: 1, hoursBefore: 1),
+          legacyOccurredAt: date(daysBefore: 1, hoursBefore: 1),
+          recordedAt: date(daysBefore: 1, hoursBefore: 1),
           kind: northbound.kind,
           assetName: northbound.assetName
         ),
@@ -162,7 +238,8 @@ public enum PreviewFixture {
           itemID: copperSky.id,
           title: copperSky.title,
           eventDescription: "Listened through track 4",
-          date: date(daysBefore: 1, hoursBefore: 2),
+          legacyOccurredAt: date(daysBefore: 1, hoursBefore: 2),
+          recordedAt: date(daysBefore: 1, hoursBefore: 2),
           kind: copperSky.kind,
           assetName: copperSky.assetName
         ),
@@ -177,7 +254,8 @@ public enum PreviewFixture {
           itemID: mosslight.id,
           title: mosslight.title,
           eventDescription: "Started playing",
-          date: date(daysBefore: 3, hoursBefore: 0),
+          legacyOccurredAt: date(daysBefore: 3, hoursBefore: 0),
+          recordedAt: date(daysBefore: 3, hoursBefore: 0),
           kind: mosslight.kind,
           assetName: mosslight.assetName
         ),
@@ -186,7 +264,8 @@ public enum PreviewFixture {
           itemID: harbor.id,
           title: harbor.title,
           eventDescription: "Started reading",
-          date: date(daysBefore: 3, hoursBefore: 1),
+          legacyOccurredAt: date(daysBefore: 3, hoursBefore: 1),
+          recordedAt: date(daysBefore: 3, hoursBefore: 1),
           kind: harbor.kind,
           assetName: harbor.assetName
         ),
@@ -195,15 +274,25 @@ public enum PreviewFixture {
 
     return TrackerFixture(
       referenceDate: referenceDate,
+      timeZoneIdentifier: "Asia/Dubai",
       libraryHome: LibraryHomeSnapshot(
         upNext: harbor,
         lists: lists,
-        recentlyActive: [harbor, northbound, mosslight, copperSky]
+        recentlyActive: [harbor, northbound, mosslight, copperSky],
+        pickUpGently: PickUpGentlySummary(
+          id: northboundSession.sessionID,
+          media: northbound,
+          state: .paused(since: date(daysBefore: 4, hoursBefore: 0)),
+          nextCheckpointMetadata: "S1 · E4 · 46 min",
+          progressContext: "Paused after Episode 3"
+        ),
+        pile: pile,
+        listGroups: listGroups
       ),
       enjoying: EnjoyingSnapshot(
-        continueItem: harbor,
-        inProgress: [northbound, mosslight, copperSky],
-        paused: []
+        continueItem: harborSession,
+        inProgress: [mosslightSession, copperSkySession],
+        paused: [northboundSession]
       ),
       logbook: LogbookSnapshot(
         sections: [today, yesterday, july10],

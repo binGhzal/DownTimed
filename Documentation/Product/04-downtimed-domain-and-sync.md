@@ -1,8 +1,14 @@
 # DownTimed Domain and Sync
 
-Status: pre-implementation domain specification
+Status: normative destination-domain specification with a partial tracker
+implementation
 Applies to: one private app instance on iPhone and iPad
-Persistence topology: `prototype-first` under `DEC-SYNC-001`
+Persistence topology: transactional local canonical store plus explicit
+`CKSyncEngine` under decided `DEC-SYNC-001`
+
+Current implementation covers a tracker subset and two local-store comparison
+adapters. The full entity, outbox, import/export, backup, and sync contract is
+not implemented. See the canonical [agent handoff](../../docs/agent-handoff.md).
 
 ## Reading contract
 
@@ -14,12 +20,16 @@ It implements the locked decisions in
 [00 Scope and decisions](00-scope-and-decisions.md) and the master invariants in
 [README](README.md).
 
-The native model contains no `User`, `PersonProfile`, `Household`, `Space`,
-membership, role, participant, fused item, shared rating, or shared-database
-entity. It has no web-session, PostgreSQL, or Mac-shell dependency. All personal
-records belong implicitly to the current private app store. `ExternalAccount`
-means an optional provider connection such as Trakt, never a DownTimed user or
-household account.
+The native model contains no product `User`, social `PersonProfile`,
+`Household`, `Space`, membership, account role, synchronized participant,
+fused item, shared rating, or shared-database entity. It has no web-session,
+app-owned server-database, or Mac-shell dependency. All private personal
+records belong implicitly to the current private app store. `PersonReference`
+is a private contextual name used for facts such as Recommended By or Watched
+With; it is not an account, profile, participant, or provider-derived content
+credit. `ExternalAccount` means an optional provider connection such as Trakt,
+never a DownTimed identity. `DEC-PRIVATE-ONLY-001` prohibits a Community
+account or service.
 
 Use-case algorithms belong in [05 Pseudocode](05-downtimed-pseudocode.md),
 feature-to-data traceability belongs in
@@ -42,9 +52,10 @@ flowchart TB
   UseCases --> Import["Versioned import and restore adapters"]
   UseCases --> Index["Spotlight and App Intent projections"]
 
-  Shared["Household or shared CloudKit domain"]:::excluded
-  Web["Web runtime or server database"]:::excluded
-  Mac["Mac target"]:::excluded
+  Excluded["Explicitly excluded from this architecture"]:::excluded
+  Excluded -.-> Shared["Household or shared CloudKit domain"]:::excluded
+  Excluded -.-> Web["Server authority for canonical private data"]:::excluded
+  Excluded -.-> Mac["Mac target"]:::excluded
 
   classDef excluded fill:#eee,stroke:#888,stroke-dasharray: 5 5,color:#555
 ```
@@ -52,8 +63,8 @@ flowchart TB
 Domain and use-case code may depend on repository protocols, clocks, stable-ID
 generators, and adapter protocols. It may not depend on SwiftData model objects,
 CloudKit record types, view state, or provider response structs. This boundary
-allows `DEC-SYNC-001` to be resolved by evidence rather than by prematurely
-encoding one persistence framework throughout the product.
+keeps the selected `DEC-SYNC-001` adapter and local persistence framework from
+leaking throughout the product.
 
 Each SwiftUI window/scene owns a separate noncanonical presentation record:
 scene session ID, navigation path of stable entity IDs, selection, search and
@@ -81,6 +92,7 @@ the personal fact. “Replaceable” means the record can be refetched or rebuil
 | `DATA-PROVIDER-SNAPSHOT-001` | `ProviderSnapshot`; replaceable | Immutable fetched candidate with provider, policy/version, fetched-at, expiry, raw provenance hash, and field payload. It never overwrites an override or history. |
 | `DATA-PROVIDER-SHADOW-001` | `ProviderShadow`; canonical sync comparison evidence | Last verified provider-side value and revision for one mapped field/resource. It is the base in three-way delta comparison, advances only after verification, and is distinct from a pagination cursor or operation log. |
 | `DATA-OVERRIDE-001` | `UserOverride`; canonical personal edit | Belongs to ContentRecord plus field key. Stores value, effective time, modified time, source operation, and optional cleared state. Highest metadata precedence. |
+| `DATA-CONTENT-CREDIT-001` | `ContentCredit`; replaceable provider-derived credit | Relates a ContentRecord to a credited display identity, role, provider identifier, and provenance. It may represent cast, creators, authors, artists, narrators, or similar credits. It never automatically creates, matches, or merges with a private `PersonReference`. |
 
 ### Library and organization
 
@@ -94,22 +106,46 @@ the personal fact. “Replaceable” means the record can be refetched or rebuil
 | `DATA-SMART-RULE-001` | `SmartListRule`; canonical query definition | Versioned expression over declared searchable fields. Evaluation is derived and deterministic. Invalid rules remain inspectable and disabled rather than being deleted. |
 | `DATA-TAG-001` | `Tag`; canonical reusable label | Stable ID and normalized comparison key; display name remains user-authored. Item association is a set operation with operation provenance. |
 | `DATA-CATEGORY-001` | `CategoryDefinition`; built-in or canonical custom definition | Stable kind, title, symbol, artwork shape, default tracking, assigned fields, and feature visibility. Disabling hides entry points and never deletes items. |
-| `DATA-FIELD-DEF-001` | `CustomFieldDefinition`; canonical typed schema | Type, validation, options, category assignments, and lifecycle. Retirement requires value migration, retention, or previewed deletion. |
+| `DATA-FIELD-DEF-001` | `CustomFieldDefinition`; canonical typed schema | V1 type is exactly text, number, date, link, checkbox, single select, or multi select, with validation, stable option identities, category assignments, and lifecycle. Formula and currency fields are deferred; Planner money is a separate typed domain. Retirement requires value migration, retention, or previewed deletion. |
 | `DATA-FIELD-VALUE-001` | `CustomFieldValue`; canonical personal value | Belongs to definition and typed target. Invalid-after-schema-change values are quarantined and repairable, not silently coerced. |
+| `DATA-PERSON-REFERENCE-001` | `PersonReference`; canonical private contextual name | A local user-authored name is sufficient. It is never an account, social profile, household member, or content credit, and it may be edited or archived without rewriting historical contexts. |
+| `DATA-PERSON-CONTEXT-001` | `PersonContext`; canonical typed relationship | Joins one PersonReference to exactly one supported target such as a LibraryItem, TrackingSession, or LogEvent with a closed role including Recommended By, Watched With, Played With, Read With, Listened With, Borrowed From, or Gift From. The relationship shares through private iCloud only when sync is enabled and is excluded from V1 list packages. |
+| `DATA-CONTACT-LINK-001` | `ContactLink`; device-local optional convenience | Maps a PersonReference to a permission-gated Contacts identifier on one device. It is never required for name-only use and is excluded from CloudKit, provider adapters, list packages, export, and backup. Denial or contact removal preserves the PersonReference. |
 
 ### Tracking, ratings, and history
 
 | Data ID | Entity and ownership | Relationships and invariants |
 |---|---|---|
 | `DATA-TRACK-CONFIG-001` | `TrackingConfiguration`; canonical policy | Belongs to LibraryItem/category default and chooses Just Enjoying, Quick Log, Simple Counter, Journal, or Checklist plus units/options. |
-| `DATA-TRACK-SESSION-001` | `TrackingSession`; canonical repeatable occurrence | Belongs to LibraryItem and carries a lifecycle base revision/generation. At most one active session per item. Concurrent offline starts against the same active-generation claim preserve both attempts as evidence, project at most one deterministic provisional active session, and open an explicit repair conflict; they never silently keep two active sessions or discard one attempt. Rewatch/reread/replay/relisten creates a new session. Ended sessions are not reopened by mutation; resume-after-end creates a successor. |
+| `DATA-TRACK-SESSION-001` | `TrackingSession`; canonical repeatable occurrence | Belongs to LibraryItem and carries a lifecycle base revision/generation plus the canonical progress-projection revision/digest basis. At most one current session—active or paused—exists per item; pausing preserves that exclusive current claim and a second Start fails. Concurrent offline starts against the same current-session claim preserve both attempts as evidence, project at most one deterministic provisional current session, and open an explicit repair conflict; they never silently keep two current sessions or discard one attempt. Rewatch/reread/replay/relisten creates a new session. Ended sessions are not reopened by mutation; resume-after-end creates a successor. |
+| `DATA-TRACK-LIFECYCLE-EVENT-001` | `SessionLifecycleEvent`; canonical append-only lifecycle fact | Belongs to one TrackingSession and records a closed event kind, from/to states, base and resulting session-lifecycle revisions, progress revision/digest basis, `occurredAt`, `recordedAt`, and explicit source. Its strongly typed event ID uses the originating command UUID as its raw value in the lifecycle-event ID namespace, so exact replay cannot append a second transition. Pause, Resume, and Cancel Empty use separate commands, produce only their matching lifecycle event, and never produce a LogEvent. Empty cancellation retains the cancelled occurrence while releasing the active-or-paused current-session claim. |
 | `DATA-PROGRESS-EVENT-001` | `ProgressEvent`; canonical append-only event | Belongs to session and is exactly one of: a signed raw delta with unit/configuration version, or an asserted/corrected value with its base projection revision/digest. Both forms carry effective time, recorded time, source, and idempotency key. Compatible deltas commute by deterministic fold; concurrent assertions or lifecycle-dependent fills never silently last-write-win. Projection may be rebuilt. |
 | `DATA-CHECKPOINT-001` | `Checkpoint`; canonical or provider-derived sequence definition | Belongs to LibraryItem/content unit and optional parent. Stable logical key survives provider reorder. Position is not identity. |
 | `DATA-CHECKPOINT-COMPLETION-001` | `CheckpointCompletion`; canonical checkpoint/episode occurrence, skip, and reversal event | Belongs to one checkpoint; TrackingSession is optional. Sessionless events are required for direct TV actions and imported episode history and still derive their LibraryItem/show scope through the checkpoint. Repeats use distinct occurrence IDs; unwatch/reversal identifies the exact prior occurrence. Range actions expand into explicit events with one parent operation ID. |
 | `DATA-JOURNAL-ENTRY-001` | `JournalEntry`; canonical authored history | Belongs to tracking session, with effective/recorded times and correction lineage. Deletion uses a tombstone or compensating event. |
-| `DATA-LOG-EVENT-001` | `LogEvent`; canonical semantic history | References at least one valid subject: LibraryItem, PlannerEntry, or PodcastEpisode, and may also reference a session/checkpoint. LibraryItem is optional for an independent Planner occurrence. A stable child idempotency key produces at most one LogEvent; one parent range, season, or import operation may own many distinct child LogEvents without duplicates. Removal and restore are linked generations: restore inverts the exact active removal without creating another occurrence. Before a referenced live subject is compact-purged, each surviving event seals or reuses an explicit privacy-minimized `TombstonedSubjectSnapshot` (stable subject ID/kind, safe historical display label/category/artwork reference policy, snapshot digest, and purge generation). That snapshot is history evidence, cannot resolve as an active entity, and cannot resurrect the subject. Authored annotations are `PrivateNote`, not an embedded second note owner. |
+| `DATA-LOG-EVENT-001` | `LogEvent`; canonical semantic history | References at least one valid subject: LibraryItem, PlannerEntry, or PodcastEpisode, and may also reference a session/checkpoint. Its closed `LogOccurrence` is either a legacy/exact `instant(Instant)` or a user-selected `localDate(LocalDate, selectedIn: TimeZoneID)`; `recordedAt` remains a separate exact Instant. A date-only occurrence never acquires a fabricated midnight or noon. LibraryItem is optional for an independent Planner occurrence. A stable child idempotency key produces at most one LogEvent; one parent range, season, or import operation may own many distinct child LogEvents without duplicates. Removal and restore are linked generations: restore inverts the exact active removal without creating another occurrence. Before a referenced live subject is compact-purged, each surviving event seals or reuses an explicit privacy-minimized `TombstonedSubjectSnapshot` (stable subject ID/kind, safe historical display label/category/artwork reference policy, snapshot digest, and purge generation). That snapshot is history evidence, cannot resolve as an active entity, and cannot resurrect the subject. Authored annotations are `PrivateNote`, not an embedded second note owner. |
 | `DATA-RATING-EVENT-001` | `RatingEvent`; canonical rating history | Has exactly one closed typed target: LibraryItem, TrackingSession, or LogEvent. Raw value/scale and normalized value, source, effective time, and cleared state are retained. Current rating is a projection; provider disagreement never destroys either value. |
-| `DATA-NOTE-001` | `PrivateNote`; canonical authored text | Has exactly one closed typed target: LibraryItem, TrackingSession, Checkpoint (the canonical TV-episode/content-unit target), PodcastEpisode, or LogEvent; may own attachments and correction lineage. Removal uses tombstone/compensation. It is private, has no social publication model, and is never sent to a provider without explicit future consent. |
+| `DATA-NOTE-001` | `PrivateNote`; canonical authored text | Has exactly one closed typed target: LibraryItem, TrackingSession, Checkpoint (the canonical TV-episode/content-unit target), PodcastEpisode, or LogEvent; may own attachments and correction lineage. Removal uses tombstone/compensation. The private record has no social publication model, is never sent to a provider, and is excluded from V1 list packages. |
+
+`LocalDate` is a validated proleptic-Gregorian year/month/day value, not a
+Foundation `Date`. `TimeZoneID` is a validated timezone identifier retained as
+selection provenance. New interactive Quick Logs use
+`LogOccurrence.localDate`; `LogOccurrence.instant` remains valid for existing
+timestamped history, imports that truly contain an instant, and exact legacy
+operation replay. Logbook section membership derives directly from the stored
+`LocalDate` for a date-only occurrence and derives a local date from the query
+timezone for an instant occurrence. Within a mixed section, instant entries may
+be time-ordered only relative to other instants; date-only entries use a stable
+recorded-time and event-ID presentation order and never imply an occurrence
+time they do not own.
+
+For an empty version-one progress projection, the canonical digest input is the
+exact UTF-8 byte sequence `com.downtimed.progress-projection/v1`, one line-feed,
+then `{"events":[]}`, with no trailing line-feed. SHA-256 over those bytes must
+equal
+`b507ed3e2ff8baf0142fb25591bbfbefb92e0215b8d7904d31aa85862dc68ea9`.
+This is a locked cross-process and cross-device fixture, not an encoder-dependent
+description.
 
 ### Podcast Player
 
@@ -143,13 +179,14 @@ the personal fact. “Replaceable” means the record can be refetched or rebuil
 | `DATA-IMPORT-SESSION-001` | `ImportSession`; canonical work ledger | References artifact/adapter version and owns account namespace, store binding ID/generation, state revision, monotonic cancellation generation, counts, cursor, decisions, prepared/publication digest, commit generation, rollback status, and only an opaque device-binding-required receipt state. Every parser, matcher, preparer, credential repair, and publisher captures and rechecks the same cancellation generation before reading a page, checkpointing, claiming a credential, or entering atomic publication; cancellation is legal from every state before publication and fences stale workers. `needsCredentialRepair` pauses only credential-dependent rows. A repair may bind newly supplied credentials only after the safe artifact digest, adapter/source-schema versions, account namespace, store binding/generation, session ID, affected row IDs, state revision, and cancellation generation match exactly; it reuses the session and preserves every noncredential row/decision/count. Raw Keychain references remain solely in `DeviceState.CredentialBinding`. Same safe artifact plus adapter version is repeat-safe within one account/store binding generation. |
 | `DATA-IMPORT-ROW-001` | `ImportRow`; canonical staging record | Source row identity, raw hash, normalized fields, match state, error, decision, and resulting IDs. Invalid/unmatched rows remain reviewable. |
 | `DATA-IMPORT-MUTATION-001` | `ImportMutation`; canonical reversible change ledger | Before/after or created-ID receipt for every committed row, including owner kind, originating semantic event IDs, and destination-intent lineage. Rollback only reverses mutations still attributable to that import and never overwrites later user edits; each reversal appends the owning aggregate's typed compensating event or a generation-fenced tombstone and creates corresponding private-cloud/provider intents in the same transaction. It never silently restores a before-image behind the event/outbox model. |
+| `DATA-LIST-PACKAGE-001` | `ListPackage`; versioned portable transfer artifact | Contains schema/version, list name/description/kind, order, provider identifiers, and safe manual metadata sufficient to create an independent recipient-owned copy. Import reuses exact matches and reviews probable duplicates. It carries no synchronization identity or later update channel and V1 excludes private notes, ratings, history, progress, companions, Contacts links, and attachments. |
 | `DATA-EXTERNAL-ACCOUNT-001` | `ExternalAccount`; canonical synced adapter intent, credentials externalized | Stable provider plus verified nonsecret provider-subject digest, desired connected/disconnected intent, granted scope, mapping policy, state generation, credential-cancellation generation, and last verified success. A matching synced intent is relinked on a new device; OAuth never creates a duplicate account merely because this device lacks a token. OAuth/private-feed tokens and Keychain references live only in per-device `DeviceState.CredentialBinding`, never in this entity, CloudKit, logs, or exports. Provider execution is additionally fenced by one device-operational elected-sync lease at a time; election is not canonical account meaning and is excluded from backup/export. |
 | `DATA-SYNC-CURSOR-001` | `SyncCursor`; canonical adapter checkpoint | Provider/account/resource plus opaque pagination/change cursor and last verified time. Advance only after transaction and verification succeed; comparison bases belong to ProviderShadow. |
-| `DATA-SYNC-OPERATION-001` | `SyncOperation`; canonical operation journal | Target, direction, phase, counts, retry, error category, timestamps, and source operation IDs. It may be absent for a never-attempted pending OutboxEntry. Attaching an exact acceptance receipt and advancing to `acceptedAwaitingVerification`, and attaching exact verified shadow evidence and advancing to `verified`, are each one local transaction so backup projection cannot observe a manufactured phase-only success. Raw sensitive payloads have bounded retention. |
+| `DATA-SYNC-OPERATION-001` | `SyncOperation`; canonical operation journal | Target, direction, phase, counts, retry, error category, timestamps, and source operation IDs. It may be absent for a never-attempted pending OutboxEntry. Attaching an exact acceptance receipt and advancing to `acceptedAwaitingVerification`, and attaching exact verified shadow evidence and advancing to `verified`, are each one local transaction so backup projection cannot observe a manufactured phase-only success. A private-iCloud re-enable plan persists `reconciliationRequired`, intent generation, barrier-paused intent set, exact verified/excluded/promoted/unresolved dispositions, and reconciled event high-water until an exclusive-fence completion receipt proves no later candidate remains. Promoted outbox entries become runnable only in that completion transaction; ordinary replication cannot run through the barrier. Raw sensitive payloads have bounded retention. |
 | `DATA-SYNC-CONFLICT-001` | `SyncConflict`; canonical repair record | Target/field, local/base/remote values and provenance, conflict kind, status, resolution, created/resolved times. Resolution is audited and reversible where safe. |
 | `DATA-OUTBOX-ENTRY-001` | `OutboxEntry`; canonical durable delivery intent | Created in the same local transaction as domain mutation. Stable semantic operation/idempotency key, target adapter/control zone, payload reference/digest, dependencies, base revision, expected account/aggregate/tombstone control epochs (including explicit `unknownNeedsHydration`), attempt, lease, state, account namespace, store binding ID/generation, destination/cloud write generation, and stable pending-or-active origin device registration ID/generation. The server transition receipt key additionally scopes the semantic ID by exact account-control namespace, zone, store binding ID/generation, and cloud generation, so a restored generation cannot collide with an old accepted receipt. Offline creation never requires network registration; delivery first adopts an already-accepted immutable receipt without needing current payload/key/epoch, then—only if absent—promotes/revalidates that exact origin, resolves unknown epochs without guessing, signs the full immutable write envelope, and CASes every epoch plus origin registry authorization atomically with the content save/receipt. Unknown, retired, stale-epoch, or missing scope/binding/origin metadata fails closed rather than using a current global default. |
 | `DATA-TOMBSTONE-001` | `Tombstone`; canonical deletion/restore generation | Target identity/type, explicit `softTrashRecoverable` / `purgeRequestedBarrier` / `compactAntiResurrectionBarrier` state, generation, trusted deletion time, retention deadline, source, prior-parent recovery hints, privacy-minimized deletion verification state, optional restored-by operation, and the minimum barrier fields retained after payload purge. If retained LogEvents referenced the purged subject, the compact transition also authenticates the exact set/digest of their explicit `TombstonedSubjectSnapshot` values before live subject bytes are removed; those snapshots belong to history and confer no restore authority. Per-device registration IDs/generations, ACK vectors, proof keys, and retirement dispositions remain in the device/control ledger and are never embedded in this canonical owner or portable serialization. Soft Trash syncs recoverable payload and never masquerades as a remote record delete. |
-| `DATA-DEVICE-STATE-001` | `DeviceState`; device-local operational state | Opaque private-cloud/store binding generation, hydration state, protected-data availability, last tokens, local schema, background capability, scene presentation owners, and quarantined-store reference. Closed child ledgers include `CredentialBinding` (ExternalAccount/subscription/import row, opaque Keychain references, attempt/claim/relink state, cancellation generation, expiry), a fenced `ProviderSyncElection` lease (ExternalAccount, random registered-device generation, lease epoch/expiry), one `ProviderStaging` owner (attempt-owned bounded normalized provider pages plus signed-preview reference and claim/cleanup state), a device-local App Group share-capture owner whose closed states are `prepared`, `claimed`, `committed`, `cancelled`, and `expired`, and the protected `NeverCloudBoundRegistrationGenesisProof` lineage. The genesis proof is created only in the atomic coordinator transaction for a genuinely new local-only store after proving no prior cloud/registration lineage; its exact consumption receipt is permanent and it is revoked before binding, registration, restore, seed, or generation replacement. Current absence can never recreate it, and it is excluded from export/backup/restore. `ProviderStaging` is the sole Trakt staging owner; there is no separate `TraktStaging` store or alias with independent lifetime. Scene, election, credential, and App Group owners never become canonical or syncable. Crash recovery can claim or clean staging without syncing references. It contains no person profile or reusable secret. |
+| `DATA-DEVICE-STATE-001` | `DeviceState`; device-local operational state | Opaque private-cloud/store binding generation, hydration state, protected-data availability, last tokens, local schema, background capability, scene presentation owners, and quarantined-store reference. Closed child ledgers include `CredentialBinding` (ExternalAccount/subscription/import row, opaque Keychain references, attempt/claim/relink state, cancellation generation, expiry), a fenced `ProviderSyncElection` lease (ExternalAccount, random registered-device generation, lease epoch/expiry), one `ProviderStaging` owner (attempt-owned bounded normalized provider pages plus signed-preview reference and claim/cleanup state), and the protected `NeverCloudBoundRegistrationGenesisProof` lineage. Only after `DEC-SYSTEM-EXTENSIONS-001` approval may it also own a device-local App Group share-capture ledger whose closed states are `prepared`, `claimed`, `committed`, `cancelled`, and `expired`. The genesis proof is created only in the atomic coordinator transaction for a genuinely new local-only store after proving no prior cloud/registration lineage; its exact consumption receipt is permanent and it is revoked before binding, registration, restore, seed, or generation replacement. Current absence can never recreate it, and it is excluded from export/backup/restore. `ProviderStaging` is the sole Trakt staging owner; there is no separate `TraktStaging` store or alias with independent lifetime. Scene, election, credential, and any approved App Group owner never become canonical or syncable. Crash recovery can claim or clean staging without syncing references. It contains no person profile or reusable secret. |
 | `DATA-CLOUD-PULL-STAGING-001` | `CloudPullStaging` and unresolved `RelationshipRepairQuarantine`; device-local operational closed ledger | Exact account/store/cloud/resource binding, committed base/provisional token, immutable page chain and bytes, attempt digest, fenced owner/lease, repair strategy cursor/evidence, invalid dependent-set snapshot, signed-review revision, task/reservation references, and state. Pull atomically hands ownership to a deterministic repair task; parent staging plus the augmented attempt digest/checkpoint changes in one fenced transaction. Crash adopts the exact owner/checkpoint. Stale/account-changed work returns to a reviewable superseded state or bounded quarantine—never ownerless `retryRequested`. Cleanup is reference-counted and allowed only after merge/token receipt or reviewed evidence publication; account/store replacement quarantines rather than transplants it. It is excluded from sync, portable export, and ordinary backup because the committed cursor has not advanced while it is the sole evidence owner. |
 | `DATA-RELATIONSHIP-QUARANTINE-001` | `RelationshipQuarantineEvidence`; canonical-local immutable reviewed evidence | Created atomically only when a reviewed invalid-dependent-set resolution advances the pull token. Owns every exact invalid record byte payload/digest/revision/server fence/dependency edge, source account/store/cloud/resource hash, reason, repair evidence, signed review/operation receipt, and retention state. It is not re-merged automatically or represented as a canonical delete. It survives lossless backup/restore and explicit diagnostic export until an explicit reviewed repair/delete action; portable human-readable export discloses/redacts it by policy. It contains no reusable credential, device proof, ACK vector, or CloudKit authority. Transient pull pages may be cleaned only after this durable owner commits. |
 | `DATA-DEVICE-REGISTRATION-001` | Privacy-minimal control plane: server `ServerDeviceRegistrationRecord`; protected local registration overlay plus activation/rotation/retirement operation/verifier-plan ledger; `ControlEpoch`, immutable `AckSnapshot`, `ControlAckIntent`/task and `ControlAcknowledgement`, exact ACK/retirement/not-required disposition, `ControlTransitionReceiptRecord`, erase coordinator lease/renewal, and deletion-batch/checkpoint receipt | The server record contains only random installation/account ID, monotonic generation, server `pendingAdmission`/`active`/`retired` lifecycle, immutable nonsecret verifier, server fences/times, and allowlisted acknowledgement fields. The protected local overlay alone owns `pendingLocal`, `active`, `retirementPending`, `retired`, and signing-blocked `activeRegistrationKeyLost`, verifier-plan revision, operation/receipt lineage, and an opaque reference to its nonexportable private key. Local states/handles are never serialized or uploaded; server state remains active during local key-loss/retirement-pending until authenticated retirement. Accepted activation/rotation receipts are queried before key creation/replacement and remain adoptable without an active content binding. Unaccepted verifier plans may be abandoned only after complete receipt absence; accepted missing-key state can only enter reviewed retirement/re-registration or resolved recovery, never same-generation replacement. Rotation acceptance verifies old/recovery authority plus possession of the exact new key. AckSnapshot binds exact namespace, proven zone, account/store/cloud/deletion scope, policy, target/fence, and active ID/generation/verifier set. ACK signs that full binding and stores separate server acceptance metadata; exact retirement can satisfy ACK without local key material. ControlEpoch/transition receipts own CAS admission/response-loss adoption. Erase lease owns random nonce/fencing token/server expiry and nonsecret verifier for an operation-held nonexportable key; establishment proves possession before atomic publication, while accepted lost-key state can only poll terminal outcome or enter a fresh takeover. No device name/list, title, history, profile, address, content, private proof, opaque key handle, local lifecycle state, or reusable credential enters the server payload. Receipt collision fails closed. Target/transition/lease/registration-operation receipts and key-cleanup lineage remain until every required reconciliation plus disclosed offline/recovery horizon; GC is fenced. All records/tasks/epochs/vectors/keys are excluded from adapters, canonical tombstones, portable/ordinary content backup/export, and replacement-store projection rebuild. |
@@ -169,6 +206,7 @@ erDiagram
   CONTENT_RECORD ||--o{ PROVIDER_SNAPSHOT : proposes
   CONTENT_RECORD ||--o{ PROVIDER_SHADOW : compares
   CONTENT_RECORD ||--o{ USER_OVERRIDE : overrides
+  CONTENT_RECORD ||--o{ CONTENT_CREDIT : credits
   CONTENT_RECORD ||--o{ LIBRARY_ITEM : represented_by
   CONTENT_RECORD ||--o| PODCAST_SHOW : may_specialize
   CONTENT_RECORD ||--o| PODCAST_EPISODE : may_specialize
@@ -181,6 +219,8 @@ erDiagram
   LIBRARY_ITEM }o--o{ TAG : labeled_by
   CATEGORY_DEFINITION ||--o{ LIBRARY_ITEM : classifies
   CUSTOM_FIELD_DEFINITION ||--o{ CUSTOM_FIELD_VALUE : defines
+  PERSON_REFERENCE ||--o{ PERSON_CONTEXT : participates_in
+  PERSON_REFERENCE ||--o{ CONTACT_LINK : optionally_links_on_device
 
   LIBRARY_ITEM ||--o{ TRACKING_CONFIGURATION : versions
   TRACKING_CONFIGURATION ||--o{ TRACKING_SESSION : configures
@@ -225,6 +265,7 @@ erDiagram
   TARGET_REFERENCE ||--o{ PRIVATE_NOTE : annotates
   TARGET_REFERENCE ||--o{ ATTACHMENT : owns
   TARGET_REFERENCE ||--o{ CUSTOM_FIELD_VALUE : targets
+  TARGET_REFERENCE ||--o{ PERSON_CONTEXT : contextualizes
   DEVICE_STATE ||--o{ RECOVERY_POINT : verifies
   DEVICE_STATE ||--o{ STORE_OPERATION_RESERVATION : coordinates
   DEVICE_REGISTRATION ||--o{ CONTROL_ACKNOWLEDGEMENT : produces
@@ -241,12 +282,14 @@ store models, but it must preserve these ownership boundaries.
 ## Domain invariants
 
 1. A durable domain record has a stable local ID before network work begins.
-2. No domain record is owned by a household, role, participant, or shared space.
+2. No domain record is owned by a household, account role, synchronized
+   participant, or shared space. Private PersonReferences remain contextual
+   records, never identities or ownership principals.
 3. Content metadata, LibraryItem state, placement, sessions, playback, Planner,
    and history have separate owners and cannot cascade across boundaries by
    implication.
-4. One LibraryItem has at most one active TrackingSession and any number of
-   ended sessions.
+4. One LibraryItem has at most one current TrackingSession—active or paused—and
+   any number of ended sessions.
 5. Repeats append sessions/events; they never overwrite a prior occurrence.
 6. One semantic child occurrence emits at most one LogEvent for its stable child
    idempotency key. A parent range, season, or import operation may own many
@@ -254,8 +297,9 @@ store models, but it must preserve these ownership boundaries.
 7. Partial completion preserves the current value unless the person explicitly
    chooses fill-and-finish.
 8. Manual/user-authored values outrank replaceable provider snapshots.
-9. Private notes and reviews have no implicit social or provider publication
-   path; attachment delivery follows the same private ownership boundary.
+9. Private notes, reviews, and companion contexts have no social or provider
+   publication path; attachment delivery follows the same private ownership
+   boundary.
 10. Effective, recorded, and modified times remain distinct; date-only,
    floating, ranged, and timezone-bound values are not interchangeable.
 11. Removing a placement, archive, Trash, event removal, download deletion,
@@ -384,8 +428,8 @@ stateDiagram-v2
   state TrackingSessionLifecycle {
     [*] --> Planned
     Planned --> SessionActive
-    SessionActive --> Paused
-    Paused --> SessionActive
+    SessionActive --> Paused: Pause command; remains current
+    Paused --> SessionActive: Resume command; remains current
     Paused --> Completed
     Paused --> Abandoned
     Paused --> Cancelled
@@ -418,7 +462,9 @@ flowchart LR
   Load --> Invariants["Check invariants and authorization-by-ownership"]
   Invariants --> Domain["Create domain mutation and semantic events"]
   Domain --> Projection["Update local query projections"]
-  Domain --> Outbox["Append idempotent outbox entries"]
+  Domain --> Eligible{"Any eligible delivery adapter?"}
+  Eligible -->|yes| Outbox["Append one idempotent intent per eligible destination"]
+  Eligible -->|no| Commit
   Projection --> Commit["Atomic local commit"]
   Outbox --> Commit
   Commit --> UI["Acknowledge local success"]
@@ -426,6 +472,9 @@ flowchart LR
 ```
 
 - Command IDs and emitted event IDs are stable across retry.
+- A SessionLifecycleEvent ID is a distinct typed identity whose raw UUID is the
+  originating command UUID; this does not collapse command and event types into
+  one namespace.
 - Effective time records when the occurrence happened; recorded time records
   when DownTimed learned about it; modified time records correction.
 - Projection failure aborts the transaction unless the projection is explicitly
@@ -443,6 +492,18 @@ flowchart LR
   explicit fill persist the base projection revision/digest the person saw.
 - Import and bulk operations have a parent operation ID plus stable child IDs so
   progress can resume after termination.
+- Outbox creation is conditional. If no declared adapter is eligible for an
+  event, the domain mutation, event, projection, and receipt commit without an
+  empty, disabled, or placeholder outbox record.
+
+Pause and Resume additionally validate in one fixed order after operation replay:
+session-lifecycle revision, progress-projection revision, progress digest, then
+the command-specific active/paused source state. Cancel Empty performs those
+checks with an active-or-paused source state, then validates `.justEnjoying`
+mode and the exact empty-v1 progress basis. App-issued commands persist source
+`.app`. The UI supplies injected-now `occurredAt` and offers no lifecycle
+backdating control; the repository preserves the supplied value without using
+wall-clock order as a new transition-ordering rule.
 
 Every event kind also has one closed, compile-time-declared scope:
 
@@ -723,26 +784,59 @@ rolls back a valid local commit.
 
 ## Private CloudKit synchronization
 
-### Explicit prototype-first decision
+### Selected explicit-sync topology
 
-`DEC-SYNC-001` is not resolved by this document. Two time-boxed implementations
-must use the same domain fixtures, stable IDs, repository contracts, and user
-promises:
+`DEC-SYNC-001` selects a transactional local canonical store plus an explicit
+`CKSyncEngine` adapter. `DEC-STORE-001` has selected no production local store.
+The local-only SwiftData comparison adapter used `cloudKitDatabase: .none`, an
+actor-owned model context, disabled autosave, and explicit transactions, but it
+failed the mandatory migration and bounded-query evidence gates. Managed
+SwiftData/CloudKit synchronization is not a production candidate. Core Data is
+the active comparison and must pass the same store-neutral contracts before it
+can be selected. Framework records and persistent identifiers remain private
+to their adapter; domain, application, feature, and explicit-sync contracts do
+not depend on them.
 
-1. **Candidate A — managed SwiftData/private CloudKit sync.** Test schema
-   optionality, lack of cloud uniqueness enforcement, relationship races,
-   delete rules, migration behavior, observability, and repair hooks.
-2. **Candidate B — explicit local store plus `CKSyncEngine`.** Test outbox/change
-   tracking, record mapping, merge control, account events, tombstones, migration,
-   operational complexity, and repair tooling.
+The SwiftData comparison fixture's current forward schema is
+`TrackerSchemaV3`. Every
+`TrackerSchemaV1` store first migrates to V2, and every V2 store then migrates
+to V3, before normal reads or commands resume. The V1-to-V2 migration preserves
+all stable IDs and revisions, adds the stored progress basis and lifecycle-event
+representation, and backfills exactly one
+deterministic Start lifecycle event for each valid existing successful
+Start/session pair. That event uses the shared legacy command/session UUID in
+the typed lifecycle-event namespace, `fromState = nil`, `toState = active`, no
+base lifecycle revision, resulting lifecycle revision zero, empty-v1 progress
+basis, the session start date as `occurredAt`, the legacy receipt commit time as
+`recordedAt`, and source `.app`. It never fabricates Pause, Resume, progress,
+LogEvent, or outbox records.
 
-Both candidates must pass, on two devices and after process termination:
+The V2-to-V3 migration replaces the tracker prototype's ambiguous
+`occurredAt` storage with the closed `LogOccurrence` representation. Every
+existing LogEvent and every reserved Quick Log command is migrated losslessly
+to `instant(oldOccurredAt)`. It preserves command payload identity, operation
+outcome, receipt, stable IDs, revisions, `recordedAt`, and replay behavior; it
+backfills source `.app`, which was the only source supported by that tracker
+schema. It does not guess a timezone, relabel an old timestamp as a calendar
+day, create a new LogEvent, or enqueue delivery. Migration and repeat-open are
+transactional and repeat-safe. Failure at either stage enters typed recovery
+and cannot fall through to an empty V2 or V3 store.
+
+The disclosure presents private iCloud as enabled by default, while effective
+binding and replication remain blocked until acknowledgement and no opt-out.
+Local use survives disabled, unavailable, signed-out, or restricted iCloud.
+`DEC-SYNC-OPTOUT-001` selects a device-local preference: opting out on one
+device never changes another device's choice. Re-enabling reconciles only that
+device's local-only interval. Disabling sync and deleting private-cloud data use
+separate authorization contracts.
+
+The selected topology must pass, on two devices and after process termination:
 
 - simultaneous offline duplicate creation;
 - disjoint and same-field concurrent edits;
 - two offline starts for one LibraryItem, compatible counter deltas, competing
   absolute assertions, and pause/resume/abandon/complete races without a second
-  active session, lost intent, or duplicate completion LogEvent;
+  current active-or-paused session, lost intent, or duplicate completion LogEvent;
 - list relationship and ordering races;
 - progress/completion retry without duplicate LogEvents;
 - delete/edit and delete/restore races;
@@ -752,15 +846,14 @@ Both candidates must pass, on two devices and after process termination:
 - 10,000-item query and 2,000-row import representative load;
 - complete backup, restore, projection rebuild, and stable-ID verification.
 
-Decision evidence compares correctness, data-loss risk, conflict expressiveness,
-observability, repairability, migration safety, backup interoperability,
-performance, testing cost, and ongoing complexity. If Candidate A cannot expose
-or repair required states, choose Candidate B. If Candidate A proves every
-contract with materially lower lifecycle risk, it may be chosen. Until the spike
-is reviewed, no full native schema, model annotation strategy, or CloudKit record
-topology is frozen.
+Validation evidence records correctness, data-loss risk, conflict
+expressiveness, observability, repairability, migration safety, backup
+interoperability, performance, testing cost, and ongoing complexity. Until the
+selected adapter passes this suite, no full native schema or CloudKit record
+topology is frozen. A failed guarantee is removed from the release or repaired;
+managed sync is not substituted silently.
 
-### Desired data flow independent of spike result
+### Selected data flow
 
 ```mermaid
 sequenceDiagram
@@ -894,7 +987,7 @@ writable local-only without conflating the outcomes.
 | Append-only semantic events with distinct stable IDs | Set union and deduplicate by event ID/idempotency key. | Same event ID with different immutable payload is corruption and quarantined. |
 | Compatible counter deltas with the same session/configuration/unit | Set union, deduplicate, then deterministically fold the persisted signed raw deltas from their common projection base. | A unit/configuration change or missing causal base blocks the fold and opens repair; a locally computed resulting value is never treated as the delta. |
 | Absolute/corrected progress or explicit fill from the same base | Preserve both assertions and keep a deterministic temporary projection. | Create a `SyncConflict`; require a valid assertion choice/merge against the current projection before terminal completion uses it. |
-| Concurrent session starts or incompatible lifecycle/terminal transitions | Project at most one provisional active/terminal generation by stable deterministic order while retaining every attempt. | Create an aggregate conflict; resolve to one active/terminal generation, preserve losing evidence, and emit at most one LogEvent for the resolved completion generation. |
+| Concurrent session starts or incompatible lifecycle/terminal transitions | Project at most one provisional current active-or-paused/terminal generation by stable deterministic order while retaining every attempt. | Create an aggregate conflict; resolve to one current/terminal generation, preserve losing evidence, and emit at most one LogEvent for the resolved completion generation. |
 | User edit and older provider snapshot | User/canonical value wins; retain snapshot. | None unless identity changed. |
 | Different scalar fields from same base | Merge both. | None. |
 | Same scalar field from same base | Keep a deterministic temporary projection and create `SyncConflict`. | Person chooses local, remote, or a valid merged value. |
@@ -1084,8 +1177,8 @@ Trash window is represented as a policy value, not hard-coded domain truth.
    available, decryptable, compatible, full-count-reconciled
    `losslessRestorable` artifact whose held destination survives the scope;
    lossy/diagnostic artifacts never qualify.
-   server CAS. An online restore before that lock must first supersede the purge
-   epoch with a higher open recovery generation, invalidating the old purge;
+   An online restore before that lock must first supersede the purge epoch with
+   a higher open recovery generation, invalidating the old purge;
    offline restore remains blocked. Only a winning/adopted lock may delete
    payload bytes and atomically transition to
    `compactAntiResurrectionBarrier`. The compact barrier retains stable identity,
@@ -1103,9 +1196,10 @@ These are three distinct remote states, never aliases:
 | `softTrashRecoverable` | Policy-allowed recoverable payload retained. | Yes, as a higher recovery generation. | Upsert trash marker and payload; no record delete. |
 | `purgeRequestedBarrier` | Recoverable payload retained throughout phase-one publication and acknowledgement/retention/recovery gates. | Only through an online higher-epoch restore supersession before `compactionLocked`; retry/receipt adoption is exact. | Publish and verify the dominating deletion generation; stop older outbox writes; do not delete payload yet. |
 | `compactAntiResurrectionBarrier` | Live subject payload removed; minimum anti-resurrection barrier remains, plus only explicit privacy-minimized tombstoned-subject snapshots owned by surviving LogEvents. | No active-subject restore, except from a separately surviving full lossless external backup. | Delete live payload records while retaining the compact generation barrier and authenticated historical snapshots. |
-8. Trakt removal is a separate explicit operation. A local Trash action does
-   not silently delete remote watch history, and remote deletion does not hard
-   delete local canonical data.
+
+**8. Trakt removal is a separate explicit operation.** A local Trash action
+does not silently delete remote watch history, and remote deletion does not
+hard-delete local canonical data.
 
 ```mermaid
 flowchart LR
@@ -1268,8 +1362,8 @@ ID/generation; cloud work also binds the cloud write generation. Missing binding
 metadata fails closed, and a store switch quarantines the job before its next
 read, checkpoint, publication, or acknowledgement.
 
-Before opening the protected store, Keychain credential, App Group claimed
-payload, or job ledger, launch/background execution checks platform protected
+Before opening the protected store, Keychain credential, any separately
+approved App Group claimed payload, or job ledger, launch/background execution checks platform protected
 data availability. Unavailable protection yields a privacy-safe deferred state
 and schedules a retry/on-availability wake without incrementing attempts,
 claiming work, inferring empty/corrupt data, or emitting a success/failure count.
@@ -1296,7 +1390,7 @@ replaceable. Their loss never changes canonical played/completed/history state.
 |---|---|---|---|
 | Content identity and dedupe | `DT-LIB-003`, `DT-TV-001`, `DT-PLAYER-001` | `FLOW-DT-CAPTURE-001` | `PS-IDENTITY-001`, `PS-IDENTITY-002`, `PS-METADATA-001`, `PS-CAPTURE-001`; `TEST-LIB-001` through `TEST-LIB-004`, `TEST-LIB-009` |
 | Pile and list placement | `DT-LIB-001`, `DT-LIB-005` through `DT-LIB-009` | `FLOW-DT-TRIAGE-001` | `PS-PILE-001`, `PS-LIST-001`, `PS-RANK-001`, `PS-SMART-001`, `PS-CUSTOMIZE-001`; `TEST-LIB-005` through `TEST-LIB-010` |
-| Sessions/progress/completion | `DT-TRACK-001` through `DT-TRACK-008` | `FLOW-DT-TRACK-001`, `FLOW-DT-COMPLETE-001`, `FLOW-DT-REPEAT-001` | `PS-TRACK-001`, `PS-QUICKLOG-001`, `PS-PROGRESS-001`, `PS-TRACK-002`, `PS-COMPLETE-001`, `PS-REPEAT-001`, `PS-REOPEN-001`, `PS-MODE-001`; `TEST-TRACK-001` through `TEST-TRACK-008`, `TEST-TRACK-010` through `TEST-TRACK-013` |
+| Sessions/progress/completion | `DT-TRACK-001` through `DT-TRACK-008` | `FLOW-DT-TRACK-001`, `FLOW-DT-COMPLETE-001`, `FLOW-DT-REPEAT-001` | `PS-TRACK-001`, `PS-QUICKLOG-001`, `PS-PROGRESS-001`, `PS-TRACK-002`, `PS-COMPLETE-001`, `PS-REPEAT-001`, `PS-REOPEN-001`, `PS-MODE-001`; `TEST-TRACK-001` through `TEST-TRACK-008`, `TEST-TRACK-010` through `TEST-TRACK-017` |
 | TV hierarchy/progress | `DT-TV-001` through `DT-TV-005` | `FLOW-DT-TV-001` | `PS-TV-001` through `PS-TV-003`; `TEST-TV-001` through `TEST-TV-010` |
 | Ratings | `DT-RATING-001` through `DT-RATING-003` | `FLOW-DT-RATING-001` | `PS-RATING-001`; `TEST-RATING-001` through `TEST-RATING-004`, `TEST-TRACK-009`, `TEST-TRAKT-006` |
 | Private notes/reviews | `DT-NOTE-001` | `FLOW-DT-NOTE-001` | `PS-NOTE-001`; `TEST-NOTE-001` through `TEST-NOTE-004`, `TEST-PRIVACY-003`, `TEST-PRIVACY-007`, `TEST-BACKUP-001` |

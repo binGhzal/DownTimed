@@ -39,6 +39,20 @@
     },
     {
       "target" : {
+        "containerPath" : "container:DownTimedPackage",
+        "identifier" : "DownTimedStoreTests",
+        "name" : "DownTimedStoreTests"
+      }
+    },
+    {
+      "target" : {
+        "containerPath" : "container:DownTimedPackage",
+        "identifier" : "DownTimedCoreDataStoreTests",
+        "name" : "DownTimedCoreDataStoreTests"
+      }
+    },
+    {
+      "target" : {
         "containerPath" : "container:DownTimed.xcodeproj",
         "identifier" : "8B41F65B2DEDD0D6001A66F9",
         "name" : "DownTimedUITests"
