@@ -1,18 +1,25 @@
 # Test and Release Strategy
 
-Status: pre-implementation normative specification
-Reference date: 2026-07-12 (Asia/Dubai)
-Native implementation status: no native DownTimed application, test target,
-CloudKit container, or release candidate exists
+Status: normative release-evidence specification with a partial automated suite
+Reference date: 2026-07-15 (Asia/Dubai)
+Native implementation status: tracker, feature, SwiftData-comparison, Core
+Data-comparison, and six UI journeys have current passing simulator/package
+evidence. No production store, CloudKit adapter/container, signed release
+candidate, minimum-OS/device matrix, or complete release evidence is
+established. See the canonical [agent handoff](../../docs/agent-handoff.md).
 
 This document defines the evidence required to freeze the architecture, accept
 an implementation increment, and release DownTimed. It is read with the
 [suite README](README.md), the
 [scope and decision register](00-scope-and-decisions.md), and the
-[accessibility and platform matrix](07-accessibility-and-platform-matrix.md).
+[accessibility and platform matrix](07-accessibility-and-platform-matrix.md),
+and the normative
+[iPad experience blueprint](18-ipad-experience-blueprint.md).
 
-Every TEST identifier below is a specified future acceptance contract. Its
-presence does not mean a test has been implemented or passed.
+Every TEST identifier below is a specified acceptance contract. Its presence
+does not mean the matching executable case has been implemented or passed;
+current run evidence belongs in the handoff and a future checked-in evidence
+manifest.
 
 ## Test doctrine
 
@@ -140,7 +147,7 @@ must at least cross the applicable axes below without collapsing outcomes:
 | Versioned store fixtures | Forward migration and interrupted-migration recovery. | One immutable fixture per released schema and representative large/corrupt variants. |
 | CloudKit development container | Account, record-zone, partial failure, batching, quota, and multi-device behavior. | Dedicated test Apple IDs, disposable zones, deterministic cleanup, no personal data. |
 | Provider mock server | Trakt and metadata request/response contracts. | Recorded licensed fixtures, controllable latency/status/rate limit, request journal. |
-| Simulator matrix | SwiftUI composition, navigation, localization, most UI automation, widgets, extensions. | iPhone and iPad size classes, light/dark, locales, permissions, network profiles. |
+| Simulator matrix | SwiftUI composition, navigation, localization, most UI automation, and any separately approved widget/extension. | iPhone and iPad size classes, light/dark, locales, permissions, network profiles. |
 | Physical iPhone and iPad | VoiceOver, background audio, route changes, lock screen, downloads, thermal and low-storage behavior. | Release OS generation, previous supported point release where available, clean and upgrade installs. |
 | CarPlay simulator and hardware route | Conditional Player controls, templates, remote commands, and privacy. | Approved entitlement and Player included in the release slice. |
 | TestFlight | Signed production-like binary, receipt/entitlement, upgrade, privacy manifest, and operational evidence. | Release-candidate build, redacted diagnostics, staged internal then external cohorts. |
@@ -162,12 +169,12 @@ Apple references:
 |---|---|
 | **TEST-SHELL-001** | A first launch with no iCloud account opens a usable local library and explains that cloud sync is unavailable without blocking capture or export. |
 | **TEST-SHELL-002** | Cold launch while cloud hydration is incomplete shows a hydration state, not a confirmed empty library, and prevents an accidental duplicate bulk import. |
-| **TEST-SHELL-003** | Deep links from widget, Spotlight, App Intent, share extension, notification, and URL route to the canonical item or a recoverable not-found state. |
+| **TEST-SHELL-003** | Deep links from Spotlight, App Intent, notification, URL, and any separately approved widget/Share extension route to the canonical item or a recoverable not-found state. Without extension approval, archive inspection proves those targets and entitlements are absent. |
 | **TEST-SHELL-004** | Termination and relaunch restore committed navigation-independent work but do not restore a stale destructive confirmation or leak another account's selection. Separate child cases cover scene destruction/recreation with a valid route, deleted target, account/store-generation change, protected data unavailable before first unlock, and later unlock; locked launch keeps a temporary unavailable state and never materializes a confirmed-empty store, stale route, or destructive sheet. |
 | **TEST-SHELL-005** | iPhone tab and NavigationStack state survives backgrounding without losing an in-progress safe draft. |
 | **TEST-SHELL-006** | iPad compact, regular, Stage Manager, and multiwindow scenes share domain state while preserving independent navigation and base revisions. Required child cases cover regular-to-compact and compact-to-regular transitions during browse and safe editing, independent two-scene restoration, concurrent same-item edits, same-window and interwindow copy/move drag with a valid destination, stale/deleted destination, cross-account rejection, protected-data loss, and the keyboard/VoiceOver destination-picker equivalent. No case replays a command, loses a safe draft, serializes private drag fields, or steals another scene's focus. |
 | **TEST-SHELL-007** | System appearance and paired theme changes update every active scene without forcing light or dark mode. |
-| **TEST-SHELL-008** | Account change, erase, or trash invalidates stale routes, widgets, Spotlight items, and secondary-window selections. |
+| **TEST-SHELL-008** | Account change, erase, or trash invalidates stale routes, Spotlight items, secondary-window selections, and any separately approved widget projection. |
 
 ## Library, identity, and organization tests
 
@@ -187,6 +194,7 @@ Apple references:
 | **TEST-LIB-012** | Create, rename, move, duplicate, archive, trash, and restore list/group owners preserve the undeletable Pile and optional group relationship. Destructive previews show exact dependent counts; cancellation writes nothing; duplicate placements reference existing items; restoring a list with a missing group requires an explicit ungrouped/new-group choice without deleting item history. |
 | **TEST-LIB-013** | Capture commits at most one chosen placement plus one optional start/Quick-Log action atomically; URL/feed network work never holds the local transaction open. |
 | **TEST-LIB-014** | The DEC-SEARCH-001 choice keeps local search available offline; tokens, category browsing, or trending can be disabled without losing local results and disclose any provider/network use. An unavailable/corrupt local index offers a bounded fenced rebuild, manual capture, or cancel while preserving the query. Every provider failure preserves local results: retryable failures offer bounded retry respecting retry hints, while permanent authentication/policy/malformed-response failures never offer retry; both retain continue-local/manual/cancel paths without forcing another request. |
+| **TEST-LIB-015** | The V1 custom-field union accepts and round-trips exactly text, number, date, link, checkbox, single select, and multi select. Select options preserve stable identities through rename, reorder, and migration. Formula, currency, unknown, and malformed definitions fail before commit without coercing existing values; Planner money remains unaffected. |
 
 ## Tracking and rating tests
 
@@ -202,9 +210,13 @@ Apple references:
 | **TEST-TRACK-008** | Rewatch, reread, replay, and relisten create a new session without overwriting prior start, completion, progress, or rating events. |
 | **TEST-TRACK-009** | Rating null and numeric zero remain distinct; raw scale and normalized display value round-trip without quantization oscillation. |
 | **TEST-TRACK-010** | Correcting or removing one event rebuilds projections and statistics without mutating unrelated sessions. Accidental-ending reopen atomically appends one compensation and creates exactly one linked successor under the same idempotent operation; history-only Logbook correction creates no successor and never masquerades as reopen. |
-| **TEST-TRACK-011** | Two devices starting the same item offline against one active-generation base converge to at most one provisional active session, preserve both attempts, and expose an explicit repair conflict without losing history. |
+| **TEST-TRACK-011** | Two devices starting the same item offline against one current-session generation base converge to at most one provisional current active-or-paused session, preserve both attempts, and expose an explicit repair conflict without losing history. |
 | **TEST-TRACK-012** | Two compatible offline counter deltas persist their signed raw inputs and deterministically fold once; concurrent absolute/correction/fill assertions from the same base preserve both values and conflict instead of last-write-wins. |
 | **TEST-TRACK-013** | Pause/resume/abandon/complete commands verify the lifecycle/progress base. Local completion acknowledgement never waits for every registered device ACK: it commits one provisional terminal candidate and reports local success offline. Resolution closes only the exact accepted candidate-set generation; it may finalize without an all-device ACK when the architecture's bounded candidate-set fence proves closure, while a later valid pre-fence candidate supersedes that generation and a late post-fence attempt becomes an explicit new conflict. Distinct concurrent terminal attempts retain evidence but resolve to one terminal generation and at most one LogEvent; automatic finalization is allowed only when one candidate causally dominates every accepted attempt, while incomparable candidates require an explicit resolution naming the exact accepted set. Same-operation retry returns the original receipt. Child cases separately cover no other device, an offline second device, a retired/non-required device, a late candidate before closure, a late candidate after closure, and response loss. |
+| **TEST-TRACK-014** | Pause and Resume are distinct command/envelope kinds. Pause accepts only active and Resume accepts only paused; paused remains the item's exclusive current session and blocks Start. Validation failures prove the fixed order—session lifecycle revision, progress revision, progress digest, then source state—and commit no partial mutation. Success increments only the session lifecycle revision, emits exactly one `SessionLifecycleEvent` whose typed ID has the command UUID as its raw value, persists source `.app` and the supplied `occurredAt`, changes no LibraryItem tracking revision, emits no LogEvent, and creates no OutboxEntry when no adapter is eligible. Exact retry replays the immutable receipt; changed payload, cross-command ID reuse, and lifecycle-event ID collision fail closed. |
+| **TEST-TRACK-015** | The empty progress basis hashes the exact UTF-8 bytes `com.downtimed.progress-projection/v1\n{"events":[]}` to `b507ed3e2ff8baf0142fb25591bbfbefb92e0215b8d7904d31aa85862dc68ea9`. Session detail shows native Pause Session with system `pause` only for active and Resume Session with system `play` only for paused, shows progress while submitting, exposes neither action for terminal states, and has no backdating control. An injected clock supplies `occurredAt`; repository round-trip preserves it without enforcing timestamp order. Success patches direct detail only from the validated authoritative receipt, refreshes Enjoying, and leaves Logbook unchanged. |
+| **TEST-TRACK-016** | Cancel Empty is a command/envelope kind distinct from Pause, Resume, Complete, and Abandon. It accepts only an active-or-paused `.justEnjoying` session whose canonical progress basis is exactly `.emptyV1`; validation proves lifecycle revision, progress revision, progress digest, mutable source state, mode, then emptiness in that order. Success increments only the session lifecycle revision, appends exactly one `TrackingSessionCancelled` lifecycle event with the command UUID as its typed event ID, preserves the LibraryItem and immutable cancelled session, releases the current-session claim, and creates no LogEvent or ineligible outbox entry. Exact retry replays the immutable receipt; changed payload, cross-command ID reuse, overflow, duplicate current sessions, lifecycle-event collision, rollback, response loss, and coordinated store tampering fail closed. Session detail exposes native Cancel Session only while eligible and requires a destructive confirmation that names what is retained; dismissing it writes nothing. |
+| **TEST-TRACK-017** | New Quick Logs persist a validated proleptic-Gregorian `LocalDate` plus selecting `TimeZoneID`, with a separate exact `recordedAt`; `Log Now` derives today from one captured clock/timezone observation and `Choose Date…` uses a native date-only picker bounded through today. A future day returns a typed durable failure before item lookup, writes no LogEvent, reserves the command ID, and replays that failure even after the calendar advances; exact success retry returns one immutable receipt and one LogEvent. Travel does not move a stored date-only event to another section. Instant history groups in the query timezone without converting a stored calendar day to an instant. V2-to-V3 migration preserves every existing event, operation, failure, receipt, ID, revision, and timestamp as an `instant` occurrence without timezone guessing or synthetic writes. iPhone sheet and iPad anchored-popover/adaptive-sheet paths expose Cancel and Log, preserve the selected day on recoverable failure, and never use a custom calendar or tint as the sole state cue. |
 
 ## Rating tests
 
@@ -214,6 +226,7 @@ Apple references:
 | **TEST-RATING-002** | Null, zero, minimum, maximum, and fractional values remain distinct; raw value/scale survive every configured display-scale change without quantization drift. |
 | **TEST-RATING-003** | Import retains source value, source scale, normalized projection, effective date, provenance, and ambiguity; an unsupported scale never becomes a fabricated local score. |
 | **TEST-RATING-004** | Concurrent local/iCloud/Trakt rating changes use the documented base and conflict policy; unchanged round trips do not oscillate or push a synthetic edit. |
+| **TEST-RATING-005** | Rating target decoding and command validation accept exactly LibraryItem, TrackingSession, and LogEvent. Checkpoint, episode, and every unknown target are rejected before lookup or mutation; rejection preserves all prior ratings. |
 
 ## Private note and review tests
 
@@ -222,7 +235,16 @@ Apple references:
 | **TEST-NOTE-001** | Create, revise with a base revision, correct, and remove one private note produce append-only evidence; stale concurrent revision returns a field conflict. |
 | **TEST-NOTE-002** | Item, session, TV-episode `Checkpoint`, podcast-episode, and LogEvent targets remain distinct; repeat/new-session actions do not copy a private note unless explicitly requested. |
 | **TEST-NOTE-003** | Offline note and attachment edits sync, back up, export according to policy, restore, and tombstone without losing later edits or leaving orphan files. |
-| **TEST-NOTE-004** | Notes never appear in Trakt/provider payloads, social output, widgets, Spotlight, notifications, Siri, CarPlay, diagnostics, or accessibility labels unless that exact surface and field were explicitly allowed. |
+| **TEST-NOTE-004** | Notes never appear in Trakt/provider payloads, V1 list packages, widgets, Spotlight, notifications, Siri, CarPlay, diagnostics, or accessibility labels unless that exact surface and field were explicitly allowed. |
+
+## Private people and companion tests
+
+| Test | Acceptance contract |
+|---|---|
+| **TEST-PEOPLE-001** | Create, rename, and archive a PersonReference without Contacts permission or a product account. Historical contexts retain the stable reference and latest safe local name without becoming provider credits. |
+| **TEST-PEOPLE-002** | Recommended By, Watched With, Played With, Read With, Listened With, Borrowed From, and Gift From attach only to allowed item/session/event targets through typed contexts; retry is idempotent and removal affects only the selected context. |
+| **TEST-PEOPLE-003** | Provider-derived content credits never automatically merge with a PersonReference, including identical names. Any future explicit association is a separately reviewed decision and does not transfer provider identity or authority. |
+| **TEST-PEOPLE-004** | Contacts denial, revoked permission, deleted contact, stale identifier, and device replacement all preserve name-only use and canonical contexts. Contact identifiers remain device-local and are absent from CloudKit, providers, list packages, export, backup, logs, and diagnostics. |
 
 ## TV tests
 
@@ -303,6 +325,7 @@ Apple references:
 | **TEST-REPO-010** | Persistent history is pruned only after every required projection and sync consumer has acknowledged it. |
 | **TEST-REPO-011** | One command emitting several semantic events creates one event-specific outbox entry per supported destination; retry preserves their shared causal operation and order without dropping or duplicating a child. |
 | **TEST-REPO-012** | Concurrent StoreOperationReservation workers cannot both checkpoint or publish. Lease expiry permits takeover with a higher fenced token; the stale worker cannot switch/rebind, mark a terminal state, or delete artifacts, and a matching retry replays exactly the committed, rolledBack, or failed receipt. |
+| **TEST-REPO-013** | Outbox planning is eligibility-driven. A local semantic event with zero eligible adapters commits its event, projection, and receipt with zero OutboxEntry rows; adding one or more eligible destinations creates exactly one correctly bound intent per destination and never a placeholder for an ineligible adapter. |
 
 ## Migration tests
 
@@ -316,6 +339,7 @@ Apple references:
 | **TEST-MIGRATION-006** | An older supported client encountering additive newer fields preserves unknown data on unrelated writes. |
 | **TEST-MIGRATION-007** | Legacy household-era data requires an explicit current-person mapping and never averages or imports another participant's private state silently. |
 | **TEST-MIGRATION-008** | Migration failure offers a verified export/recovery path and records a redacted diagnostic without destroying the source store. |
+| **TEST-MIGRATION-009** | Every immutable `TrackerSchemaV1` fixture migrates through `TrackerSchemaV2` to `TrackerSchemaV3` with identical item/session/LogEvent/operation IDs, revisions, payloads, outcomes, and receipts. V1-to-V2 gives each session progress revision zero and the locked empty-v1 digest and gives each valid successful legacy Start/session pair exactly one deterministic typed Start lifecycle event using the legacy command/session UUID. V2-to-V3 represents every existing LogEvent and reserved Quick Log payload as the same legacy instant without timezone inference. Migration and repeat-open synthesize no Pause, Resume, progress, date-only occurrence, LogEvent, or OutboxEntry. Corrupt pairs, invalid occurrence discriminators, and interruption fail into verified recovery rather than an empty V2 or V3 store. |
 
 ## Import tests
 
@@ -335,11 +359,21 @@ Apple references:
 | **TEST-IMPORT-012** | Paged write-set preparation is resumable and invisible; publication with a stale target revision applies nothing, returns affected rows to review, and retry of the same prepared digest publishes exactly once. A cancellation request is tested from every durable state. Before publication it fences workers/provider responses, removes only attempt-owned prepared pages, temporary files, and credentials, applies no canonical mutation, and either retains or deletes the immutable source artifact according to the disclosed choice. During the atomic publication boundary it either aborts before commit or adopts the committed receipt after response loss; it never exposes a partial graph. After any committed publication it reports the committed scope and requires the separately confirmed audited compensating rollback; stopping an in-progress rollback pauses the same reservation and never claims the import was undone. |
 | **TEST-IMPORT-013** | A session in `needsCredentialRepair` accepts a newly partitioned device binding only when artifact, adapter/schema, account, store binding/generation, session, and affected-row digests match. Repair resumes the same session; mismatch/cancel at token acquisition, Keychain write, claim, row resume, or response-loss cleans only new attempt secrets and preserves all noncredential rows, decisions, evidence, counts, and the original paused state. |
 
+## Independent list-package tests
+
+| Test | Acceptance contract |
+|---|---|
+| **TEST-LIST-PACKAGE-001** | Export writes a versioned, checksummed, count-reconciled package containing list name/description/kind, stable item order, provider identifiers, and safe manual metadata. A repeated operation adopts the same verified artifact rather than creating divergent output. |
+| **TEST-LIST-PACKAGE-002** | V1 packages exclude private notes, ratings, history, progress, PersonContexts, ContactLinks, attachments, credentials, device state, and synchronization receipts. Manifest omissions and counts are explicit and binary inspection finds none of those fields or bytes. |
+| **TEST-LIST-PACKAGE-003** | Import reuses exact provider matches, creates recognized missing items, preserves manual items, and presents every probable duplicate for explicit use-existing/import-separately/match/merge/ignore review. Cancel or validation failure publishes no partial list or item graph. |
+| **TEST-LIST-PACKAGE-004** | Sender and recipient copies have independent list and placement identities with no update channel. Renaming, reordering, deleting, or adding entries on either side cannot affect the other copy, even after both devices use private iCloud. |
+| **TEST-LIST-PACKAGE-005** | Unsupported future versions, malformed manifests, traversal, archive expansion, duplicate identities, count/checksum mismatch, oversized fields/assets, and interruption are rejected or resumed through bounded staging without partial canonical writes. Main-app outbound sharing and Files/Open In/import work without an inbound Share Extension or App Group. |
+
 ## CloudKit and offline-sync tests
 
 | Test | Acceptance contract |
 |---|---|
-| **TEST-CLOUD-001** | The DEC-SYNC-001 spike runs the same schema and failure suite against managed SwiftData sync and explicit CKSyncEngine, recording observability, repairability, and complexity. |
+| **TEST-CLOUD-001** | The selected DEC-SYNC-001 local-store plus explicit `CKSyncEngine` topology runs the complete schema and failure suite, recording correctness, observability, repairability, performance, and complexity. Managed sync is not a fallback test candidate. |
 | **TEST-CLOUD-002** | Two offline devices create the same external identity and converge to one canonical record with both nonconflicting edits retained. |
 | **TEST-CLOUD-003** | Different-field edits merge; same-field edits follow the documented deterministic or user-conflict policy. |
 | **TEST-CLOUD-004** | Delete-versus-edit remains recoverable, preserves the tombstone, and never silently resurrects or discards user work. |
@@ -370,6 +404,7 @@ Apple references:
 | **TEST-CLOUD-029** | Outbox delivery loads the exact active cloud binding and pending-or-active origin before requiring a key. Pending activation outcomes are typed: replan reschedules the same entry, closed admission bootstraps control, retirement/key loss becomes inspectable blocked recovery, and accepted active state proceeds only with an exact matching key. After `activeRegistrationKeyLost`, a new normal local domain command still commits and creates a signing-blocked `DeferredRegistrationRecoveryIntent` bound to the exact tuple/effect; it does not roll back or silently rebind. ACK delivery queries accepted ACK and exact retirement disposition before local key state; an active missing key persists key-loss state and blocks rather than retrying forever. No outbox/ACK is rebound or signed by a replacement generation. |
 | **TEST-CLOUD-030** | Initial barrier and takeover specs persist verifier-bearing key plans before submission and query deterministic receipts before generating/replacing keys. Preaccept missing coordinator key replans a new attempt/verifier and publishes nothing; accepted missing key starts durable terminal polling and fresh takeover after authenticated expiry/handoff. Every fresh or response-lost accepted takeover persists the same no-change `PostTakeoverCASValidationReceipt` before manifest/task installation. Fault injection proves (1) crash after CAS acceptance but before validation reruns persists the gate before manifest/task installation; (2) after no-change validation persists and batches advance, an idempotent command retry adopts that basis and does not spuriously reconfirm against the older preview; and (3) after a signed second-stage reconfirmation CAS, crash at every former CAS→manifest→enqueue boundary adopts its immutable reconfirmation receipt and atomically installed manifest/durable runnable task before preview freshness, with that receipt becoming the new validation basis. The under-new-lease reread is choice-specific: newly found accepted deletion makes cancel permanently finish-only with partial-deletion recovery confirmation; changed retained inventory with zero batches requires only a fresh cancel disclosure; finish changes preserve receipts and require signed inventory/recovery reconfirmation. Every path is response-loss adoptable. |
 | **TEST-CLOUD-031** | Both initiating-device barrier observation and remote erase bootstrap classify the union of complete authenticated owned server history and protected local pending/prepublication-retired tuples against the immutable AckSnapshot, even with no DeviceState row. Required generations get accepted ACK or target-specific postpublication retirement while every independent nonrequired never-active or prepublication-retired tuple gets its exact not-required proof in the same durable disposition set. Keyless required generations persist blocked recovery without preventing the other tuples' dispositions; remote bootstrap additionally installs remote freeze, old-work quarantine, recovery task, and independent terminal poll before returning blocked. Terminal reconciliation quantifies over the complete server-derived set and deletes all current and abandoned verifier-plan handles only after exact disposition proof. |
+| **TEST-CLOUD-032** | First-run disclosure presents enabled as the default selection and an explicit device-only opt-out without blocking the usable local store; no account query for replication, binding, hydration, pull, receipt lookup, or send occurs before acknowledgement and no opt-out. Unavailable, restricted, signed-out, or offline iCloud preserves local work and truthful status. Same-device child cases start from an active binding with pending, delivering, and response-unknown work; opt-out acquires the delivery fence, races a local commit without allowing a post-fence cloud enqueue, survives relaunch, pauses existing work without deleting local/cloud data or evidence, creates no new cloud outbox work, performs no network receipt adoption while opted out, and reports paused/unknown/local-only state truthfully. Local commands continue. Another device retains its own preference and active sync behavior. Explicit re-enable requires a reviewed reconciliation plan and atomically installs a durable reconciliation-required barrier. Every command, including local-only preference states, holds the shared transition fence through commit; enabled commands during the barrier create nonrunnable barrier-paused intents, and finalization rejects any private-cloud item that bypasses the command context. A restricted worker adopts response-unknown receipts first, revalidates the exact account/store/cloud binding, and reconciles every candidate through a durable event high-water into exactly one terminal verified, terminal reviewed-excluded, unresolved, or deterministic exact-binding outbox-promotion disposition. Promoted/previously paused entries become runnable only in the same exclusive-fence transaction that records completion and clears the barrier; a later candidate, unknown, conflict, or missing review keeps it blocked. Conflict/missing-review recovery uses a signed preview and account/store-scoped operation-keyed exclusive-fence CAS of immutable resolution receipts plus the next plan revision. Response loss adopts the same operation-ledger receipt before current-state validation only after the immutable account/store tuple matches; cross-account/store replay and same key/different digest conflict, cancel changes nothing, and stale evidence or atomic failure releases the fence so later commands/opt-out remain usable. Only the revised plan retries. Ordinary pull/send cannot resume earlier. Unchanged enabled/opted-out selection is a stable no-op, while retryable reconciliation retry is a separate idempotent command. Disabling sync and deleting private-cloud data use distinct previews, commands, and receipts. |
 
 ## Trakt tests
 
@@ -421,15 +456,15 @@ Apple references:
 
 | Test | Acceptance contract |
 |---|---|
-| **TEST-SYSTEM-001** | Widget timelines show only the allowed projection, invoke narrow idempotent commands, and reload after edit, trash, privacy, or account change. |
+| **TEST-SYSTEM-001** | Without `DEC-SYSTEM-EXTENSIONS-001` approval, the archive contains no widget/control target, App Group, or related entitlement. If approved, widget timelines show only the reviewed projection, invoke narrow idempotent commands, and reload after edit, trash, privacy, or account change. |
 | **TEST-SYSTEM-002** | App Intent entity resolution disambiguates duplicates and requires confirmation for ambiguous, external, bulk, or destructive writes. |
 | **TEST-SYSTEM-003** | Spotlight indexes only the at-rest fields allowed while locked, opens stable redacted deep links, and generation-fences persisted records after privacy policy, lock-surface policy, trash, purge, account, or store-binding change. Child cases cover policy commit before index rewrite, termination between delete and rebuild, device lock while a prior index exists, protected data unavailable, stale result activation, unlock, and Clear Index response loss. The setting reports complete only after old-generation records are absent; lock safety never depends on a runtime lock callback. |
-| **TEST-SYSTEM-004** | Share extension atomically publishes one minimal App Group staged manifest and operation-owned payload; only the main app may claim it and commit the canonical capture exactly once. Separate child cases cover cancel before staging, extension termination before/after manifest publication, duplicate handoff, main-app claim response loss, save success, canonical failure, account/store mismatch, protected data unavailable, expiry, and cleanup interruption. Every terminal path releases security-scoped access and deletes only exact operation-owned bytes; no stale stage is reported imported and no canonical partial write exists. |
+| **TEST-SYSTEM-004** | Without `DEC-SYSTEM-EXTENSIONS-001` approval, the archive contains no Share extension, App Group, or related entitlement. If approved, the Share extension atomically publishes one minimal staged manifest and operation-owned payload; only the main app may claim it and commit canonical capture exactly once. Child cases cover cancel before staging, extension termination before/after manifest publication, duplicate handoff, claim response loss, save, canonical failure, account/store mismatch, protected data unavailable, expiry, and cleanup interruption. Every terminal path releases access and deletes only operation-owned bytes; no stale stage is reported imported and no canonical partial write exists. |
 | **TEST-SYSTEM-005** | Notification scheduling, delivery, action, cancellation, and permission changes preserve ReminderIntent and privacy level. |
 | **TEST-SYSTEM-006** | URL schemes and universal links reject malformed or unauthorized mutation parameters and never bypass confirmation. |
-| **TEST-SYSTEM-007** | App Group projections expose the minimum data needed by each extension and cannot open another account namespace. Share stages use a closed writing, staged, claimed, and imported/cancelled/failed/expired lifecycle with atomic manifest publication, claim fencing, redacted diagnostics, bounded retention, and generation-scoped cleanup; widget/extension projections never receive notes, credentials, provider payloads, or raw security-scoped locators. |
+| **TEST-SYSTEM-007** | Without `DEC-SYSTEM-EXTENSIONS-001` approval, entitlement and archive inspection proves that no App Group or extension projection exists. If approved, App Group projections expose only the reviewed minimum and cannot open another account namespace. Share stages use a closed writing, staged, claimed, and imported/cancelled/failed/expired lifecycle with atomic publication, claim fencing, redacted diagnostics, bounded retention, and generation-scoped cleanup; extension projections never receive notes, credentials, provider payloads, or raw security-scoped locators. |
 | **TEST-SYSTEM-008** | Now Playing and CarPlay metadata, controls, and stale-cache invalidation match player state and the selected privacy policy. |
-| **TEST-SYSTEM-009** | Missing, expired, restored, and cross-device entitlement states never hide owned data, block export/restore/accessibility/cleanup, alter canonical record meaning, or strand downloaded audio. |
+| **TEST-SYSTEM-009** | Missing, expired, restored, and cross-device cosmetic/supporter purchase states never hide or block any functional capability, alter canonical record meaning, or change synchronized behavior. Only the separately approved cosmetic/supporter benefit may appear or disappear. |
 | **TEST-SYSTEM-010** | All user copy is externalized; locale-aware dates, numbers, units, bidirectional text, long strings, and RTL layout preserve identity, focus order, progress direction, and media numbering under the DEC-LOCALIZATION-001 launch scope. |
 
 ## Accessibility tests
@@ -437,7 +472,7 @@ Apple references:
 | Test | Acceptance contract |
 |---|---|
 | **TEST-AX-001** | XCUIApplication accessibility audits run on every primary screen and meaningful empty, loading, error, conflict, and destructive-confirmation state; every report is resolved or reviewed with evidence. |
-| **TEST-AX-002** | VoiceOver completes every primary flow on physical iPhone and iPad with correct labels, values, order, actions, announcements, and focus restoration. Required state children include protected-data unavailable, provisional local completion before remote settlement, retained/unavailable/restored Logbook subject, provider/private-feed relink, elected-device status, import cancellation/rollback, RecoveryPoint creating/verifying/rebind, and share-stage cleanup. |
+| **TEST-AX-002** | VoiceOver completes every primary flow on physical iPhone and iPad with correct labels, values, order, actions, announcements, and focus restoration. Required state children include protected-data unavailable, provisional local completion before remote settlement, retained/unavailable/restored Logbook subject, provider/private-feed relink, elected-device status, import cancellation/rollback, and RecoveryPoint creating/verifying/rebind. Share-stage cleanup becomes a required child only after `DEC-SYSTEM-EXTENSIONS-001` approves that extension surface. |
 | **TEST-AX-003** | Voice Control completes representative capture, tracking, recurrence, import-review, and destructive flows using visible unique names. |
 | **TEST-AX-004** | Switch Control reaches every action in representative flows without decorative loops or gesture-only commands. |
 | **TEST-AX-005** | Full Keyboard Access completes iPad navigation, search, selection, reorder, form, conflict, Planner, dismissal, size-transition restoration, and same/interwindow move-copy flows with visible focus. A destination picker completes every drag-only path and rejects stale/cross-account targets accessibly. |
@@ -445,7 +480,7 @@ Apple references:
 | **TEST-AX-007** | Reduce Motion removes nonessential motion while preserving state feedback and playback comprehension. |
 | **TEST-AX-008** | Light/dark, Increase Contrast, Differentiate Without Color, Reduce Transparency, Bold Text, and Button Shapes preserve meaning and legibility. |
 | **TEST-AX-009** | Presentation, validation, commit, cancel, deletion, deep link, scene restore, compact/regular transition, interwindow drop, protected-data loss/recovery, and iPad-column changes follow the focus lifecycle in 07 without another scene stealing focus. |
-| **TEST-AX-010** | Widgets, persisted Spotlight, App Intents, notifications, App Group share staging, lock screen, and Now Playing expose no visually or audibly redacted field. Stale index/stage generations, protected-data-unavailable, lock/unlock, extension crash, and account/store switch are distinct child cases. |
+| **TEST-AX-010** | Persisted Spotlight, App Intents, notifications, lock screen, and any separately approved widget, App Group share stage, or Now Playing surface expose no visually or audibly redacted field. Stale index/stage generations, protected-data-unavailable, lock/unlock, applicable extension crash, and account/store switch are distinct child cases. |
 | **TEST-AX-011** | If CarPlay is included, player browsing and remote commands pass concise-label, focus, privacy, and physical-route tests. |
 | **TEST-AX-012** | Assistive Access preserves capture, choose-next, resume, complete, task, and play tasks with unambiguous destructive scope. |
 
@@ -453,12 +488,12 @@ Apple references:
 
 | Test | Acceptance contract |
 |---|---|
-| **TEST-PRIVACY-001** | OAuth credentials and secrets exist only in the approved Keychain access group and never in SwiftData, CloudKit, logs, analytics, exports, or backups. |
+| **TEST-PRIVACY-001** | OAuth credentials and secrets exist only in the approved Keychain access group and never in any local persistence adapter, CloudKit, logs, analytics, exports, or backups. |
 | **TEST-PRIVACY-002** | Network capture proves each provider receives only fields required for the requested search, metadata, weather, map, podcast, or sync operation. |
-| **TEST-PRIVACY-003** | Locked widget, notification, persisted Spotlight, Siri, Now Playing, CarPlay, App Group share staging, and accessibility output obey the per-surface allowlist and redaction setting. Tests inspect already-persisted artifacts across lock, privacy-policy generation change, app termination, protected-data-unavailable, account/store change, and delayed cleanup; passing only a freshly rendered in-app view is insufficient. |
+| **TEST-PRIVACY-003** | Notification, persisted Spotlight, Siri, accessibility output, and any separately approved widget, Now Playing, CarPlay, or App Group share stage obey the per-surface allowlist and redaction setting. Tests inspect already-persisted artifacts across lock, privacy-policy generation change, app termination, protected-data-unavailable, account/store change, and delayed cleanup; passing only a freshly rendered in-app view is insufficient. |
 | **TEST-PRIVACY-004** | Account A content never appears in account B UI, extension storage, indexes, diagnostics, export, or background work. |
 | **TEST-PRIVACY-005** | Imported cover images remove unnecessary EXIF and location metadata while preserving user-visible image quality. |
-| **TEST-PRIVACY-006** | User-owned files use the approved data-protection class; temporary files, App Group stages, recovery-point destination capabilities, private-feed credential attempts, and security-scoped access are operation-owned and released after commit, cancel, mismatch, expiry, or failure. Before first unlock or while the selected protection class is unavailable, readers fail with a typed temporary state and never create an empty replacement, downgrade protection, log a locator, or claim cleanup/success. |
+| **TEST-PRIVACY-006** | User-owned files use the approved data-protection class; temporary files, any separately approved App Group stage, recovery-point destination capabilities, private-feed credential attempts, and security-scoped access are operation-owned and released after commit, cancel, mismatch, expiry, or failure. Before first unlock or while the selected protection class is unavailable, readers fail with a typed temporary state and never create an empty replacement, downgrade protection, log a locator, or claim cleanup/success. |
 | **TEST-PRIVACY-007** | Diagnostics redact title, note, location, token, provider payload, file path, and external account identifiers by default. |
 | **TEST-PRIVACY-008** | Privacy manifest, Xcode privacy report, App Store privacy answers, and privacy policy match the binary and third-party SDK inventory. |
 | **TEST-PRIVACY-009** | Erase-device and erase-iCloud flows preview exact scope and surviving/non-surviving recovery points, bind a trusted generation fence, invalidate old outbox/system projections, clean credentials/integrations, and expose requested/cleanup-pending/verified as distinct states. An offline old device cannot make retired payload current; private-cloud-only completion leaves an unbound local-only store and requires reviewed reseeding. Under the true-erase decision, device-only completion leaves a fresh empty unbound store while cloud payload remains explicitly restorable and never silently rehydrates it. An automatic-rehydrate decision renames the command/receipt to clear-local-and-redownload and does not claim erasure. |
@@ -471,11 +506,19 @@ Apple references:
 |---|---|
 | **TEST-SEC-001** | OAuth state, redirect URI, PKCE where supported, token refresh, and disconnect resist callback substitution and token leakage. |
 | **TEST-SEC-002** | Import and restore reject traversal, symlink escape, decompression bomb, malformed archive, oversized payload, and checksum tampering. |
-| **TEST-SEC-003** | Deep links, App Intents, widgets, notifications, and extension requests cannot bypass domain authorization, account namespace, or confirmation. |
-| **TEST-SEC-004** | Provider/RSS text presented to on-device AI is untrusted input; tool allowlists and confirmation prevent prompt-driven mutation or disclosure. |
+| **TEST-SEC-003** | Deep links, App Intents, notifications, and any separately approved widget/extension request cannot bypass domain authorization, account namespace, or confirmation. |
+| **TEST-SEC-004** | Conditional on a future `DEC-INTELLIGENCE-001` milestone: provider/RSS text presented to an on-device model is untrusted input; tool allowlists and confirmation prevent prompt-driven mutation or disclosure. It is not a current release gate while intelligence is deferred. |
 | **TEST-SEC-005** | CSV export neutralizes formula execution while preserving round-trip value through the documented import path. |
-| **TEST-SEC-006** | File URLs, bookmarks, and cached artwork cannot escape the app or App Group container and are invalidated after deletion. |
+| **TEST-SEC-006** | File URLs, bookmarks, and cached artwork cannot escape the app container or any separately approved App Group container and are invalidated after deletion. |
 | **TEST-SEC-007** | Dependency, entitlement, privacy-manifest, and binary scans have no unresolved release-blocking finding. |
+
+## Retired Community test namespace
+
+`TEST-COMMUNITY-001` through `TEST-COMMUNITY-018` are retired historical
+identifiers. `DEC-PRIVATE-ONLY-001` prohibits the DownTimed account, social
+graph, Community service, public publication, and hosted moderation boundary
+those tests described. They are not release branches, conditional gates, or
+future implementation instructions.
 
 ## Performance and resource tests
 
@@ -514,10 +557,10 @@ targets for the future implementation, not current measurements.
 | Risk | Predicted failure | Early warning | Preventive evidence | Blocking gate |
 |---|---|---|---|---|
 | **RISK-SCOPE-001** | Release is called Sofa parity while Player or Planner is absent, or both are forced into release one before the base is trustworthy. | Milestone or marketing language diverges from DEC-SCOPE-001. | Approved release-slice branch and mapped test selection. | RG-SPEC, RG-STORE |
-| **RISK-SYNC-001** | Managed persistence is chosen before duplicate, account-change, tombstone, registered-device acknowledgement, and repair behavior is proven. | Schema work begins before TEST-CLOUD-001 results or a resolved device-registry policy exists. | DEC-SYNC-001 spike, `DEC-DEVICE-REGISTRY-001`, and TEST-CLOUD-001 plus TEST-CLOUD-014 through TEST-CLOUD-031. | RG-ARCH |
+| **RISK-SYNC-001** | The selected explicit-sync topology is treated as proven before duplicate, account-change, tombstone, registered-device acknowledgement, device-only opt-out, and repair behavior passes. | Production schema work outruns TEST-CLOUD-001/014–032 or the device-registry decision. | Validate decided `DEC-SYNC-001`, resolve `DEC-DEVICE-REGISTRY-001`, and pass TEST-CLOUD-001 plus TEST-CLOUD-014 through TEST-CLOUD-032 with device-only opt-out and separate erase semantics. | RG-ARCH |
 | **RISK-SYNC-002** | The UI says synced after local commit while iCloud or Trakt is pending or failed. | One boolean drives all sync presentation. | Distinct local/cloud/provider states and TEST-CLOUD-012. | RG-VERTICAL |
 | **RISK-IDENTITY-001** | Work, edition, release, episode, or feed identity is collapsed and later imports corrupt history. | Title slug or provider-plus-ID alone is a unique key. | Identity hierarchy review and TEST-LIB-001 through TEST-LIB-004. | RG-ARCH |
-| **RISK-EVENT-001** | Retry, concurrent start/lifecycle, rewatch, correction, offline delta/assertion, waiting for every device before acknowledging completion, or subject trash/restore overwrites intent, blocks offline use, duplicates Logbook history, or makes an occurrence unintelligible. | Mutable started/finished fields are canonical, a delta stores only its locally computed result, completion UI stays pending on an unrelated offline registration, or a LogEvent renders only through a live item join. | Immediate provisional local completion, bounded exact candidate-set fencing without an all-device success dependency, immutable minimum LogEvent subject snapshots plus stable restore aliases, raw delta/base-bound assertion events, lifecycle conflict repair, TEST-TRACK-011 through TEST-TRACK-013, TEST-LOG-001/004/005, and TEST-REPO suite. | RG-ARCH, RG-DATA |
+| **RISK-EVENT-001** | Retry, concurrent start/lifecycle, rewatch, correction, offline delta/assertion, date-only backdating, waiting for every device before acknowledging completion, or subject trash/restore overwrites intent, blocks offline use, duplicates Logbook history, shifts a selected day after travel, or makes an occurrence unintelligible. | Mutable started/finished fields are canonical, a selected day is coerced to midnight, a delta stores only its locally computed result, completion UI stays pending on an unrelated offline registration, or a LogEvent renders only through a live item join. | Immediate provisional local completion, closed Instant/LocalDate occurrence semantics, bounded exact candidate-set fencing without an all-device success dependency, immutable minimum LogEvent subject snapshots plus stable restore aliases, raw delta/base-bound assertion events, lifecycle conflict repair, TEST-TRACK-011 through TEST-TRACK-017, TEST-LOG-001/004/005, and TEST-REPO suite. | RG-ARCH, RG-DATA |
 | **RISK-MIGRATION-001** | A production schema change strands existing CloudKit or local stores. | No immutable prior-version fixture or forward-only plan exists. | TEST-MIGRATION suite before schema promotion. | RG-DATA |
 | **RISK-IMPORT-001** | TV Time rescue silently loses rows, credentials, or decisions, duplicates them after interruption, leaves work alive after cancel, or rolls back later user edits. | Counts do not reconcile, source hash is absent, cancellation has no generation fence, rollback lacks an attributable mutation ledger, or credential repair creates a second session. | All-state cancellation plus resumable compensating rollback child cases in TEST-IMPORT-001 through TEST-IMPORT-013. | RG-DATA |
 | **RISK-TRAKT-001** | Multi-device two-way sync duplicates plays, oscillates ratings, races device tokens/election, or propagates unintended deletion. | Cursor advances before commit, no provider shadow/elected-device fence exists, a second device appears connected without relink, or a stale device can refresh/push after handoff. | Per-device credential relink, fenced elected sync device, mock-server election/handoff, and crash-window TEST-TRAKT suite. | RG-DATA |
@@ -528,7 +571,7 @@ targets for the future implementation, not current measurements.
 | **RISK-PRIVACY-001** | Widgets, persisted Spotlight, App Group share stages, notifications, Siri, Now Playing, or diagnostics expose private content across lock/account transitions. | Each surface builds labels from the full entity, assumes lock triggers immediate rebuild, or leaves stale extension/index bytes. | Redact before persistence, generation-fenced invalidation/cleanup, protected-data tests, per-surface allowlists, TEST-SYSTEM-003/004/007, and TEST-PRIVACY-003/006. | RG-PRIVACY |
 | **RISK-APPREVIEW-001** | App Review rejects copycat presentation, unsupported background modes, unauthorized media use, or inaccurate privacy claims. | Review notes and rights inventory are assembled after feature freeze. | Continuous compliance ledger and final binary/privacy review. | RG-STORE |
 | **RISK-PERF-001** | Large library, import, artwork, or history makes the app stall or terminate. | Unbounded fetches and main-actor parsing appear in traces. | TEST-PERF suite on representative hardware. | RG-PERF |
-| **RISK-BUSINESS-001** | Entitlements strand data or make two devices interpret the same record differently. | Paywall logic enters domain state or blocks export/restore. | DEC-BUSINESS-001 review and entitlement contract tests. | RG-SPEC, RG-STORE |
+| **RISK-BUSINESS-001** | A later purchase accidentally gates functionality or makes two devices interpret the same record differently. | Purchase checks enter domain/application commands or disable a non-cosmetic surface. | `DEC-BUSINESS-001`, `PS-PURCHASE-001`, and TEST-SYSTEM-009 prove that purchase state affects only separately approved cosmetics/supporter acknowledgement. | RG-SPEC, RG-STORE |
 | **RISK-PROVIDER-001** | Provider terms, IDs, image caching, or regional behavior invalidate a core feature. | Provider selected without terms/cache/identity matrix. | DEC-META-001 spike and adapter fixtures. | RG-ARCH |
 | **RISK-PLATFORM-002** | Widgets, extensions, multiwindow drag and drop, CarPlay, or a future Mac product silently expand write authority or scope. | A secondary surface instantiates persistence, a share extension writes canonical data directly, a drag payload carries private fields, or scene restoration trusts a stale account route. | Main-app-only canonical share claim, minimal App Group staging, generation-scoped scene/drop validation, shared command layer, and TEST-SHELL/TEST-SYSTEM suites. | RG-PLATFORM |
 
@@ -546,7 +589,8 @@ lost:
 |---|---|---|
 | **Approved: tracker-first vertical slice** | Every applicable test required by RG-ARCH, RG-DATA, RG-FEATURE, RG-PLATFORM, RG-AX, RG-PRIVACY, and RG-PERF for the included slice. This explicitly includes Shell, Library, Tracking, Rating, Note, TV, Logbook, Import, Repository, Migration, Cloud, Trakt if enabled, Backup, System, Accessibility, Privacy, Security, Performance, and Failure-injection families. Player and Planner tests remain specified destination contracts but are not marked passed or included. | The release is tracker-first and is not described as full Sofa parity. |
 | Player or Planner added to tracker-first | Base tests plus every test family for each included module and its system surfaces. | Store metadata names only implemented and verified modules. |
-| Full Player and Planner release | Every test family in this document, including physical-device Player, notifications, attachments, and conditional CarPlay tests. | Parity language is allowed only after every mapped row in 06 has evidence and no unverified/paywalled gap is represented as complete. |
+| Full Player and Planner release | Every applicable private-app/module test family, including physical-device Player, notifications, attachments, and conditional CarPlay tests. | Sofa parity language is allowed only after every accepted non-social outcome has evidence and no unverified gap is represented as complete. |
+| Broad comparator outcome parity | All accepted private outcomes, every applicable module test, comparator-specific migration/portability tests, and current lifecycle refresh. Social/account/community outcomes remain rejected rather than omitted from the denominator. | “100% parity” may be used only as an internal evidence label against a named, dated, deduplicated denominator with passing/adapted/rejected evidence; it does not authorize App Store metadata or marketing copy. Removed, negative, contradicted, historical, unknown, and specification-only rows are disclosed rather than counted as features. |
 
 CarPlay is included only when Player is included, the entitlement and template
 design are approved, and TEST-PLAYER-012, TEST-SYSTEM-008, TEST-AX-011, and
@@ -558,10 +602,22 @@ physical-route failure tests pass.
 
 Pass criteria:
 
-- README and files 00 through 11 are internally consistent and traceable.
+- README and indexed product files 00, 03 through 09, and 15 through 19 are
+  internally consistent and traceable.
 - DEC-SCOPE-001 has an approved release branch.
-- DEC-BUSINESS-001 has an approved “no paid model” or explicit entitlement
-  contract.
+- `DEC-IPAD-DESIGN-001` is resolved to the original adaptive iPad contract in
+  [18](18-ipad-experience-blueprint.md); historical audit screens, comparator
+  captures, and iPad-sized Mac/Catalyst evidence do not satisfy this gate.
+- One connected DownTimed Figma prototype covers every required adaptive frame,
+  connected flow, and state checkpoint in 18, with current evidence recorded in
+  [19](19-figma-prototype-coverage-ledger.md), and the user has explicitly
+  approved that exact prototype before any iPad implementation is accepted as
+  conforming. The approval record identifies the reviewed Figma file/version.
+- A material implementation or specification departure from the approved iPad
+  prototype reopens RG-SPEC and requires explicit approval; Figma approval does
+  not replace the runtime, accessibility, resizing, or physical-device gates.
+- DEC-BUSINESS-001 and `PS-PURCHASE-001` prove every functional capability is
+  free and any separately approved purchase is cosmetic/supportive only.
 - Every included capability has a requirement, owner, flow, accessibility
   rule, and test.
 - No marketing or milestone calls unimplemented destination scope complete.
@@ -570,8 +626,9 @@ Pass criteria:
 
 Pass criteria:
 
-- DEC-SYNC-001 spike is complete with TEST-CLOUD-001 evidence and a selected
-  topology.
+- The selected DEC-SYNC-001 local-store plus explicit `CKSyncEngine` topology
+  passes TEST-CLOUD-001; `DEC-SYNC-OPTOUT-001` is resolved and TEST-CLOUD-032
+  passes its chosen cross-device cases.
 - `DEC-DEVICE-REGISTRY-001` is resolved and the privacy-minimal registration,
   acknowledgement, pending-registration, retirement, relationship-repair, and
   portable-control-data and remote-erase reconciliation contracts pass
@@ -579,7 +636,7 @@ Pass criteria:
 - Identity hierarchy and dedupe/alias contracts pass TEST-LIB-001 through
   TEST-LIB-004.
 - Repository event, projection, outbox, account namespace, and tombstone
-  contracts pass TEST-REPO-001 through TEST-REPO-012.
+  contracts pass TEST-REPO-001 through TEST-REPO-013.
 - DEC-META-001 provider matrix and caching/licensing rules are approved for
   every included category.
 - DEC-DELETE-001 retention and purge policy is approved.
@@ -641,6 +698,10 @@ Pass criteria:
 
 Pass criteria:
 
+- The iPad release candidate preserves the navigation, pane-collapse behavior,
+  task continuity, transient presentations, and state adaptations of the
+  user-approved connected Figma prototype and 18. Any intentional material
+  change has a traceable renewed RG-SPEC approval.
 - iPhone and iPad adaptive navigation, compact/regular size transitions, scene
   restoration, multiwindow concurrent edits, same/interwindow drag and drop plus
   non-drag alternatives, keyboard, pointer, and deep links pass the shell and
@@ -649,12 +710,13 @@ Pass criteria:
   notification, and URL entry point passes TEST-SYSTEM-001 through
   TEST-SYSTEM-007 as applicable.
 - TEST-SYSTEM-008 and CarPlay-specific tests pass if CarPlay is included.
-- TEST-SYSTEM-009 passes for every applicable entitlement configuration.
+- TEST-SYSTEM-009 passes for every applicable cosmetic/supporter purchase state.
 - TEST-SYSTEM-010 passes under the approved localization scope, with documented
   N/A evidence only where a configuration genuinely cannot apply.
-- Protected-data-unavailable launch/background entry, persisted Spotlight
-  lock-policy transitions, and App Group share-stage claim/cleanup pass their
-  crash and account/store-generation child cases.
+- Protected-data-unavailable launch/background entry and persisted Spotlight
+  lock-policy transitions pass their crash and account/store-generation child
+  cases. App Group share-stage claim/cleanup joins this gate only after
+  `DEC-SYSTEM-EXTENSIONS-001` approval.
 - No Mac target, AppKit dependency, or Mac release claim enters this project.
 
 ### RG-AX — Accessibility
@@ -670,8 +732,10 @@ Pass criteria:
 
 - TEST-PRIVACY-001 through TEST-PRIVACY-013 and TEST-SEC-001 through
   TEST-SEC-007 pass against the signed release candidate.
-- Privacy manifest, Xcode privacy report, App Store privacy answers, privacy
-  policy, provider inventory, and binary contents agree.
+- Every applicable archived app/extension/SDK bundle has a valid privacy
+  manifest and required signature; every required-reason API has an approved
+  declaration; the archive privacy report, App Store privacy answers, privacy
+  policy, processor inventory, binary contents, and observed traffic agree.
 - OAuth tokens, user notes, planner locations, private titles, and source
   archives are absent from diagnostics and unauthorized system surfaces.
 - Security review has no unresolved critical or high finding and no unresolved
@@ -682,12 +746,13 @@ Apple references:
 
 - [Privacy manifest files](https://developer.apple.com/documentation/bundleresources/privacy-manifest-files)
 - [App Privacy details](https://developer.apple.com/app-store/app-privacy-details/)
+- [App Review Guidelines](https://developer.apple.com/app-store/review/guidelines/)
 - [Offering account deletion](https://developer.apple.com/support/offering-account-deletion-in-your-app)
+- [App age ratings](https://developer.apple.com/help/app-store-connect/manage-app-information/set-an-app-age-rating/)
 
-Because DownTimed currently has no custom app account, the initial product uses
-erase-device, erase-iCloud, and provider-disconnect language. If custom account
-creation is later added, in-app account deletion becomes a separate mandatory
-flow and test family.
+The private app has no custom product account and uses erase-device,
+erase-iCloud, and provider-disconnect language. `DEC-PRIVATE-ONLY-001`
+prohibits a Community/social account, service, or publication gate.
 
 ### RG-PERF — Performance and resilience
 
@@ -720,19 +785,25 @@ Pass criteria:
 - The release toolchain is accepted by App Store Connect and supports the
   minimum iOS/iPadOS 26.0 deployment target and selected submission SDK.
 - Store screenshots, copy, keywords, and review notes describe only verified
-  functionality and use original DownTimed presentation.
+  functionality and use original DownTimed presentation. Comparator names and
+  parity claims are absent unless separately approved by legal and metadata
+  review.
 - Background modes correspond to active, demonstrable features.
 - Third-party metadata, artwork, streaming, downloading, map, weather, music,
   and CarPlay authorization or terms evidence is attached or available.
-- Copycat, intellectual-property, privacy, account/data deletion, in-app
-  purchase if applicable, and minimum-functionality review is complete.
+- Copycat, intellectual-property, privacy, account/data deletion, StoreKit for
+  digital value unless a documented storefront-specific exception applies,
+  restore, subscription disclosure, and minimum-functionality review is
+  complete.
 - The reviewer can exercise offline behavior and any enabled OAuth integration
   using safe review instructions.
 
 Primary reference:
 [Apple App Review Guidelines](https://developer.apple.com/app-store/review/guidelines/).
 Guideline 4.1 affects copycat presentation, 2.5.4 constrains background modes,
-and 5.2.3 affects third-party audio/video streaming and downloading.
+5.2.3 affects third-party audio/video streaming and downloading, 1.2 governs
+user-generated content, 4.8 governs equivalent login options, and 5.1.1(v)
+requires in-app account deletion when account creation is supported.
 
 ## Continuous integration policy
 

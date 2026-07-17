@@ -27,7 +27,7 @@ import Testing
   )
 }
 
-@Test func repeatedCommandIDIgnoresAConflictingPayloadBeforeMutation() async throws {
+@Test func repeatedCommandIDRejectsAConflictingPayloadBeforeMutation() async throws {
   let service = InMemoryTrackerService(fixture: PreviewFixture.canonical)
   let commandID = CommandID(
     rawValue: UUID(uuidString: "00000000-0000-0000-0000-000000000902")!)
@@ -43,11 +43,39 @@ import Testing
   )
 
   let originalReceipt = try await service.capture(original)
-  let replayedReceipt = try await service.capture(conflictingRetry)
+  await #expect(throws: TrackerCommandError.idempotencyConflict(commandID)) {
+    try await service.capture(conflictingRetry)
+  }
   let recentlyActive = try await service.libraryHome().recentlyActive
 
-  #expect(replayedReceipt == originalReceipt)
   #expect(recentlyActive.filter { $0.itemID == originalReceipt.itemID }.count == 1)
   #expect(recentlyActive.contains { $0.title == original.title && $0.kind == original.kind })
   #expect(!recentlyActive.contains { $0.title == conflictingRetry.title })
+}
+
+@Test func invalidServiceClockCannotPartiallyApplyAnInMemoryCommand() async throws {
+  let service = InMemoryTrackerService(
+    fixture: PreviewFixture.canonical,
+    now: { Date(timeIntervalSinceReferenceDate: .infinity) }
+  )
+  let command = CaptureItemCommand(
+    id: CommandID(
+      rawValue: UUID(uuidString: "00000000-0000-0000-0000-000000000903")!),
+    title: "Never Partially Added",
+    kind: .book
+  )
+  let libraryBefore = try await service.libraryHome()
+  let enjoyingBefore = try await service.enjoying()
+
+  await #expect(throws: InMemoryTrackerServiceError.corruptFixture) {
+    try await service.capture(command)
+  }
+
+  #expect(try await service.libraryHome() == libraryBefore)
+  #expect(try await service.enjoying() == enjoyingBefore)
+  #expect(
+    try await service.libraryItemDetail(
+      id: LibraryItemID(rawValue: command.id.rawValue)
+    ) == nil
+  )
 }

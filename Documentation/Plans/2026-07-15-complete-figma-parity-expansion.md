@@ -1,5 +1,11 @@
 # Complete Figma Parity Expansion Implementation Plan
 
+> **Noncanonical design subplan:** The approved visual direction is retained,
+> but unchecked tasks in this file remain incomplete. Runtime implementation
+> resumes from the canonical [agent handoff](../../docs/agent-handoff.md) and
+> [active release-one plan](2026-07-15-approved-release-one-foundation.md).
+> Figma structure or screenshots never substitute for SwiftUI runtime evidence.
+
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
 **Goal:** Turn the approved DownTimed direction into one complete, connected, Apple-native iPhone/iPad prototype that covers every adopted tracker workflow and keeps later modules on a disconnected roadmap page.

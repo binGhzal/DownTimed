@@ -8,6 +8,8 @@
 
 /* Begin PBXBuildFile section */
 		8B41F6852DEDD25C001A66F9 /* DownTimedFeature in Frameworks */ = {isa = PBXBuildFile; productRef = 8B41F6842DEDD25C001A66F9 /* DownTimedFeature */; };
+		8B41F6882E000001001A66F9 /* DownTimedStore in Frameworks */ = {isa = PBXBuildFile; productRef = 8B41F6872E000001001A66F9 /* DownTimedStore */; };
+		8B41F68A2E000003001A66F9 /* DownTimedTestSupport in Frameworks */ = {isa = PBXBuildFile; productRef = 8B41F68B2E000004001A66F9 /* DownTimedTestSupport */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -26,6 +28,13 @@
 /* End PBXFileReference section */
 
 /* Begin PBXFileSystemSynchronizedBuildFileExceptionSet section */
+		8B41F6892E000002001A66F9 /* Exceptions for "DownTimed" folder in "DownTimed" target */ = {
+			isa = PBXFileSystemSynchronizedBuildFileExceptionSet;
+			membershipExceptions = (
+				DownTimed.xctestplan,
+			);
+			target = 8B41F6442DEDD0D5001A66F9 /* DownTimed */;
+		};
 		8BD71C0A2DEE41E000CEDD92 /* Exceptions for "Config" folder in "DownTimed" target */ = {
 			isa = PBXFileSystemSynchronizedBuildFileExceptionSet;
 			membershipExceptions = (
@@ -41,6 +50,9 @@
 /* Begin PBXFileSystemSynchronizedRootGroup section */
 		8B41F6472DEDD0D5001A66F9 /* DownTimed */ = {
 			isa = PBXFileSystemSynchronizedRootGroup;
+			exceptions = (
+				8B41F6892E000002001A66F9 /* Exceptions for "DownTimed" folder in "DownTimed" target */,
+			);
 			path = DownTimed;
 			sourceTree = "<group>";
 		};
@@ -65,6 +77,8 @@
 			buildActionMask = 2147483647;
 			files = (
 				8B41F6852DEDD25C001A66F9 /* DownTimedFeature in Frameworks */,
+				8B41F6882E000001001A66F9 /* DownTimedStore in Frameworks */,
+				8B41F68A2E000003001A66F9 /* DownTimedTestSupport in Frameworks */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -127,6 +141,8 @@
 			name = DownTimed;
 			packageProductDependencies = (
 				8B41F6842DEDD25C001A66F9 /* DownTimedFeature */,
+				8B41F6872E000001001A66F9 /* DownTimedStore */,
+				8B41F68B2E000004001A66F9 /* DownTimedTestSupport */,
 			);
 			productName = DownTimed;
 			productReference = 8B41F6452DEDD0D5001A66F9 /* DownTimed.app */;
@@ -468,6 +484,14 @@
 		8B41F6842DEDD25C001A66F9 /* DownTimedFeature */ = {
 			isa = XCSwiftPackageProductDependency;
 			productName = DownTimedFeature;
+		};
+		8B41F6872E000001001A66F9 /* DownTimedStore */ = {
+			isa = XCSwiftPackageProductDependency;
+			productName = DownTimedStore;
+		};
+		8B41F68B2E000004001A66F9 /* DownTimedTestSupport */ = {
+			isa = XCSwiftPackageProductDependency;
+			productName = DownTimedTestSupport;
 		};
 /* End XCSwiftPackageProductDependency section */
 	};

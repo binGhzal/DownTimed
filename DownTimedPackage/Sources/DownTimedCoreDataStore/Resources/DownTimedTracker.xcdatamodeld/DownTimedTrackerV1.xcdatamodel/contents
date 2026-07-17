@@ -1,0 +1,110 @@
+<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<model type="com.apple.IDECoreDataModeler.DataModel" documentVersion="1.0" lastSavedToolsVersion="26100" systemVersion="26A5378i" minimumToolsVersion="Automatic" sourceLanguage="Swift" userDefinedModelVersionIdentifier="DownTimedTrackerV1" usedWithCloudKit="NO">
+    <entity name="LibraryItem" representedClassName="NSManagedObject" syncable="YES">
+        <attribute name="assetName" optional="NO" attributeType="String" defaultValueString=""/>
+        <attribute name="createdAt" optional="NO" attributeType="Date" usesScalarValueType="NO"/>
+        <attribute name="detail" optional="NO" attributeType="String" defaultValueString=""/>
+        <attribute name="id" optional="NO" attributeType="UUID" usesScalarValueType="NO"/>
+        <attribute name="kindRawValue" optional="NO" attributeType="String"/>
+        <attribute name="libraryVisibilityRawValue" optional="NO" attributeType="String" defaultValueString="active"/>
+        <attribute name="progressFraction" optional="YES" attributeType="Double" usesScalarValueType="YES"/>
+        <attribute name="subtitle" optional="NO" attributeType="String" defaultValueString=""/>
+        <attribute name="title" optional="NO" attributeType="String"/>
+        <attribute name="trackingLifecycleRevision" optional="NO" attributeType="Integer 64" defaultValueString="0" usesScalarValueType="YES"/>
+        <attribute name="updatedAt" optional="NO" attributeType="Date" usesScalarValueType="NO"/>
+        <fetchIndex name="byLibraryVisibilityAndRecency">
+            <fetchIndexElement property="libraryVisibilityRawValue" type="Binary" order="ascending"/>
+            <fetchIndexElement property="updatedAt" type="Binary" order="descending"/>
+            <fetchIndexElement property="id" type="Binary" order="descending"/>
+        </fetchIndex>
+        <uniquenessConstraints>
+            <uniquenessConstraint>
+                <constraint value="id"/>
+            </uniquenessConstraint>
+        </uniquenessConstraints>
+    </entity>
+    <entity name="TrackingSession" representedClassName="NSManagedObject" syncable="YES">
+        <attribute name="createdAt" optional="NO" attributeType="Date" usesScalarValueType="NO"/>
+        <attribute name="id" optional="NO" attributeType="UUID" usesScalarValueType="NO"/>
+        <attribute name="itemID" optional="NO" attributeType="UUID" usesScalarValueType="NO"/>
+        <attribute name="lifecycleRevision" optional="NO" attributeType="Integer 64" defaultValueString="0" usesScalarValueType="YES"/>
+        <attribute name="modeRawValue" optional="NO" attributeType="String"/>
+        <attribute name="progressProjectionDigest" optional="NO" attributeType="Binary" allowsExternalBinaryDataStorage="NO"/>
+        <attribute name="progressProjectionRevision" optional="NO" attributeType="Integer 64" defaultValueString="0" usesScalarValueType="YES"/>
+        <attribute name="startDate" optional="NO" attributeType="Date" usesScalarValueType="NO"/>
+        <attribute name="stateRawValue" optional="NO" attributeType="String"/>
+        <attribute name="updatedAt" optional="NO" attributeType="Date" usesScalarValueType="NO"/>
+        <fetchIndex name="byTrackingItemAndRecency">
+            <fetchIndexElement property="itemID" type="Binary" order="ascending"/>
+            <fetchIndexElement property="stateRawValue" type="Binary" order="ascending"/>
+            <fetchIndexElement property="createdAt" type="Binary" order="descending"/>
+            <fetchIndexElement property="id" type="Binary" order="descending"/>
+        </fetchIndex>
+        <fetchIndex name="byTrackingStateAndRecency">
+            <fetchIndexElement property="stateRawValue" type="Binary" order="ascending"/>
+            <fetchIndexElement property="createdAt" type="Binary" order="descending"/>
+            <fetchIndexElement property="id" type="Binary" order="descending"/>
+        </fetchIndex>
+        <uniquenessConstraints>
+            <uniquenessConstraint>
+                <constraint value="id"/>
+            </uniquenessConstraint>
+        </uniquenessConstraints>
+    </entity>
+    <entity name="LogEvent" representedClassName="NSManagedObject" syncable="YES">
+        <attribute name="assetName" optional="NO" attributeType="String" defaultValueString=""/>
+        <attribute name="eventDescription" optional="NO" attributeType="String" defaultValueString=""/>
+        <attribute name="id" optional="NO" attributeType="UUID" usesScalarValueType="NO"/>
+        <attribute name="itemID" optional="NO" attributeType="UUID" usesScalarValueType="NO"/>
+        <attribute name="kindRawValue" optional="NO" attributeType="String"/>
+        <attribute name="localDateDay" optional="YES" attributeType="Integer 64" usesScalarValueType="YES"/>
+        <attribute name="localDateMonth" optional="YES" attributeType="Integer 64" usesScalarValueType="YES"/>
+        <attribute name="localDateYear" optional="YES" attributeType="Integer 64" usesScalarValueType="YES"/>
+        <attribute name="occurredAt" optional="YES" attributeType="Date" usesScalarValueType="NO"/>
+        <attribute name="occurrenceKindRawValue" optional="NO" attributeType="String"/>
+        <attribute name="recordedAt" optional="NO" attributeType="Date" usesScalarValueType="NO"/>
+        <attribute name="selectedTimeZoneID" optional="YES" attributeType="String"/>
+        <attribute name="title" optional="NO" attributeType="String"/>
+        <fetchIndex name="byInstantLogOccurrence">
+            <fetchIndexElement property="occurrenceKindRawValue" type="Binary" order="ascending"/>
+            <fetchIndexElement property="occurredAt" type="Binary" order="descending"/>
+            <fetchIndexElement property="recordedAt" type="Binary" order="descending"/>
+            <fetchIndexElement property="id" type="Binary" order="descending"/>
+        </fetchIndex>
+        <fetchIndex name="byLocalDateLogOccurrence">
+            <fetchIndexElement property="occurrenceKindRawValue" type="Binary" order="ascending"/>
+            <fetchIndexElement property="localDateYear" type="Binary" order="descending"/>
+            <fetchIndexElement property="localDateMonth" type="Binary" order="descending"/>
+            <fetchIndexElement property="localDateDay" type="Binary" order="descending"/>
+            <fetchIndexElement property="recordedAt" type="Binary" order="descending"/>
+            <fetchIndexElement property="id" type="Binary" order="descending"/>
+        </fetchIndex>
+        <fetchIndex name="byLogItem">
+            <fetchIndexElement property="itemID" type="Binary" order="ascending"/>
+        </fetchIndex>
+        <uniquenessConstraints>
+            <uniquenessConstraint>
+                <constraint value="id"/>
+            </uniquenessConstraint>
+        </uniquenessConstraints>
+    </entity>
+    <entity name="TrackerOperation" representedClassName="NSManagedObject" syncable="YES">
+        <attribute name="commandPayload" optional="NO" attributeType="Binary" allowsExternalBinaryDataStorage="NO"/>
+        <attribute name="commandPayloadVersion" optional="NO" attributeType="Integer 64" defaultValueString="1" usesScalarValueType="YES"/>
+        <attribute name="id" optional="NO" attributeType="UUID" usesScalarValueType="NO"/>
+        <attribute name="kind" optional="NO" attributeType="String"/>
+        <attribute name="outcomePayload" optional="NO" attributeType="Binary" allowsExternalBinaryDataStorage="NO"/>
+        <attribute name="outcomePayloadVersion" optional="NO" attributeType="Integer 64" defaultValueString="1" usesScalarValueType="YES"/>
+        <attribute name="recordedAt" optional="NO" attributeType="Date" usesScalarValueType="NO"/>
+        <fetchIndex name="byOperationKindAndRecordedAt">
+            <fetchIndexElement property="kind" type="Binary" order="ascending"/>
+            <fetchIndexElement property="recordedAt" type="Binary" order="descending"/>
+            <fetchIndexElement property="id" type="Binary" order="descending"/>
+        </fetchIndex>
+        <uniquenessConstraints>
+            <uniquenessConstraint>
+                <constraint value="id"/>
+            </uniquenessConstraint>
+        </uniquenessConstraints>
+    </entity>
+</model>

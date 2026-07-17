@@ -1,8 +1,15 @@
 # Sofa-to-DownTimed Parity and Gap Matrix
 
-Reference baseline: Sofa 5.2.1 on 2026-07-12.
-Inventory coverage: 219 unique `SOFA-*` capabilities.
-Native implementation coverage: zero; no native target exists.
+Reference baseline: Sofa 5.2.1. Source normalization is current through
+2026-07-15; live evidence is platform scoped to iPhone 5.2-era/current-install
+state and Mac Catalyst 5.2.1 (828), with no comparator iPadOS proof. Under
+`DEC-IPAD-DESIGN-001`, that absence does not block DownTimed's original iPad
+design and cannot be filled by inference from Catalyst.
+Inventory coverage: 219 mapped `SOFA-*` source-evidence rows. This is not yet
+an atomic, current-feature denominator.
+Native implementation coverage: a native foundation exists. No atomic
+comparator outcome is recorded as verification-grade in this matrix or the
+[parity evidence ledger](16-comparator-parity-ledger.md).
 
 This matrix maps reference capabilities to DownTimed requirements. “Parity”
 means an equivalent user outcome, not identical UI, wording, entitlement
@@ -10,33 +17,104 @@ boundaries, internal data shape, or destructive behavior.
 
 ## Mapping granularity
 
-Every Sofa capability is listed on its own mapping row so requirement ownership
-can be validated without inheriting a range-level assumption. Range notation
-remains valid in decision and gap summaries only when it denotes every ID in
-the inclusive range.
+Every Sofa source-evidence row is listed on its own mapping row so requirement
+ownership can be validated without inheriting a range-level assumption. Some
+source rows bundle multiple independently gated user outcomes. The 35 known
+bundled parents are decomposed into 208 child outcomes in the
+[parity evidence ledger](16-comparator-parity-ledger.md); the remaining 184
+parents still require the same atomicity audit. Range notation remains valid in
+decision and gap summaries only when it denotes every ID in the inclusive
+range.
+
+## Source authority and lifecycle normalization
+
+| Source authority or lifecycle | Evidence rows | Counting rule |
+|---|---:|---|
+| Current | 185 | Candidate for atomic mapping after evidence strength, outcome polarity, entitlement, and bundling are normalized. |
+| Current, overriding stale help | 6 | Current release authority wins; retain the contradiction as provenance. |
+| Pre-5.2 | 21 | Historical evidence only until reconfirmed against the current product. |
+| Contradicted | 6 | Do not count as positive current parity without new decisive evidence. |
+| Removed | 1 | Preserve as lifecycle and migration evidence; never count as a current feature. |
+| **Total** | **219** | **Source-mapping completeness only.** |
+
+The first two rows provide 191 records with current authority. That is still
+not a feature denominator. The first 35 bundled parents produced 208 children,
+including negative and contradicted evidence, while the other 184 parents have
+not all passed the same audit. The ledger now also persists lower-bound
+decompositions of all 14 TV Time parents (137 children) and all 14 Konsensus
+parents (147 children), but those rows remain provisional and have not passed
+current-source admission into a deduplicated cross-comparator denominator.
+
+### Bundled parent rows decomposed in the atomic ledger
+
+This lower-bound audit records 35 parent rows that combine separately testable
+state, platform, entitlement, action-path, or regression outcomes. Their 208
+child IDs are persisted in the
+[parity evidence ledger](16-comparator-parity-ledger.md). This does not assert
+that the other 184 rows are atomic; each still requires a recorded atomicity
+decision before establishing a denominator.
+
+| Parent evidence row | Required split axes |
+|---|---|
+| `SOFA-SHELL-004` | Tab visibility; fixed tabs; Player-sync warning; hidden-module data preservation. |
+| `SOFA-ORG-002` | Group reorder; group collapse; list reorder; cross-group move. |
+| `SOFA-ORG-008` | Pile manual order; Data Card configuration; distinct availability. |
+| `SOFA-ORG-021` | Complete/log; track; pin; note; copy; move; repeat; deep link; trash. |
+| `SOFA-ORG-023` | Complete; move; copy; pin/unpin; remove; Select All. |
+| `SOFA-ORG-032` | Manual-entry fields; Share Extension web capture. |
+| `SOFA-ORG-045` | Local/catalog result union; add; detail opening; destination selection. |
+| `SOFA-ORG-053` | List/Pile/Logbook/New List destinations; historical-date Logbook entry. |
+| `SOFA-ORG-058` | Super structured-rating import; Standard note fallback. |
+| `SOFA-TRACK-006` | Named checkpoints; bulk-numbered creation; skip behavior; percentage integrity. |
+| `SOFA-TRACK-009` | Start; stop; resume; finish; counter; log; journal; checkpoint intents. |
+| `SOFA-TRACK-013` | Card/widget surfaces; display fields; quick-completion mutation. |
+| `SOFA-TRACK-014` | Celebration presentation; statistics; Logbook publication. |
+| `SOFA-TRACK-016` | Enjoying-group assignment; default-checkpoint configuration. |
+| `SOFA-TV-018` | Paid reminders; mixed Shortcuts; episode/season get and mark operations. |
+| `SOFA-PLAYER-004` | Player; chapters; per-show settings; Voice Boost entitlement assertions. |
+| `SOFA-PLAYER-006` | Chapter artwork; iOS 26 scrubber markers; show-note chapter parsing. |
+| `SOFA-PLAYER-015` | Drag reorder; Select All; swipe actions; bulk download/archive/mark-played. |
+| `SOFA-PLAYER-025` | Widget/Shortcut surfaces; show/search/queue/open/play actions. |
+| `SOFA-PLAN-007` | Core event fields; cover; countdown; distinct availability. |
+| `SOFA-PLAN-019` | Ownership; dates; priority; location; reminders; attachments; recurrence. |
+| `SOFA-PLAN-020` | Scheduled/Anytime/Completed grouping; completion visibility; pinning. |
+| `SOFA-PLAN-022` | Note body; date; location; paid photo/file/link attachments. |
+| `SOFA-DATA-011` | Ratings; tags; reviews; lists; episode history; rewatches; rereads. |
+| `SOFA-DATA-013` | Excel-date parsing regression; old-finished-import Enjoying regression. |
+| `SOFA-SYS-001` | Seven Home Screen widget content families; distinct availability. |
+| `SOFA-SYS-002` | Small/medium/large support; extra-large iPad support. |
+| `SOFA-SYS-003` | Percent; count; Caught Up; new-episode widget semantics. |
+| `SOFA-SYS-004` | Widget routes to item; progress; player; event destinations. |
+| `SOFA-SYS-005` | Five Lock Screen content families; circular/rectangular/inline families. |
+| `SOFA-SYS-007` | List; item; Logbook; Planner; tracking; search; Ingredient actions. |
+| `SOFA-SYS-009` | Ten separately modeled App Intents entity/value types. |
+| `SOFA-SYS-010` | Open; search; add; create-list; log; query; mark-next-episode intents. |
+| `SOFA-SYS-011` | Watch; HomePod; CarPlay; AirPods invocation; negative watchOS-app claim. |
+| `SOFA-SYS-018` | Liquid Glass; manual ordering; Voice Boost; Trim Silence. |
 
 ## Coverage ledger
 
-| Namespace | Inventory IDs | Mapped below | Notes |
+| Namespace | Inventory evidence rows | Mapped below | Notes |
 |---|---:|---:|---|
 | `SOFA-SHELL` | 12 | 12 | Accessibility absence is evidence about Sofa, not a behavior to copy. |
 | `SOFA-ORG` | 61 | 61 | Includes lists, capture, categories, Smart Lists, ratings, and notes. |
 | `SOFA-TRACK` | 17 | 17 | Five modes and Enjoying. |
 | `SOFA-TV` | 18 | 18 | Episode/season semantics and new-content return. |
-| `SOFA-PLAYER` | 26 | 26 | Full destination module; release timing unresolved. |
-| `SOFA-PLAN` | 27 | 27 | Full destination module; release timing unresolved. |
+| `SOFA-PLAYER` | 26 | 26 | Destination evidence; Player is outside tracker-first release one. |
+| `SOFA-PLAN` | 27 | 27 | Destination evidence; Planner is outside tracker-first release one. |
 | `SOFA-LOG` | 15 | 15 | DownTimed uses events/projections rather than copying Sofa storage. |
-| `SOFA-DATA` | 25 | 25 | Includes removed/shared behavior as explicit exclusion. |
+| `SOFA-DATA` | 25 | 25 | Includes historical and removed behavior as lifecycle evidence, not positive current parity. |
 | `SOFA-SYS` | 18 | 18 | Native system surfaces and customization. |
-| **Total** | **219** | **219** | Mapping completeness is not implementation completeness. |
+| **Total** | **219** | **219** | Source-mapping completeness is not atomic or implementation completeness. |
 
-## Canonical DownTimed requirement namespace
+## Current DownTimed requirement namespace
 
-The [stable requirement inventory in 03](03-downtimed-information-architecture.md#stable-requirement-inventory)
-is the sole source of truth for requirement IDs and meanings. This matrix
-references those contracts and does not redefine them.
+The [private requirement inventory in 03](03-downtimed-information-architecture.md#stable-requirement-inventory)
+is the current mapping target for requirement IDs and meanings. File 17 is a
+superseded historical record under `DEC-PRIVATE-ONLY-001`. This matrix
+references the active contracts and does not redefine them.
 
-| Namespace | Canonical range in 03 | Count |
+| Namespace | Current range in 03 | Count |
 |---|---|---:|
 | `DT-SHELL` | `DT-SHELL-001`–`DT-SHELL-006` | 6 |
 | `DT-LIB` | `DT-LIB-001`–`DT-LIB-010` | 10 |
@@ -44,17 +122,18 @@ references those contracts and does not redefine them.
 | `DT-TV` | `DT-TV-001`–`DT-TV-005` | 5 |
 | `DT-RATING` | `DT-RATING-001`–`DT-RATING-003` | 3 |
 | `DT-NOTE` | `DT-NOTE-001` | 1 |
+| `DT-PEOPLE` | `DT-PEOPLE-001`–`DT-PEOPLE-002` | 2 |
 | `DT-PLAYER` | `DT-PLAYER-001`–`DT-PLAYER-008` | 8 |
 | `DT-PLAN` | `DT-PLAN-001`–`DT-PLAN-007` | 7 |
 | `DT-LOG` | `DT-LOG-001`–`DT-LOG-005` | 5 |
-| `DT-DATA` | `DT-DATA-001`–`DT-DATA-008` | 8 |
-| `DT-SYNC` | `DT-SYNC-001`–`DT-SYNC-010` | 10 |
-| `DT-SYS` | `DT-SYS-001`–`DT-SYS-009` | 9 |
-| **Total** |  | **80** |
+| `DT-DATA` | `DT-DATA-001`–`DT-DATA-009` | 9 |
+| `DT-SYNC` | `DT-SYNC-001`–`DT-SYNC-011` | 11 |
+| `DT-SYS` | `DT-SYS-001`–`DT-SYS-010` | 10 |
+| **Total** |  | **85** |
 
-## Complete reference-to-requirement mapping
+## Complete source-evidence-to-requirement mapping
 
-| Sofa capability IDs | DownTimed requirement | Flow family | Data owner | Pseudocode | Accessibility | Test family | Disposition |
+| Sofa source-evidence IDs | DownTimed requirement | Flow family | Data owner | Pseudocode | Accessibility | Test family | Disposition |
 |---|---|---|---|---|---|---|---|
 | `SOFA-SHELL-001` | `DT-SHELL-001` | `FLOW-DT-NAV-001` | `DATA-APP-SETTINGS-001` (`AppSettings`) | platform adapter | `AX-NAV-001`, `AX-TEXT-001`, `AX-TEXT-002` | `TEST-SHELL-*` | required |
 | `SOFA-SHELL-002` | `DT-SHELL-001` | `FLOW-DT-NAV-001` | `DATA-APP-SETTINGS-001` (`AppSettings`) | platform adapter | `AX-NAV-001`, `AX-TEXT-001`, `AX-TEXT-002` | `TEST-SHELL-*` | required |
@@ -64,7 +143,7 @@ references those contracts and does not redefine them.
 | `SOFA-SHELL-006` | `DT-SHELL-001`, `DT-SHELL-004` | `FLOW-DT-NAV-001` | `DATA-APP-SETTINGS-001` (`AppSettings`), `DATA-LIBRARY-ITEM-001` (`LibraryItem`), `DATA-PODCAST-EPISODE-001` (`PodcastEpisode`), `DATA-PLANNER-ENTRY-001` (`PlannerEntry`), `DATA-SYNC-CONFLICT-001` (`SyncConflict`), `DATA-IMPORT-ROW-001` (`ImportRow`) | platform adapter | `AX-KEYBOARD-001`, `AX-NAV-001` | `TEST-SHELL-*` | required |
 | `SOFA-SHELL-007` | `DT-PLAYER-003`, `DT-PLAYER-007` | `FLOW-DT-PLAYER-001` | `DATA-PLAYBACK-STATE-001` (`PlaybackState`), `DATA-PODCAST-EPISODE-001` (`PodcastEpisode`), `DATA-NOTE-001` (`PrivateNote`), `DATA-APP-SETTINGS-001` (`AppSettings`) | `PS-PLAYBACK-001` | `AX-PLAYER-001` | `TEST-PLAYER-*` | required; release lane decision |
 | `SOFA-SHELL-008` | `DT-SHELL-004`, `DT-SYS-003` | all mutation flows | `DATA-LIBRARY-ITEM-001` (`LibraryItem`), `DATA-PODCAST-EPISODE-001` (`PodcastEpisode`), `DATA-PLANNER-ENTRY-001` (`PlannerEntry`), `DATA-SYNC-CONFLICT-001` (`SyncConflict`), `DATA-IMPORT-ROW-001` (`ImportRow`), `DATA-APP-SETTINGS-001` (`AppSettings`) | `PS-TXN-001` | `AX-ERROR-001` | `TEST-SHELL-*` | required |
-| `SOFA-SHELL-009` | `DT-SYS-002`, `DT-SYNC-002`, `DT-SYNC-003` | `FLOW-DT-CLOUD-001` | `DATA-APP-SETTINGS-001` (`AppSettings`), `DATA-OUTBOX-ENTRY-001` (`OutboxEntry`) | `PS-CLOUD-002` | `AX-SYNC-001` | `TEST-CLOUD-*` | required; topology spike |
+| `SOFA-SHELL-009` | `DT-SYS-002`, `DT-SYNC-002`, `DT-SYNC-003` | `FLOW-DT-CLOUD-001` | `DATA-APP-SETTINGS-001` (`AppSettings`), `DATA-OUTBOX-ENTRY-001` (`OutboxEntry`) | `PS-CLOUD-002` | `AX-SYNC-001` | `TEST-CLOUD-*` | required; selected topology validation |
 | `SOFA-SHELL-010` | `DT-SYS-009` | all | `DATA-APP-SETTINGS-001` (`AppSettings`) | `PS-LOCALIZATION-001` | `AX-RTL-001`, `AX-TEXT-001` | `TEST-SHELL-*` | improve: localization-ready |
 | `SOFA-SHELL-011` | `DT-SYS-005` | all | `DATA-DEVICE-STATE-001` (`DeviceState`) | `PS-AX-001` | all `AX-*` | `TEST-AX-*` | improve; Sofa gap not copied |
 | `SOFA-SHELL-012` | `DT-SHELL-006`, `DT-SYS-002`, `DT-SYNC-002`, `DT-DATA-006` | `FLOW-DT-PRIVACY-001` | `DATA-APP-SETTINGS-001` (`AppSettings`), `DATA-DEVICE-STATE-001` (`DeviceState`), `DATA-OUTBOX-ENTRY-001` (`OutboxEntry`), `DATA-EXTERNAL-ACCOUNT-001` (`ExternalAccount`), `DATA-PROVIDER-SNAPSHOT-001` (`ProviderSnapshot`), `DATA-DOWNLOAD-ASSET-001` (`DownloadAsset`) | `PS-PRIVACY-001` | `AX-PRIVACY-001` | `TEST-PRIVACY-*` | required |
@@ -76,7 +155,7 @@ references those contracts and does not redefine them.
 | `SOFA-ORG-006` | `DT-LIB-005` | `FLOW-DT-LIST-COMPLETE-001` | `DATA-LIST-001` (`DowntimeList`), `DATA-LIST-ENTRY-001` (`ListEntry`), `DATA-SMART-RULE-001` (`SmartListRule`) | `PS-LIST-001` | `AX-PROGRESS-001` | `TEST-LIB-*`, `TEST-LOG-*` | required with orthogonal state |
 | `SOFA-ORG-007` | `DT-LIB-001` | `FLOW-DT-TRIAGE-001` | `DATA-PILE-ENTRY-001` (`PileEntry`), `DATA-LIBRARY-ITEM-001` (`LibraryItem`) | `PS-PILE-001`, `PS-RANK-001` | `AX-ACTION-001` | `TEST-LIB-*` | required |
 | `SOFA-ORG-008` | `DT-LIB-001`, `DT-LIB-009` | `FLOW-DT-TRIAGE-001` | `DATA-PILE-ENTRY-001` (`PileEntry`), `DATA-LIBRARY-ITEM-001` (`LibraryItem`), `DATA-LIST-001` (`DowntimeList`), `DATA-LIST-ENTRY-001` (`ListEntry`), `DATA-APP-SETTINGS-001` (`AppSettings`) | `PS-PILE-001`, `PS-RANK-001` | `AX-ACTION-001` | `TEST-LIB-*` | required |
-| `SOFA-ORG-009` | `DT-LIB-009` | `FLOW-DT-LIST-001` | `DATA-LIST-001` (`DowntimeList`), `DATA-LIST-ENTRY-001` (`ListEntry`), `DATA-PILE-ENTRY-001` (`PileEntry`), `DATA-APP-SETTINGS-001` (`AppSettings`) | `PS-LIST-001` | `AX-ACTION-001` | `TEST-LIB-*` | required; entitlement undecided |
+| `SOFA-ORG-009` | `DT-LIB-009` | `FLOW-DT-LIST-001` | `DATA-LIST-001` (`DowntimeList`), `DATA-LIST-ENTRY-001` (`ListEntry`), `DATA-PILE-ENTRY-001` (`PileEntry`), `DATA-APP-SETTINGS-001` (`AppSettings`) | `PS-LIST-001` | `AX-ACTION-001` | `TEST-LIB-*` | required and functionally free |
 | `SOFA-ORG-010` | `DT-LIB-006`, `DT-LIB-009` | `FLOW-DT-LIST-EDIT-001` | `DATA-LIST-GROUP-001` (`ListGroup`), `DATA-LIST-001` (`DowntimeList`), `DATA-LIST-ENTRY-001` (`ListEntry`), `DATA-PILE-ENTRY-001` (`PileEntry`), `DATA-APP-SETTINGS-001` (`AppSettings`) | `PS-LIST-001` | `AX-TEXT-001`, `AX-TEXT-002`, `AX-ARTWORK-001` | `TEST-LIB-*`, `TEST-AX-*` | equivalent native treatment |
 | `SOFA-ORG-011` | `DT-LIB-009` | `FLOW-DT-LIST-EDIT-001` | `DATA-LIST-001` (`DowntimeList`), `DATA-LIST-ENTRY-001` (`ListEntry`), `DATA-PILE-ENTRY-001` (`PileEntry`), `DATA-APP-SETTINGS-001` (`AppSettings`) | `PS-LIST-001` | `AX-TEXT-001`, `AX-TEXT-002`, `AX-ARTWORK-001` | `TEST-LIB-*`, `TEST-AX-*` | equivalent native treatment |
 | `SOFA-ORG-012` | `DT-LIB-009` | `FLOW-DT-LIST-EDIT-001` | `DATA-LIST-001` (`DowntimeList`), `DATA-LIST-ENTRY-001` (`ListEntry`), `DATA-PILE-ENTRY-001` (`PileEntry`), `DATA-APP-SETTINGS-001` (`AppSettings`) | `PS-LIST-001` | `AX-TEXT-001`, `AX-TEXT-002`, `AX-ARTWORK-001` | `TEST-LIB-*`, `TEST-AX-*` | equivalent native treatment |
@@ -110,7 +189,7 @@ references those contracts and does not redefine them.
 | `SOFA-ORG-040` | `DT-LIB-007` | `FLOW-DT-SMART-001` | `DATA-SMART-RULE-001` (`SmartListRule`) | `PS-SMART-001` | `AX-ACTION-002` | `TEST-LIB-*`, `TEST-PERF-*` | required |
 | `SOFA-ORG-041` | `DT-LIB-005`, `DT-LIB-007` | `FLOW-DT-SMART-001` | `DATA-LIST-001` (`DowntimeList`), `DATA-LIST-ENTRY-001` (`ListEntry`), `DATA-SMART-RULE-001` (`SmartListRule`) | `PS-SMART-001`, `PS-LIST-001` | `AX-ACTION-002` | `TEST-LIB-*`, `TEST-PERF-*` | required |
 | `SOFA-ORG-042` | `DT-LIB-007`, `DT-LIB-008`, `DT-RATING-003` | `FLOW-DT-SMART-001` | `DATA-SMART-RULE-001` (`SmartListRule`), `DATA-TAG-001` (`Tag`), `DATA-FIELD-DEF-001` (`CustomFieldDefinition`), `DATA-FIELD-VALUE-001` (`CustomFieldValue`), `DATA-CATEGORY-001` (`CategoryDefinition`), `DATA-RATING-EVENT-001` (`RatingEvent`), `DATA-APP-SETTINGS-001` (`AppSettings`) | `PS-SMART-001`, `PS-CUSTOMIZE-001`, `PS-RATING-001` | `AX-ACTION-002` | `TEST-LIB-*`, `TEST-PERF-*`, `TEST-RATING-*` | required |
-| `SOFA-ORG-043` | `DT-LIB-007`, `DT-SYS-007` | `FLOW-DT-SMART-AI-001` | `DATA-SMART-RULE-001` (`SmartListRule`), `DATA-APP-SETTINGS-001` (`AppSettings`) | `PS-AI-001`, `PS-SMART-001` | `AX-COGNITIVE-001` | `TEST-LIB-*`, `TEST-PRIVACY-*` | required destination; supported hardware |
+| `SOFA-ORG-043` | `DT-LIB-007` | `FLOW-DT-SMART-001` | `DATA-SMART-RULE-001` (`SmartListRule`), `DATA-APP-SETTINGS-001` (`AppSettings`) | `PS-SMART-001`; future reference `PS-AI-001` | `AX-COGNITIVE-001` | `TEST-LIB-*`, conditional future `TEST-PRIVACY-*` | structured Smart List builder required; natural-language creation deferred by `DEC-INTELLIGENCE-001` |
 | `SOFA-ORG-044` | `DT-LIB-001`, `DT-LIB-004`, `DT-LIB-007` | `FLOW-DT-CAPTURE-001` | `DATA-PILE-ENTRY-001` (`PileEntry`), `DATA-LIBRARY-ITEM-001` (`LibraryItem`), `DATA-CONTENT-001` (`ContentRecord`), `DATA-CATEGORY-001` (`CategoryDefinition`), `DATA-FIELD-DEF-001` (`CustomFieldDefinition`), `DATA-FIELD-VALUE-001` (`CustomFieldValue`), `DATA-OVERRIDE-001` (`UserOverride`), `DATA-ATTACHMENT-001` (`Attachment`), `DATA-SMART-RULE-001` (`SmartListRule`) | `PS-CAPTURE-001`, `PS-SMART-001` | `AX-ERROR-001` | `TEST-LIB-*` | required |
 | `SOFA-ORG-045` | `DT-SHELL-002`, `DT-LIB-002` | `FLOW-DT-SEARCH-001` | `DATA-CONTENT-001` (`ContentRecord`), `DATA-LIBRARY-ITEM-001` (`LibraryItem`), `DATA-PROVIDER-SNAPSHOT-001` (`ProviderSnapshot`), `DATA-EXTERNAL-ID-001` (`ExternalIdentifier`) | `PS-CAPTURE-001` | `AX-FOCUS-001` | `TEST-LIB-*`, `TEST-PERF-*` | required |
 | `SOFA-ORG-046` | `DT-SHELL-002`, `DT-LIB-002` | `FLOW-DT-SEARCH-001` | `DATA-CONTENT-001` (`ContentRecord`), `DATA-LIBRARY-ITEM-001` (`LibraryItem`), `DATA-PROVIDER-SNAPSHOT-001` (`ProviderSnapshot`), `DATA-EXTERNAL-ID-001` (`ExternalIdentifier`) | `PS-CAPTURE-001` | `AX-FOCUS-001` | `TEST-LIB-*`, `TEST-PERF-*` | required |
@@ -128,7 +207,7 @@ references those contracts and does not redefine them.
 | `SOFA-ORG-058` | `DT-DATA-002`, `DT-RATING-001`, `DT-RATING-002`, `DT-RATING-003`, `DT-NOTE-001` | `FLOW-DT-RATING-001` | `DATA-IMPORT-ARTIFACT-001` (`ImportArtifact`), `DATA-IMPORT-SESSION-001` (`ImportSession`), `DATA-IMPORT-ROW-001` (`ImportRow`), `DATA-RATING-EVENT-001` (`RatingEvent`), `DATA-PROVIDER-SHADOW-001` (`ProviderShadow`), `DATA-OUTBOX-ENTRY-001` (`OutboxEntry`), `DATA-APP-SETTINGS-001` (`AppSettings`), `DATA-NOTE-001` (`PrivateNote`), `DATA-ATTACHMENT-001` (`Attachment`) | `PS-IMPORT-002` through `PS-IMPORT-003`, `PS-CUSTOMIZE-001`, `PS-RATING-001`, `PS-NOTE-001` | `AX-PROGRESS-001` | `TEST-LIB-*`, `TEST-TRAKT-*`, `TEST-RATING-*`, `TEST-NOTE-*` | improve: stable raw scale |
 | `SOFA-ORG-059` | `DT-DATA-002`, `DT-NOTE-001` | `FLOW-DT-NOTE-001` | `DATA-IMPORT-ARTIFACT-001` (`ImportArtifact`), `DATA-IMPORT-SESSION-001` (`ImportSession`), `DATA-IMPORT-ROW-001` (`ImportRow`), `DATA-NOTE-001` (`PrivateNote`), `DATA-ATTACHMENT-001` (`Attachment`) | `PS-IMPORT-002` through `PS-IMPORT-003`, `PS-NOTE-001` | `AX-TEXT-001` | `TEST-LIB-*`, `TEST-PRIVACY-*`, `TEST-NOTE-*` | required |
 | `SOFA-ORG-060` | `DT-LIB-009`, `DT-NOTE-001` | `FLOW-DT-NOTE-001` | `DATA-LIST-001` (`DowntimeList`), `DATA-LIST-ENTRY-001` (`ListEntry`), `DATA-PILE-ENTRY-001` (`PileEntry`), `DATA-APP-SETTINGS-001` (`AppSettings`), `DATA-NOTE-001` (`PrivateNote`), `DATA-ATTACHMENT-001` (`Attachment`) | `PS-TXN-001`, `PS-NOTE-001` | `AX-TEXT-001` | `TEST-LIB-*`, `TEST-PRIVACY-*`, `TEST-NOTE-*` | required |
-| `SOFA-ORG-061` | `DT-RATING-003`, `DT-NOTE-001`, `DT-SYNC-002` | `FLOW-DT-RATING-001` | `DATA-RATING-EVENT-001` (`RatingEvent`), `DATA-APP-SETTINGS-001` (`AppSettings`), `DATA-NOTE-001` (`PrivateNote`), `DATA-ATTACHMENT-001` (`Attachment`), `DATA-OUTBOX-ENTRY-001` (`OutboxEntry`) | domain contract, `PS-RATING-001`, `PS-NOTE-001` | `AX-TV-001` | `TEST-LIB-*`, `TEST-RATING-*`, `TEST-NOTE-*` | resolve Sofa gap; no social review |
+| `SOFA-ORG-061` | `DT-RATING-003`, `DT-NOTE-001`, `DT-SYNC-002` | `FLOW-DT-RATING-001` | `DATA-RATING-EVENT-001` (`RatingEvent`), `DATA-APP-SETTINGS-001` (`AppSettings`), `DATA-NOTE-001` (`PrivateNote`), `DATA-ATTACHMENT-001` (`Attachment`), `DATA-OUTBOX-ENTRY-001` (`OutboxEntry`) | domain contract, `PS-RATING-001`, `PS-NOTE-001` | `AX-TV-001` | `TEST-LIB-*`, `TEST-RATING-*`, `TEST-NOTE-*` | private note/review remains private and has no social publication path |
 | `SOFA-TRACK-001` | `DT-TRACK-001` | `FLOW-DT-TRACK-001` | `DATA-TRACK-CONFIG-001` (`TrackingConfiguration`), `DATA-TRACK-SESSION-001` (`TrackingSession`) | `PS-TRACK-001`, `PS-PROGRESS-001` | `AX-PROGRESS-001` | `TEST-TRACK-*` | required |
 | `SOFA-TRACK-002` | `DT-TRACK-002` | `FLOW-DT-TRACK-001` | `DATA-TRACK-SESSION-001` (`TrackingSession`) | `PS-TRACK-001`, `PS-COMPLETE-001` | `AX-PROGRESS-001` | `TEST-TRACK-*` | required |
 | `SOFA-TRACK-003` | `DT-TRACK-003` | `FLOW-DT-TRACK-001` | `DATA-LOG-EVENT-001` (`LogEvent`) | `PS-QUICKLOG-001` | `AX-PROGRESS-001` | `TEST-TRACK-*` | required |
@@ -167,7 +246,7 @@ references those contracts and does not redefine them.
 | `SOFA-PLAYER-001` | `DT-PLAYER-001` | `FLOW-DT-PLAYER-FOLLOW-001` | `DATA-PODCAST-SHOW-001` (`PodcastShow`), `DATA-PODCAST-EPISODE-001` (`PodcastEpisode`), `DATA-PODCAST-SUBSCRIPTION-001` (`PodcastSubscription`), `DATA-EXTERNAL-ID-001` (`ExternalIdentifier`), `DATA-PROVIDER-SNAPSHOT-001` (`ProviderSnapshot`) | `PS-PLAYER-001`, `PS-PLAYER-002` | `AX-PLAYER-001` | `TEST-PLAYER-*`, `TEST-PRIVACY-*` | required destination |
 | `SOFA-PLAYER-002` | `DT-PLAYER-001`, `DT-PLAYER-002`, `DT-SYS-006` | `FLOW-DT-PLAYER-FOLLOW-001` | `DATA-PODCAST-SHOW-001` (`PodcastShow`), `DATA-PODCAST-EPISODE-001` (`PodcastEpisode`), `DATA-PODCAST-SUBSCRIPTION-001` (`PodcastSubscription`), `DATA-EXTERNAL-ID-001` (`ExternalIdentifier`), `DATA-PROVIDER-SNAPSHOT-001` (`ProviderSnapshot`), `DATA-QUEUE-ENTRY-001` (`QueueEntry`), `DATA-PLAYLIST-001` (`Playlist`), `DATA-BACKGROUND-TASK-001` (`BackgroundTask`) | `PS-PLAYER-001`, `PS-PLAYER-002`, `PS-PLAYER-POLICY-001`, `PS-QUEUE-001` | `AX-PLAYER-001` | `TEST-PLAYER-*`, `TEST-PRIVACY-*` | required destination |
 | `SOFA-PLAYER-003` | `DT-PLAYER-006`, `DT-PLAYER-008` | `FLOW-DT-PLAYER-FOLLOW-001` | `DATA-PODCAST-SUBSCRIPTION-001` (`PodcastSubscription`), `DATA-QUEUE-ENTRY-001` (`QueueEntry`), `DATA-DOWNLOAD-ASSET-001` (`DownloadAsset`), `DATA-PLAYBACK-STATE-001` (`PlaybackState`), `DATA-LOG-EVENT-001` (`LogEvent`) | `PS-PLAYER-001`, `PS-PLAYER-002`, `PS-PLAYER-POLICY-001`, `PS-QUEUE-001` | `AX-PLAYER-001` | `TEST-PLAYER-*`, `TEST-PRIVACY-*` | required destination |
-| `SOFA-PLAYER-004` | `DT-PLAYER-004`, `DT-PLAYER-007` | `FLOW-DT-PLAYER-001` | `DATA-PLAYBACK-STATE-001` (`PlaybackState`), `DATA-PODCAST-SUBSCRIPTION-001` (`PodcastSubscription`), `DATA-APP-SETTINGS-001` (`AppSettings`), `DATA-PODCAST-EPISODE-001` (`PodcastEpisode`), `DATA-NOTE-001` (`PrivateNote`) | `PS-PLAYER-003`, `PS-PLAYER-POLICY-001`, `PS-AUDIO-001`, `PS-ENTITLEMENT-001` | `AX-PLAYER-001`, `AX-MOTION-001` | `TEST-PLAYER-*` | required destination |
+| `SOFA-PLAYER-004` | `DT-PLAYER-004`, `DT-PLAYER-007`, `DT-SYS-008` | `FLOW-DT-PLAYER-001` | `DATA-PLAYBACK-STATE-001` (`PlaybackState`), `DATA-PODCAST-SUBSCRIPTION-001` (`PodcastSubscription`), `DATA-APP-SETTINGS-001` (`AppSettings`), `DATA-PODCAST-EPISODE-001` (`PodcastEpisode`), `DATA-NOTE-001` (`PrivateNote`) | `PS-PLAYER-003`, `PS-PLAYER-POLICY-001`, `PS-AUDIO-001`, `PS-PURCHASE-001` | `AX-PLAYER-001`, `AX-MOTION-001` | `TEST-PLAYER-*` | roadmap destination; every function remains free |
 | `SOFA-PLAYER-005` | `DT-PLAYER-003`, `DT-PLAYER-007` | `FLOW-DT-PLAYER-001` | `DATA-PLAYBACK-STATE-001` (`PlaybackState`), `DATA-PODCAST-EPISODE-001` (`PodcastEpisode`), `DATA-NOTE-001` (`PrivateNote`), `DATA-APP-SETTINGS-001` (`AppSettings`) | `PS-PLAYBACK-001`, `PS-PLAYER-003`, `PS-PLAYER-POLICY-001` | `AX-PLAYER-001`, `AX-MOTION-001` | `TEST-PLAYER-*` | required destination |
 | `SOFA-PLAYER-006` | `DT-PLAYER-007`, `DT-SYS-006` | `FLOW-DT-PLAYER-001` | `DATA-PODCAST-EPISODE-001` (`PodcastEpisode`), `DATA-PLAYBACK-STATE-001` (`PlaybackState`), `DATA-NOTE-001` (`PrivateNote`), `DATA-APP-SETTINGS-001` (`AppSettings`), `DATA-BACKGROUND-TASK-001` (`BackgroundTask`) | `PS-PLAYER-003` | `AX-PLAYER-001`, `AX-MOTION-001` | `TEST-PLAYER-*` | required destination |
 | `SOFA-PLAYER-007` | `DT-PLAYER-004`, `DT-PLAYER-007` | `FLOW-DT-PLAYER-001` | `DATA-PLAYBACK-STATE-001` (`PlaybackState`), `DATA-PODCAST-SUBSCRIPTION-001` (`PodcastSubscription`), `DATA-APP-SETTINGS-001` (`AppSettings`), `DATA-PODCAST-EPISODE-001` (`PodcastEpisode`), `DATA-NOTE-001` (`PrivateNote`) | `PS-PLAYER-POLICY-001`, `PS-PLAYER-RESUME-001`, `PS-AUDIO-001` | `AX-PLAYER-001`, `AX-MOTION-001` | `TEST-PLAYER-*` | required destination |
@@ -213,8 +292,8 @@ references those contracts and does not redefine them.
 | `SOFA-PLAN-021` | `DT-PLAN-003` | `FLOW-DT-PLAN-TASK-001` | `DATA-PLANNER-ENTRY-001` (`PlannerEntry`), `DATA-REMINDER-001` (`Reminder`) | `PS-REMINDER-001` | `AX-PLAN-001` | `TEST-PLAN-*` | required destination |
 | `SOFA-PLAN-022` | `DT-PLAN-001`, `DT-DATA-007` | `FLOW-DT-PLAN-NOTE-001` | `DATA-PLANNER-ENTRY-001` (`PlannerEntry`), `DATA-ATTACHMENT-001` (`Attachment`), `DATA-IMPORT-ARTIFACT-001` (`ImportArtifact`) | `PS-PLAN-001` | `AX-TEXT-001` | `TEST-PLAN-*` | required destination |
 | `SOFA-PLAN-023` | `DT-PLAN-001`, `DT-PLAN-002` | `FLOW-DT-PLAN-NOTE-001` | `DATA-PLANNER-ENTRY-001` (`PlannerEntry`) | `PS-PLAN-001`, `PS-QUERY-001` | `AX-TEXT-001` | `TEST-PLAN-*` | required destination |
-| `SOFA-PLAN-024` | `DT-SYS-007` | `FLOW-DT-PLAN-SUMMARY-001` | `DATA-APP-SETTINGS-001` (`AppSettings`) | `PS-AI-001` | `AX-COGNITIVE-001` | `TEST-PLAN-*`, `TEST-PRIVACY-*` | required destination with fallback |
-| `SOFA-PLAN-025` | `DT-SYS-007` | `FLOW-DT-PLAN-SUMMARY-001` | `DATA-APP-SETTINGS-001` (`AppSettings`) | `PS-AI-001` | `AX-COGNITIVE-001` | `TEST-PLAN-*`, `TEST-PRIVACY-*` | required destination with fallback |
+| `SOFA-PLAN-024` | none in current milestone | deferred `FLOW-DT-PLAN-SUMMARY-001` | `DATA-APP-SETTINGS-001` (`AppSettings`) | future reference `PS-AI-001` | `AX-COGNITIVE-001` | conditional future `TEST-PLAN-*`, `TEST-PRIVACY-*` | deferred by `DEC-INTELLIGENCE-001` |
+| `SOFA-PLAN-025` | none in current milestone | deferred `FLOW-DT-PLAN-SUMMARY-001` | `DATA-APP-SETTINGS-001` (`AppSettings`) | future reference `PS-AI-001` | `AX-COGNITIVE-001` | conditional future `TEST-PLAN-*`, `TEST-PRIVACY-*` | deferred by `DEC-INTELLIGENCE-001` |
 | `SOFA-PLAN-026` | `DT-SYS-002` | `FLOW-DT-SETTINGS-001`, `FLOW-DT-INTENT-001` | `DATA-APP-SETTINGS-001` (`AppSettings`) | platform adapter | `AX-NAV-001` | `TEST-PLAN-*`, `TEST-SYSTEM-*` | required destination |
 | `SOFA-PLAN-027` | `DT-PLAN-001`, `DT-SYS-003` | `FLOW-DT-SETTINGS-001`, `FLOW-DT-INTENT-001` | `DATA-PLANNER-ENTRY-001` (`PlannerEntry`), `DATA-APP-SETTINGS-001` (`AppSettings`) | `PS-INTENT-001` | `AX-NAV-001` | `TEST-PLAN-*`, `TEST-SYSTEM-*` | required destination |
 | `SOFA-LOG-001` | `DT-LOG-001`, `DT-LOG-003` | `FLOW-DT-LOG-001` | `DATA-LOG-EVENT-001` (`LogEvent`), `DATA-TOMBSTONE-001` (`Tombstone`) | `PS-LOG-001` | `AX-PROGRESS-001` | `TEST-LOG-*` | required; event model differs |
@@ -232,9 +311,9 @@ references those contracts and does not redefine them.
 | `SOFA-LOG-013` | `DT-LOG-005` | `FLOW-DT-STATS-001` | `DATA-LOG-EVENT-001` (`LogEvent`) | `PS-STATS-001` | `AX-CHART-001` | `TEST-LOG-*`, `TEST-PERF-*` | required destination |
 | `SOFA-LOG-014` | `DT-LIB-008`, `DT-LOG-005` | `FLOW-DT-STATS-001` | `DATA-TAG-001` (`Tag`), `DATA-FIELD-DEF-001` (`CustomFieldDefinition`), `DATA-FIELD-VALUE-001` (`CustomFieldValue`), `DATA-CATEGORY-001` (`CategoryDefinition`), `DATA-LOG-EVENT-001` (`LogEvent`) | `PS-STATS-001` | `AX-CHART-001` | `TEST-LOG-*`, `TEST-PERF-*` | required destination |
 | `SOFA-LOG-015` | `DT-TRACK-001`, `DT-LOG-001`, `DT-LOG-004` | `FLOW-DT-REPEAT-001` | `DATA-TRACK-CONFIG-001` (`TrackingConfiguration`), `DATA-TRACK-SESSION-001` (`TrackingSession`), `DATA-LOG-EVENT-001` (`LogEvent`) | `PS-REPEAT-001` | `AX-COGNITIVE-001` | `TEST-LOG-*` | resolve Sofa storage ambiguity |
-| `SOFA-DATA-001` | `DT-SYNC-002` | `FLOW-DT-CLOUD-001` | `DATA-APP-SETTINGS-001` (`AppSettings`), `DATA-OUTBOX-ENTRY-001` (`OutboxEntry`) | `PS-BOOT-001`, `PS-CLOUD-001` through `PS-CLOUD-003` | `AX-SYNC-001` | `TEST-CLOUD-*` | required; topology spike |
-| `SOFA-DATA-002` | `DT-SHELL-005`, `DT-SYNC-006` | `FLOW-DT-CLOUD-001` | `DATA-SYNC-OPERATION-001` (`SyncOperation`), `DATA-OUTBOX-ENTRY-001` (`OutboxEntry`), `DATA-DEVICE-STATE-001` (`DeviceState`) | `PS-BOOT-001`, `PS-CLOUD-001` through `PS-CLOUD-003` | `AX-SYNC-001` | `TEST-CLOUD-*` | required; topology spike |
-| `SOFA-DATA-003` | `DT-SHELL-005`, `DT-SYNC-004`, `DT-SYNC-006`, `DT-SYNC-010` | `FLOW-DT-CLOUD-001` | `DATA-SYNC-OPERATION-001` (`SyncOperation`), `DATA-OUTBOX-ENTRY-001` (`OutboxEntry`), `DATA-DEVICE-STATE-001` (`DeviceState`), `DATA-SYNC-CONFLICT-001` (`SyncConflict`) | `PS-BOOT-001`, `PS-CLOUD-001` through `PS-CLOUD-003`, `PS-CONFLICT-001` | `AX-SYNC-001` | `TEST-CLOUD-*` | required; topology spike |
+| `SOFA-DATA-001` | `DT-SYNC-002` | `FLOW-DT-CLOUD-001` | `DATA-APP-SETTINGS-001` (`AppSettings`), `DATA-OUTBOX-ENTRY-001` (`OutboxEntry`) | `PS-BOOT-001`, `PS-CLOUD-001` through `PS-CLOUD-003` | `AX-SYNC-001` | `TEST-CLOUD-*` | required; selected topology validation |
+| `SOFA-DATA-002` | `DT-SHELL-005`, `DT-SYNC-006` | `FLOW-DT-CLOUD-001` | `DATA-SYNC-OPERATION-001` (`SyncOperation`), `DATA-OUTBOX-ENTRY-001` (`OutboxEntry`), `DATA-DEVICE-STATE-001` (`DeviceState`) | `PS-BOOT-001`, `PS-CLOUD-001` through `PS-CLOUD-003` | `AX-SYNC-001` | `TEST-CLOUD-*` | required; selected topology validation |
+| `SOFA-DATA-003` | `DT-SHELL-005`, `DT-SYNC-004`, `DT-SYNC-006`, `DT-SYNC-010` | `FLOW-DT-CLOUD-001` | `DATA-SYNC-OPERATION-001` (`SyncOperation`), `DATA-OUTBOX-ENTRY-001` (`OutboxEntry`), `DATA-DEVICE-STATE-001` (`DeviceState`), `DATA-SYNC-CONFLICT-001` | `PS-BOOT-001`, `PS-CLOUD-001` through `PS-CLOUD-003`, `PS-CONFLICT-001` | `AX-SYNC-001` | `TEST-CLOUD-*` | required; selected explicit topology still requires validation |
 | `SOFA-DATA-004` | `DT-DATA-001`, `DT-DATA-002` | `FLOW-DT-IMPORT-001` | `DATA-IMPORT-ARTIFACT-001` (`ImportArtifact`), `DATA-IMPORT-SESSION-001` (`ImportSession`), `DATA-IMPORT-ROW-001` (`ImportRow`) | `PS-IMPORT-001`, `PS-TRAKT-001` | `AX-IMPORT-001` | `TEST-IMPORT-*`, `TEST-TRAKT-*` | improve: Trakt also optional sync |
 | `SOFA-DATA-005` | `DT-DATA-002`, `DT-SYNC-007`, `DT-SYNC-008`, `DT-SYNC-009` | `FLOW-DT-IMPORT-001` | `DATA-IMPORT-ARTIFACT-001` (`ImportArtifact`), `DATA-IMPORT-SESSION-001` (`ImportSession`), `DATA-IMPORT-ROW-001` (`ImportRow`), `DATA-EXTERNAL-ACCOUNT-001` (`ExternalAccount`), `DATA-SYNC-CURSOR-001` (`SyncCursor`), `DATA-SYNC-OPERATION-001` (`SyncOperation`) | `PS-IMPORT-001`, `PS-TRAKT-001` through `PS-TRAKT-003` | `AX-IMPORT-001` | `TEST-IMPORT-*`, `TEST-TRAKT-*` | improve: Trakt also optional sync |
 | `SOFA-DATA-006` | `DT-DATA-003` | `FLOW-DT-IMPORT-001` | `DATA-IMPORT-ARTIFACT-001` (`ImportArtifact`), `DATA-IMPORT-SESSION-001` (`ImportSession`), `DATA-IMPORT-ROW-001` (`ImportRow`), `DATA-IMPORT-MUTATION-001` (`ImportMutation`) | `PS-IMPORT-001` through `PS-IMPORT-003` | `AX-IMPORT-001` | `TEST-IMPORT-*` | required and strengthened |
@@ -255,14 +334,14 @@ references those contracts and does not redefine them.
 | `SOFA-DATA-021` | `DT-DATA-005` | `FLOW-DT-BACKUP-001` | `DATA-IMPORT-ARTIFACT-001` (`ImportArtifact`), `DATA-IMPORT-SESSION-001` (`ImportSession`), `DATA-IMPORT-MUTATION-001` (`ImportMutation`), `DATA-DEVICE-STATE-001` (`DeviceState`), `DATA-BACKGROUND-TASK-001` (`BackgroundTask`), `DATA-APP-SETTINGS-001` (`AppSettings`), `DATA-RECOVERY-POINT-001` (`RecoveryPoint`), `DATA-STORE-OPERATION-001` (`StoreOperationReservation`) | `PS-BACKUP-001`, `PS-BACKUP-SCHEDULE-001` | `AX-ERROR-001` | `TEST-BACKUP-*` | decision: explicit policy |
 | `SOFA-DATA-022` | `DT-DATA-008`, `DT-SYNC-005` | `FLOW-DT-DELETE-ALL-001` | `DATA-LIBRARY-ITEM-001` (`LibraryItem`), `DATA-TOMBSTONE-001` (`Tombstone`), `DATA-DEVICE-STATE-001` (`DeviceState`), `DATA-OUTBOX-ENTRY-001` (`OutboxEntry`), `DATA-RECOVERY-POINT-001` (`RecoveryPoint`), `DATA-STORE-OPERATION-001` (`StoreOperationReservation`) | `PS-ERASE-001` | `AX-DELETE-001` | `TEST-BACKUP-*`, `TEST-PRIVACY-*` | required, strongly scoped |
 | `SOFA-DATA-023` | `DT-DATA-005`, `DT-SYNC-006` | `FLOW-DT-RESTORE-001` | `DATA-IMPORT-ARTIFACT-001` (`ImportArtifact`), `DATA-IMPORT-SESSION-001` (`ImportSession`), `DATA-IMPORT-MUTATION-001` (`ImportMutation`), `DATA-DEVICE-STATE-001` (`DeviceState`), `DATA-OUTBOX-ENTRY-001` (`OutboxEntry`), `DATA-RECOVERY-POINT-001` (`RecoveryPoint`), `DATA-STORE-OPERATION-001` (`StoreOperationReservation`) | `PS-RESTORE-001`, `PS-CLOUD-002` | `AX-SYNC-001` | `TEST-CLOUD-*`, `TEST-BACKUP-*` | required |
-| `SOFA-DATA-024` | `DT-SYNC-002`, `DT-SYS-008` | `FLOW-DT-ENTITLEMENT-001` | `DATA-APP-SETTINGS-001` (`AppSettings`), `DATA-OUTBOX-ENTRY-001` (`OutboxEntry`) | `PS-ENTITLEMENT-001` | `AX-ERROR-001` | `TEST-SYSTEM-*` | decision; never share data |
-| `SOFA-DATA-025` | `DT-SYNC-002` | none | `DATA-APP-SETTINGS-001` (`AppSettings`), `DATA-OUTBOX-ENTRY-001` (`OutboxEntry`), `DATA-LIST-001` (`DowntimeList`), `DATA-LIST-ENTRY-001` (`ListEntry`) | none | none | `TEST-PRIVACY-*` | excluded: shared lists |
-| `SOFA-SYS-001` | `DT-SYS-004` | `FLOW-DT-WIDGET-001` | `DATA-APP-SETTINGS-001` (`AppSettings`) | `PS-PRIVACY-001` | `AX-PRIVACY-001`, `AX-NAV-001`, `AX-VOICEOVER-001` | `TEST-SYSTEM-*`, `TEST-PRIVACY-*` | required |
-| `SOFA-SYS-002` | `DT-SYS-004` | `FLOW-DT-WIDGET-001` | `DATA-APP-SETTINGS-001` (`AppSettings`) | `PS-PRIVACY-001` | `AX-PRIVACY-001`, `AX-NAV-001`, `AX-VOICEOVER-001` | `TEST-SYSTEM-*`, `TEST-PRIVACY-*` | required |
-| `SOFA-SYS-003` | `DT-TRACK-004`, `DT-TV-004`, `DT-SYS-004` | `FLOW-DT-WIDGET-001` | `DATA-TRACK-SESSION-001` (`TrackingSession`), `DATA-PROGRESS-EVENT-001` (`ProgressEvent`), `DATA-CHECKPOINT-001` (`Checkpoint`), `DATA-CHECKPOINT-COMPLETION-001` (`CheckpointCompletion`), `DATA-APP-SETTINGS-001` (`AppSettings`) | `PS-PRIVACY-001` | `AX-PRIVACY-001`, `AX-NAV-001`, `AX-VOICEOVER-001` | `TEST-SYSTEM-*`, `TEST-PRIVACY-*` | required |
-| `SOFA-SYS-004` | `DT-SYS-003`, `DT-SYS-004` | `FLOW-DT-WIDGET-001` | `DATA-APP-SETTINGS-001` (`AppSettings`) | `PS-PRIVACY-001`, `PS-INTENT-001` | `AX-PRIVACY-001`, `AX-NAV-001`, `AX-VOICEOVER-001` | `TEST-SYSTEM-*`, `TEST-PRIVACY-*` | required |
-| `SOFA-SYS-005` | `DT-SYS-004` | `FLOW-DT-WIDGET-001` | `DATA-APP-SETTINGS-001` (`AppSettings`) | `PS-PRIVACY-001` | `AX-PRIVACY-001`, `AX-NAV-001`, `AX-VOICEOVER-001` | `TEST-SYSTEM-*`, `TEST-PRIVACY-*` | required |
-| `SOFA-SYS-006` | `DT-SYS-004` | `FLOW-DT-CONTROL-001` | `DATA-APP-SETTINGS-001` (`AppSettings`) | `PS-INTENT-001` | `AX-PRIVACY-001`, `AX-NAV-001`, `AX-VOICEOVER-001` | `TEST-SYSTEM-*` | required |
+| `SOFA-DATA-024` | `DT-SYNC-002`, `DT-SYS-008` | `FLOW-DT-PURCHASE-001` | `DATA-APP-SETTINGS-001` (`AppSettings`), `DATA-OUTBOX-ENTRY-001` (`OutboxEntry`) | `PS-PURCHASE-001` | `AX-ERROR-001` | `TEST-SYSTEM-*` | adapt: purchases never share data or gate functionality |
+| `SOFA-DATA-025` | `DT-DATA-009` | `FLOW-DT-LIST-SEND-001`, `FLOW-DT-LIST-IMPORT-001` | `DATA-LIST-PACKAGE-001` (`ListPackage`), `DATA-LIST-001` (`DowntimeList`), `DATA-LIBRARY-ITEM-001` (`LibraryItem`) | `PS-LIST-PACKAGE-001` | `AX-IMPORT-001`, `AX-ERROR-001` | `TEST-LIST-PACKAGE-*` | adapt removed synchronized sharing into a versioned independent recipient-owned copy with no update channel |
+| `SOFA-SYS-001` | `DT-SYS-004` | `FLOW-DT-WIDGET-001` | `DATA-APP-SETTINGS-001` (`AppSettings`) | `PS-PRIVACY-001` | `AX-PRIVACY-001`, `AX-NAV-001`, `AX-VOICEOVER-001` | `TEST-SYSTEM-*`, `TEST-PRIVACY-*` | decision: `DEC-SYSTEM-EXTENSIONS-001`; absent until approved |
+| `SOFA-SYS-002` | `DT-SYS-004` | `FLOW-DT-WIDGET-001` | `DATA-APP-SETTINGS-001` (`AppSettings`) | `PS-PRIVACY-001` | `AX-PRIVACY-001`, `AX-NAV-001`, `AX-VOICEOVER-001` | `TEST-SYSTEM-*`, `TEST-PRIVACY-*` | decision: `DEC-SYSTEM-EXTENSIONS-001`; absent until approved |
+| `SOFA-SYS-003` | `DT-TRACK-004`, `DT-TV-004`, `DT-SYS-004` | `FLOW-DT-WIDGET-001` | `DATA-TRACK-SESSION-001` (`TrackingSession`), `DATA-PROGRESS-EVENT-001` (`ProgressEvent`), `DATA-CHECKPOINT-001` (`Checkpoint`), `DATA-CHECKPOINT-COMPLETION-001` (`CheckpointCompletion`), `DATA-APP-SETTINGS-001` (`AppSettings`) | `PS-PRIVACY-001` | `AX-PRIVACY-001`, `AX-NAV-001`, `AX-VOICEOVER-001` | `TEST-SYSTEM-*`, `TEST-PRIVACY-*` | decision: `DEC-SYSTEM-EXTENSIONS-001`; tracking remains required, widget projection absent until approved |
+| `SOFA-SYS-004` | `DT-SYS-003`, `DT-SYS-004` | `FLOW-DT-WIDGET-001` | `DATA-APP-SETTINGS-001` (`AppSettings`) | `PS-PRIVACY-001`, `PS-INTENT-001` | `AX-PRIVACY-001`, `AX-NAV-001`, `AX-VOICEOVER-001` | `TEST-SYSTEM-*`, `TEST-PRIVACY-*` | partial: main-app deep link required; widget route decision-gated by `DEC-SYSTEM-EXTENSIONS-001` |
+| `SOFA-SYS-005` | `DT-SYS-004` | `FLOW-DT-WIDGET-001` | `DATA-APP-SETTINGS-001` (`AppSettings`) | `PS-PRIVACY-001` | `AX-PRIVACY-001`, `AX-NAV-001`, `AX-VOICEOVER-001` | `TEST-SYSTEM-*`, `TEST-PRIVACY-*` | decision: `DEC-SYSTEM-EXTENSIONS-001`; absent until approved |
+| `SOFA-SYS-006` | `DT-SYS-004` | `FLOW-DT-CONTROL-001` | `DATA-APP-SETTINGS-001` (`AppSettings`) | `PS-INTENT-001` | `AX-PRIVACY-001`, `AX-NAV-001`, `AX-VOICEOVER-001` | `TEST-SYSTEM-*` | decision: `DEC-SYSTEM-EXTENSIONS-001`; no control extension until approved |
 | `SOFA-SYS-007` | `DT-SYS-003` | `FLOW-DT-INTENT-001` | `DATA-APP-SETTINGS-001` (`AppSettings`) | `PS-INTENT-001` | `AX-VOICECONTROL-001` | `TEST-SYSTEM-*`, `TEST-AX-*` | required; no watch app claim |
 | `SOFA-SYS-008` | `DT-LIB-002`, `DT-SYS-003` | `FLOW-DT-INTENT-001` | `DATA-CONTENT-001` (`ContentRecord`), `DATA-LIBRARY-ITEM-001` (`LibraryItem`), `DATA-EXTERNAL-ID-001` (`ExternalIdentifier`), `DATA-PROVIDER-SNAPSHOT-001` (`ProviderSnapshot`), `DATA-APP-SETTINGS-001` (`AppSettings`) | `PS-INTENT-001` | `AX-VOICECONTROL-001` | `TEST-SYSTEM-*`, `TEST-AX-*` | required; no watch app claim |
 | `SOFA-SYS-009` | `DT-SYS-003` | `FLOW-DT-INTENT-001` | `DATA-APP-SETTINGS-001` (`AppSettings`) | `PS-INTENT-001` | `AX-VOICECONTROL-001` | `TEST-SYSTEM-*`, `TEST-AX-*` | required; no watch app claim |
@@ -276,75 +355,96 @@ references those contracts and does not redefine them.
 | `SOFA-SYS-017` | `DT-NOTE-001`, `DT-SYS-001`, `DT-SYS-002` | `FLOW-DT-NOTE-001` | `DATA-NOTE-001` (`PrivateNote`), `DATA-ATTACHMENT-001` (`Attachment`), `DATA-THEME-PAIR-001` (`ThemePair`), `DATA-APP-SETTINGS-001` (`AppSettings`) | `PS-THEME-001`, `PS-NOTE-001` | `AX-ARTWORK-001` | `TEST-AX-*`, `TEST-NOTE-*` | original DownTimed treatment |
 | `SOFA-SYS-018` | `DT-LIB-009`, `DT-PLAYER-004`, `DT-SYS-001` | affected flows | `DATA-LIST-001` (`DowntimeList`), `DATA-LIST-ENTRY-001` (`ListEntry`), `DATA-PILE-ENTRY-001` (`PileEntry`), `DATA-APP-SETTINGS-001` (`AppSettings`), `DATA-PLAYBACK-STATE-001` (`PlaybackState`), `DATA-PODCAST-SUBSCRIPTION-001` (`PodcastSubscription`), `DATA-THEME-PAIR-001` (`ThemePair`) | `PS-RANK-001`, `PS-AUDIO-001` | `AX-TRANSPARENCY-001` | `TEST-SYSTEM-*`, `TEST-PLAYER-*` | adopt capability, not trade dress |
 
-## Canonical requirement gaps
+## Current requirement mapping coverage
 
-None. All 219 Sofa capabilities have at least one stable requirement owner in
-03. Localization is owned by `DT-SYS-009`, Trim Silence by
-`DT-PLAYER-004`, and scheduled backup destination/cadence/retention by
-`DT-DATA-005`. Future uncovered outcomes must be labeled explicitly rather
-than assigned an invented `DT-*` ID.
+All 219 Sofa source-evidence rows have a mapping disposition and reference an
+active requirement or an explicit defer/reject decision. This proves
+source-mapping coverage, not
+atomic current-feature coverage or canonical requirement stability. The
+release-one shell in 03 is normalized to Library, Enjoying, and Logbook.
+Localization is owned by `DT-SYS-009`,
+Trim Silence by `DT-PLAYER-004`, and scheduled backup
+destination/cadence/retention by `DT-DATA-005`. Future uncovered outcomes must
+be labeled explicitly rather than assigned an invented `DT-*` ID.
 
 ## Explicit exclusions and non-copy adaptations
 
 | Reference behavior | DownTimed decision | Reason |
 |---|---|---|
-| Shared/collaborative Lists | Excluded. | Single-person private product. |
-| Family Sharing | May share a future purchase entitlement only; never library data. | Entitlement is not identity or collaboration. |
+| Sofa Shared Lists | Adapt only the independent-copy outcome through `DEC-LIST-PACKAGE-001`; never restore synchronized collaboration. | A versioned recipient-owned file copy transfers data without creating an account, social graph, shared authority, or update channel. |
+| Family Sharing | May share a future cosmetic/supporter purchase only; never library data or functional access. | Purchase state is not identity, collaboration, or a capability gate. |
 | Sofa theme/icon catalog and couch identity | Excluded. | Original Bizarre identity and App Review 4.1 boundary. |
 | Sofa Custom Category hard cascade | Replaced by dependency preview, archive/trash, backup, and deliberate purge. | Prevent accidental data loss. |
 | Sofa Ingredient hard cascade | Replaced by disable/retain/migrate/retire/delete-value choices. | Field evolution must be recoverable. |
 | Sofa replace-first backup restore | Replaced by verified dry-run, pre-restore backup, atomic swap/merge, and rollback. | Restore is a high-risk mutation. |
 | Sofa one-time Trakt import only | DownTimed also supports optional two-way Trakt adapter. | Explicit requested differentiation. |
 | Sofa accessibility declaration | Not treated as a parity ceiling. | DownTimed has a stronger locked accessibility contract. |
-| Sofa paid/free split | Not copied. | `DEC-BUSINESS-001` remains independent. |
+| Sofa paid/free split | Rejected for functionality. | `DEC-BUSINESS-001` keeps all functionality free; only separately approved cosmetics/supporter purchases may exist later. |
 | Sofa internal item/log representation | Not copied. | DownTimed needs immutable events and repeatable sessions. |
 
-## Open parity decisions
+## Parity decision status
 
 | Decision | Affected capability IDs | Required resolution |
 |---|---|---|
 | `DEC-SCOPE-001` | All `SOFA-PLAYER-*` and `SOFA-PLAN-*` | **Resolved: tracker-first release one.** Player and Planner remain specified destination contracts and roadmap modules, but are outside the first implementation milestone. |
-| `DEC-SYNC-001` | `SOFA-DATA-001` through `SOFA-DATA-003`, `SOFA-DATA-023` | Managed SwiftData sync versus explicit `CKSyncEngine` after two-device spike. |
+| `DEC-SYNC-001` | `SOFA-DATA-001` through `SOFA-DATA-003`, `SOFA-DATA-023` | **Resolved:** explicit local canonical store plus `CKSyncEngine`, with private iCloud sync on by default after disclosure. `DEC-SYNC-OPTOUT-001` resolves opt-out as device-only; deleting cloud data is separate. |
 | `DEC-META-001` | `SOFA-ORG-045` through `SOFA-ORG-056`, `SOFA-TV-001`, `SOFA-TV-014` through `SOFA-TV-016`, `SOFA-PLAYER-001` through `SOFA-PLAYER-003`, `SOFA-PLAN-005` through `SOFA-PLAN-006` | Provider, cache, localization, artwork, and commercial terms per category. |
-| `DEC-BUSINESS-001` | Every Sofa availability/paywall label | DownTimed entitlement design; export/restore/accessibility can never be gated. |
+| `DEC-BUSINESS-001` | Every Sofa availability/paywall label | **Resolved:** every functional capability is free; only separately approved cosmetic themes or supporter purchases may exist later. |
+| `DEC-LIST-PACKAGE-001` | `SOFA-DATA-025` and independent list-copy outcomes | **Resolved:** versioned recipient-owned copies never synchronize; inbound Share Extension/App Group remains deferred. |
+| `DEC-INTELLIGENCE-001` | `SOFA-ORG-043`, `SOFA-PLAN-024`, `SOFA-PLAN-025` | **Resolved for current scope:** Ask DownTimed/Foundation Models integration is deferred; structured non-AI workflows remain required. |
 | `DEC-DELETE-001` | `SOFA-ORG-030`, `SOFA-ORG-037`, `SOFA-PLAYER-017`, `SOFA-DATA-019`, `SOFA-DATA-022` | Trash duration, tombstone horizon, purge proof, and backup retention. |
 | `DEC-BACKUP-001` | `SOFA-DATA-018` through `SOFA-DATA-023` | Portable backup protection, key recovery, and non-destructive failure behavior. |
-| `DEC-BACKUP-SCHEDULE-001` | `SOFA-DATA-020` through `SOFA-DATA-021` | Approved automatic-backup destination, cadence, retention, and file visibility. |
+| `DEC-BACKUP-SCHEDULE-001` | `SOFA-DATA-020` through `SOFA-DATA-021` | **Resolved:** app-owned iCloud Drive destination; at most one changed-data attempt per active day; 7 daily, 4 weekly, and 12 monthly verified points; never automatically delete the last verified compatible point. |
 | `DEC-RESTORE-ACCOUNT-001` | `SOFA-DATA-019`, `SOFA-DATA-023` | Reject cross-account restore or permit only a separately reviewed seed/import with stripped source bindings. |
 | `DEC-ERASE-RECOVERY-001` | `SOFA-DATA-022` | Require a surviving verified recovery point or permit an explicit no-recovery acknowledgement. |
 | `DEC-DEVICE-ERASE-QUARANTINE-001` | `SOFA-DATA-022` | True device erase versus an explicitly selected bounded recovery quarantine with nonterminal labeling. |
 | `DEC-ERASE-BARRIER-001` | `SOFA-DATA-022`, `SOFA-DATA-023` | Enforce a minimal noncontent generation barrier or block the offline-device anti-resurrection promise. |
 | `DEC-LOCALIZATION-001` | `SOFA-SHELL-010` | Launch languages, fallback behavior, and translation-readiness release evidence. |
 | `DEC-PLAYER-LOG-001` | `SOFA-PLAYER-026` | Default played-versus-Logbook policy and per-show override. |
-| `DEC-SEARCH-001` | `SOFA-ORG-048` through `SOFA-ORG-049` | Retain tokens/trending behavior, replace it, or omit it after live 5.2 verification. |
-| `DEC-RATING-001` | `SOFA-ORG-057`, `SOFA-ORG-058`, `SOFA-ORG-061` | Default first-party rating field versus entirely user-defined fields. |
+| `DEC-SEARCH-001` | `SOFA-ORG-048` through `SOFA-ORG-049` | **Resolved:** local-first grouped search with typed filters and category browsing; omit a generic Trending lane until separately approved provider, terms, privacy, disabled-state, and user-job evidence exist. |
+| `DEC-RATING-001` | `SOFA-ORG-057`, `SOFA-ORG-058`, `SOFA-ORG-061` | **Resolved:** optional private five-star rating with half-star increments and auditable raw value, scale, target, source, provenance, and correction history. |
 
 ## Gap summary before implementation
 
-1. All 219 Sofa capabilities are mapped, but none is implemented natively.
-2. Persistence topology and identity hierarchy are schema blockers.
-3. Player and Planner are modeled destination contracts outside the
+1. All 219 Sofa source-evidence rows are mapped. The native foundation exists,
+   but no atomic comparator outcome is recorded as verification-grade in this
+   matrix.
+2. The 219 rows are not a parity denominator. The 35 known bundled parents are
+   now decomposed into 208 children, but the other 184 Sofa parents still need
+   atomicity review and lifecycle normalization. TV Time's 137 and Konsensus's
+   147 persisted children are lower-bound provisional audits, not admitted
+   current denominators. No deduplicated cross-comparator total is frozen.
+3. The explicit local-store plus `CKSyncEngine` topology, with private iCloud
+   sync on by default after disclosure, is canonical. Opt-out is device-only;
+   separate cloud-data deletion retains its own authorization contract.
+4. Player and Planner are modeled destination contracts outside the
    tracker-first first milestone; they are not release-one blockers.
-4. Provider selection and commercial/cache rules are unresolved across every
+5. Provider selection and commercial/cache rules are unresolved across every
    searchable category.
-5. Sofa's current documentation contradicts itself on search, progress
-   entitlement, podcast logging, backup scheduling, and several internal
+6. Sofa's current documentation contradicts itself on search, progress
+   availability, podcast logging, backup scheduling, and several internal
    repeat semantics. DownTimed requirements above resolve or isolate these
    rather than inheriting ambiguity.
-6. Accessibility, recoverable deletion, event history, import rollback,
+7. Accessibility, recoverable deletion, event history, import rollback,
    account changes, and explicit sync state intentionally exceed the observed
    Sofa baseline.
-7. “Parity complete” remains forbidden until each mapped test family has a
+8. `DEC-PRIVATE-ONLY-001` rejects every Community/account/social-publication
+   outcome. File 17 is historical only; private records remain canonical and
+   list transfer produces independent recipient-owned copies.
+9. “Parity complete” remains forbidden until each atomic current outcome has a
    passing native implementation on the relevant platform and configuration.
 
 ## Matrix maintenance rule
 
 When Sofa ships a new release:
 
-1. add or amend `SOFA-*` rows in the inventory with current evidence;
+1. add or amend `SOFA-*` source parents and corresponding child rows in the
+   [parity evidence ledger](16-comparator-parity-ledger.md) with an exact atomic
+   user outcome, source lifecycle, evidence references, and entitlement state;
 2. update affected flows in the Sofa atlas;
 3. add the new IDs to this coverage ledger and mapping;
 4. choose required, adapted, excluded, decision, or research disposition;
 5. map the capability to a DownTimed requirement, owner, pseudocode contract,
    accessibility rule, and executable test;
-6. never move a row to verified merely because the UI exists.
+6. never count removed or contradicted evidence as a positive current feature;
+7. never move a row to verified merely because the UI exists.

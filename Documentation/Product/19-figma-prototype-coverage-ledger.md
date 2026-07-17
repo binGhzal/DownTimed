@@ -2,7 +2,7 @@
 
 <!-- markdownlint-disable MD013 MD060 -->
 
-Status: living traceability record; not prototype approval and not runtime evidence
+Status: approved implementation direction and living traceability record; not runtime evidence
 
 Evidence date: 2026-07-15
 
@@ -20,7 +20,10 @@ The requirements remain owned by:
 - [09 DownTimed flow atlas](09-downtimed-flow-atlas.md); and
 - [18 iPad experience blueprint](18-ipad-experience-blueprint.md).
 
-This file cannot resolve an open `DEC-*` choice, reduce a required flow, authorize Swift implementation, or replace simulator, physical-device, accessibility, persistence, and test evidence.
+This file cannot resolve an open `DEC-*` choice, reduce a required flow, or
+replace simulator, physical-device, accessibility, persistence, and test
+evidence. The user approved the product direction and authorized SwiftUI
+implementation; bounded rows still retain their exact evidence status.
 
 ## Status vocabulary
 
@@ -30,7 +33,10 @@ This file cannot resolve an open `DEC-*` choice, reduce a required flow, authori
 | **In progress** | Current Figma work represents the requirement, but at least one applicable connection, alternate, inspection, decision gate, or Present-mode check remains. |
 | **Verified** | The exact bounded claim was inspected in the named current frame or graph and every check stated in that row passed. A bounded verified claim does not imply prototype approval. |
 
-No release-one screen or flow is user-approved merely because a bounded row is **Verified**. Explicit prototype approval remains a separate gate.
+No release-one screen or flow becomes runtime-verified merely because a bounded
+row is **Verified**. Explicit product-direction approval was recorded on
+2026-07-15; incomplete Present-mode and runtime checks remain open evidence,
+not an implementation pause.
 
 ## Current Figma source and evidence boundary
 
@@ -305,8 +311,7 @@ A visible control is not a completed flow. **In progress** below means the requi
 | `DEC-META-001` | Keep provider sections replaceable; do not present one metadata provider as final. |
 | `DEC-IDENTITY-002` and `DT-LIB-003` gate | Show evidence and explicit review without inventing a confidence score, automatic merge, or generic keep-both result. |
 | `DEC-DELETE-001`, `DEC-ERASE-RECOVERY-001`, `DEC-DEVICE-ERASE-QUARANTINE-001`, `DEC-ERASE-BARRIER-001` | Do not freeze Trash duration, permanent-delete copy, recovery promises, or cross-device erase behavior. |
-| `DEC-BACKUP-001`, `DEC-BACKUP-SCHEDULE-001`, `DEC-RESTORE-ACCOUNT-001` | Do not promise encryption, schedule, retention, key recovery, or automatic cross-account restore. |
-| `DEC-SEARCH-001` | Local-first search is required; do not add trending or unapproved search-token behavior. |
+| `DEC-BACKUP-001`, `DEC-RESTORE-ACCOUNT-001` | Apply the approved schedule and retention policy, but do not invent encryption, key recovery, or automatic cross-account restore. |
 | `DEC-DEVICE-REGISTRY-001` | Trakt coordinator screens may demonstrate one reviewed uploader, but they cannot select a private-iCloud device registration, acknowledgement, retirement, or takeover protocol. |
 | `DEC-LOCALIZATION-001` | Keep copy externalizable and layouts RTL-safe without advertising an unresolved launch-language set. |
 | Share Extension implementation gate | The staging-only prototype outcome is approved. Do not add an Xcode target, App Group, entitlement, identifier, protection class, or command contract until the architecture decision records them. |
@@ -335,18 +340,26 @@ A visible control is not a completed flow. **In progress** below means the requi
 - A complete human Present-mode walkthrough remains required before prototype
   approval is recorded.
 
-## Prototype approval gate
+## Prototype approval and continuing evidence gate
 
-SwiftUI implementation must remain paused until:
+The user approved this product direction on 2026-07-15 and subsequently asked
+to begin building and validating the native app. SwiftUI implementation is
+therefore authorized. The following remain required evidence and must be closed
+in Figma Present mode or, where more reliable, in the running SwiftUI app:
 
-1. the user reviews this exact Figma prototype and explicitly approves it;
-2. the full Present-mode walkthrough checks primary, alternate, cancel, failure, receipt, return, and focus behavior;
-3. the connected resize-preservation endpoints and drag/drop alternatives are reviewed in Present mode, with actual gesture, focus, interwindow, stale-drop, and command non-replay behavior reserved for runtime validation;
-4. all current reaction destinations remain valid and no release-one route enters a disconnected Later placeholder, competitor-derived iPad UI, or an unapproved system target;
-5. every visible choice affected by an open `DEC-*` gate remains neutral or the decision is resolved in [00](00-scope-and-decisions.md) and propagated to its owners; and
-6. the approved iPhone fixture discrepancy is resolved deliberately rather than silently changing the approved reference.
+1. walk every primary, alternate, cancel, failure, receipt, return, and focus path;
+2. validate resize preservation and drag/drop alternatives, including gesture,
+   focus, interwindow, stale-drop, and command non-replay behavior at runtime;
+3. keep every reaction destination valid and prevent release-one routes from
+   entering Later placeholders, competitor-derived iPad UI, or unapproved
+   system targets;
+4. keep visible choices neutral where a `DEC-*` gate is open, or propagate the
+   resolved decision through every owner; and
+5. resolve fixture discrepancies deliberately rather than silently changing an
+   approved reference.
 
-Approval authorizes implementation against the prototype. It does not count as runtime, accessibility, persistence, sync, resizing, or release evidence.
+Approval authorizes implementation against the prototype. It does not count as
+runtime, accessibility, persistence, sync, resizing, or release evidence.
 
 ## Maintenance rule
 

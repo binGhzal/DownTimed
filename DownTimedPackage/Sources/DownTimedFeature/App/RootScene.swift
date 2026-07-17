@@ -1,83 +1,86 @@
 import SwiftUI
 
-public enum RootComposition: Equatable, Sendable {
-  case compact
-  case regular
-}
-
 @MainActor
 public struct RootScene: View {
-  @Environment(\.horizontalSizeClass) private var horizontalSizeClass
-  @Environment(\.dynamicTypeSize) private var dynamicTypeSize
-
   private let phase: RootPhase
   @Bindable private var router: SceneRouter
+  private let trackerStore: TrackerFeatureStore?
+  private let retryAction: (@MainActor () -> Void)?
 
-  public init(phase: RootPhase, router: SceneRouter) {
+  public init(
+    phase: RootPhase,
+    router: SceneRouter,
+    trackerStore: TrackerFeatureStore? = nil,
+    retryAction: (@MainActor () -> Void)? = nil
+  ) {
     self.phase = phase
     _router = Bindable(wrappedValue: router)
+    self.trackerStore = trackerStore
+    self.retryAction = retryAction
   }
 
   public var body: some View {
-    GeometryReader { proxy in
-      rootContent(usableWidth: proxy.size.width)
-        .frame(maxWidth: .infinity, maxHeight: .infinity)
-    }
-    .accessibilityIdentifier("dt.root")
-    .sheet(item: $router.sheet) { destination in
-      ShellSheetView(destination: destination)
-    }
+    rootContent
+      .accessibilityIdentifier("dt.root")
+      .sheet(item: $router.sheet) { destination in
+        ShellSheetView(destination: destination, trackerStore: trackerStore)
+      }
+      .task(id: trackerStore.map(ObjectIdentifier.init)) {
+        await trackerStore?.load()
+      }
+      .onChange(of: trackerStore?.routeRequest) { _, route in
+        guard let route else { return }
+        router.open(route)
+        trackerStore?.clearRouteRequest()
+      }
   }
 
   @ViewBuilder
-  private func rootContent(usableWidth: CGFloat) -> some View {
+  private var rootContent: some View {
     switch phase {
     case .launching:
       ProgressView("Opening DownTimed")
 
     case .onboarding, .readyLocal:
-      let composition = Self.composition(
-        horizontalSizeClass: horizontalSizeClass,
-        usableWidth: usableWidth,
-        dynamicTypeSize: dynamicTypeSize
-      )
-      Group {
-        switch composition {
-        case .compact:
-          CompactRootView(phase: phase, router: router)
-        case .regular:
-          RegularRootView(phase: phase, router: router)
-        }
-      }
-      .onChange(of: composition, initial: true) { _, composition in
-        router.synchronizeSelection(for: composition)
-      }
+      AdaptiveRootView(phase: phase, router: router, trackerStore: trackerStore)
 
     case .failed(let message):
-      ContentUnavailableView(
-        "DownTimed Couldn’t Open",
-        systemImage: "exclamationmark.triangle",
-        description: Text(message)
-      )
+      VStack {
+        ContentUnavailableView(
+          "DownTimed Couldn’t Open",
+          systemImage: "exclamationmark.triangle",
+          description: Text(message)
+        )
+        if let retryAction {
+          Button("Try Again", action: retryAction)
+            .buttonStyle(.borderedProminent)
+            .accessibilityIdentifier("dt.store.retry")
+        }
+      }
     }
-  }
-
-  nonisolated public static func composition(
-    horizontalSizeClass: UserInterfaceSizeClass?,
-    usableWidth: CGFloat,
-    dynamicTypeSize: DynamicTypeSize
-  ) -> RootComposition {
-    if horizontalSizeClass == .compact
-      || usableWidth < 760
-      || dynamicTypeSize.isAccessibilitySize
-    {
-      return .compact
-    }
-    return .regular
   }
 }
 
 private struct ShellSheetView: View {
+  let destination: SheetDestination
+  let trackerStore: TrackerFeatureStore?
+
+  @ViewBuilder
+  var body: some View {
+    switch destination {
+    case .capture:
+      if let trackerStore {
+        ManualCaptureSheet(store: trackerStore)
+      } else {
+        ShellPlaceholderSheet(destination: destination)
+      }
+    case .updateProgress, .editLogEvent:
+      ShellPlaceholderSheet(destination: destination)
+    }
+  }
+}
+
+private struct ShellPlaceholderSheet: View {
   let destination: SheetDestination
   @Environment(\.dismiss) private var dismiss
 

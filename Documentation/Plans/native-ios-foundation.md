@@ -1,5 +1,31 @@
 # DownTimed Native iOS Foundation Implementation Plan
 
+> **Superseded execution sequence (2026-07-15):** Retained as implementation
+> history. Do not execute unchecked tasks from this file. Continue with the
+> [approved release-one foundation plan](2026-07-15-approved-release-one-foundation.md),
+> which records the approved private-only decisions and current persistence
+> evidence gate.
+
+> **Historical status snapshot (2026-07-14):** This paragraph records what was
+> open on that date; it is not current work state. Use the canonical
+> [agent handoff](../../docs/agent-handoff.md) for current evidence. Tasks 1–2
+> and the adaptive tracker shell had
+> advanced beyond this original foundation plan. The SwiftData V3 adapter is a
+> tested comparison implementation but failed the migration-recovery and
+> bounded-query production gates. `DownTimedCoreDataStore` is the active second
+> prototype. Its generation migration now fails closed around live-store
+> leases, occupied targets and sidecars, manifest uncertainty, snapshot lifetime,
+> and recovery rebinding. Safe active opens validate the current manifest while
+> retaining a shared lease; a versioned attempt journal fingerprints the exact
+> verified SQLite family and gates explicit adopt/discard recovery, including
+> the manifest-ahead/preparing crash window. Checked-in models, process-crash and filesystem-
+> durability proof, shared repository semantics, and bounded-load proof were
+> still open at that snapshot. Full Capture persistence/UI
+> must wait for that comparison rather than extending SwiftData to V4. The
+> normative current decision is
+> `DEC-STORE-001` in
+> [Product scope and decisions](../Product/00-scope-and-decisions.md).
+
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
 **Goal:** Deliver the first runnable DownTimed SwiftUI application for iPhone and iPad with the approved Library, Enjoying, and Logbook system, deterministic in-memory data, a pure Swift core package, and repeatable Xcode builds and tests.
@@ -503,9 +529,20 @@ The formatter rounds only the spoken percentage, distinguishes unknown totals, a
 
 Use `NavigationStack`, large `Library` title, searchable content, native toolbar Search/Add, and standard `List` sections for Up Next, Your Lists, and Recently Active. `See All` for Up Next selects Enjoying; `See All` for Recently Active selects Logbook. Rows navigate by `LibraryItemID`. Use identifiers beginning `dt.library.*` from the architecture preflight.
 
-- [ ] **Step 5: Implement Enjoying with native progress and Quick Log**
+- [ ] **Step 5: Implement Enjoying with native progress and contextual Quick Log**
 
-Use Continue, In Progress, and Paused sections. Use standard `ProgressView`, object-specific menus, and `tabViewBottomAccessory` for Quick Log on iOS 26. Quick Log presents `.capture` through `sheet(item:)`; cancel dismisses and restores focus. Do not implement custom glass cards or a custom floating tab bar.
+Use Continue, In Progress, and Paused sections. Use standard `ProgressView` and
+object-specific controls. Present **Log Now** and **Choose Date…** from an
+item/session context that already supplies an unambiguous `LibraryItemID`;
+submit a `QuickLogCommand` with the validated date-only occurrence directly and
+refresh Logbook without creating or changing a session. `Log Now` derives
+today from one captured clock/timezone pair. `Choose Date…` uses the native
+date-only picker, bounded through today, in an iPhone sheet or iPad anchored
+adaptive popover. Do not route Quick Log through `.capture`, because that
+destination means **Add to Library**. Do not add a global
+`tabViewBottomAccessory` until a separate design defines how it chooses a
+subject without ambiguity. Cancel restores focus. Do not implement custom
+glass cards, a custom calendar, or a custom floating tab bar.
 
 - [ ] **Step 6: Implement Logbook with native filtering and textual statistics**
 
@@ -517,7 +554,11 @@ Item detail displays title, kind, progress, and fixture history. Capture accepts
 
 - [ ] **Step 8: Add XCUITests for tabs, navigation, Quick Log, and compact/regular composition**
 
-Use semantic identifiers `dt.root`, `dt.tab.library`, `dt.tab.enjoying`, `dt.tab.logbook`, `dt.enjoying.quick-log`, `dt.ipad.sidebar`, `dt.ipad.collection`, and `dt.ipad.detail`. Run the same fixture on iPhone and iPad.
+Use semantic identifiers `dt.root`, `dt.tab.library`, `dt.tab.enjoying`,
+`dt.tab.logbook`, the item/session-scoped Log Now and Choose Date controls,
+`dt.quick-log.date`, `dt.quick-log.cancel`, `dt.quick-log.commit`,
+`dt.ipad.sidebar`, `dt.ipad.collection`, and `dt.ipad.detail`. Run the same
+fixture on iPhone and iPad.
 
 - [ ] **Step 9: Run app/unit/UI tests and commit Task 4 paths only**
 

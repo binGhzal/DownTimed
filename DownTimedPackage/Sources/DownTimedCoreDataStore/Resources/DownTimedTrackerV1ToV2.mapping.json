@@ -1,0 +1,105 @@
+{
+  "formatVersion": 1,
+  "identifier": "com.bizarreindustries.downtimed.tracker-v1-to-v2.mapping-v1",
+  "sourceSchema": {
+    "modelName": "DownTimedTracker",
+    "versionIdentifier": "DownTimedTrackerV1",
+    "versionChecksum": "8XZKoIz2Ml9HUpIVY0rBXxwksll4LX/CxDiyTTCslWw="
+  },
+  "destinationSchema": {
+    "modelName": "DownTimedTracker",
+    "versionIdentifier": "DownTimedTrackerV2",
+    "versionChecksum": "bOxHwwaWlkJyNn7isyZ5wJ9XuH7H24Mv9yjAU6J8u5U="
+  },
+  "entityMappings": [
+    {
+      "name": "CopyLibraryItem",
+      "type": "copy",
+      "sourceEntity": "LibraryItem",
+      "sourceEntityVersionHash": "85lGXgFNomn1aFchKVwTln951ddoL/m2Xtmf1/SeLdA=",
+      "destinationEntity": "LibraryItem",
+      "destinationEntityVersionHash": "85lGXgFNomn1aFchKVwTln951ddoL/m2Xtmf1/SeLdA=",
+      "attributeMappings": [
+        { "destinationAttribute": "assetName", "sourceAttribute": "assetName" },
+        { "destinationAttribute": "createdAt", "sourceAttribute": "createdAt" },
+        { "destinationAttribute": "detail", "sourceAttribute": "detail" },
+        { "destinationAttribute": "id", "sourceAttribute": "id" },
+        { "destinationAttribute": "kindRawValue", "sourceAttribute": "kindRawValue" },
+        { "destinationAttribute": "libraryVisibilityRawValue", "sourceAttribute": "libraryVisibilityRawValue" },
+        { "destinationAttribute": "progressFraction", "sourceAttribute": "progressFraction" },
+        { "destinationAttribute": "subtitle", "sourceAttribute": "subtitle" },
+        { "destinationAttribute": "title", "sourceAttribute": "title" },
+        { "destinationAttribute": "trackingLifecycleRevision", "sourceAttribute": "trackingLifecycleRevision" },
+        { "destinationAttribute": "updatedAt", "sourceAttribute": "updatedAt" }
+      ]
+    },
+    {
+      "name": "TransformLogEvent",
+      "type": "transform",
+      "sourceEntity": "LogEvent",
+      "sourceEntityVersionHash": "EkeAGJKfBzX5hbkMbVv9U2Rx7lmrMnlxGXgV5iLdQ8c=",
+      "destinationEntity": "LogEvent",
+      "destinationEntityVersionHash": "hkgldE1qsJhqhCdEi22JRJfzeL24U0UsDKifIm5afBA=",
+      "attributeMappings": [
+        { "destinationAttribute": "assetName", "sourceAttribute": "assetName" },
+        { "destinationAttribute": "eventDescription", "sourceAttribute": "eventDescription" },
+        { "destinationAttribute": "id", "sourceAttribute": "id" },
+        { "destinationAttribute": "itemID", "sourceAttribute": "itemID" },
+        { "destinationAttribute": "kindRawValue", "sourceAttribute": "kindRawValue" },
+        { "destinationAttribute": "localDateDay", "sourceAttribute": "localDateDay" },
+        { "destinationAttribute": "localDateMonth", "sourceAttribute": "localDateMonth" },
+        { "destinationAttribute": "localDateYear", "sourceAttribute": "localDateYear" },
+        { "destinationAttribute": "occurredAt", "sourceAttribute": "occurredAt" },
+        { "destinationAttribute": "occurrenceKindRawValue", "sourceAttribute": "occurrenceKindRawValue" },
+        { "destinationAttribute": "recordedAt", "sourceAttribute": "recordedAt" },
+        { "destinationAttribute": "selectedTimeZoneID", "sourceAttribute": "selectedTimeZoneID" },
+        { "destinationAttribute": "sourceRawValue" },
+        { "destinationAttribute": "title", "sourceAttribute": "title" }
+      ]
+    },
+    {
+      "name": "AddSessionLifecycleEvent",
+      "type": "add",
+      "destinationEntity": "SessionLifecycleEvent",
+      "destinationEntityVersionHash": "/AxqJw7U3sC/t9xaZommPp4q4CqESJm/VuNbLMK6Fds=",
+      "attributeMappings": []
+    },
+    {
+      "name": "CopyTrackerOperation",
+      "type": "copy",
+      "sourceEntity": "TrackerOperation",
+      "sourceEntityVersionHash": "mHCRCU4rKOXDa2sL5CakbOD1GO3X/85IX5E3DtYDY1g=",
+      "destinationEntity": "TrackerOperation",
+      "destinationEntityVersionHash": "mHCRCU4rKOXDa2sL5CakbOD1GO3X/85IX5E3DtYDY1g=",
+      "attributeMappings": [
+        { "destinationAttribute": "commandPayload", "sourceAttribute": "commandPayload" },
+        { "destinationAttribute": "commandPayloadVersion", "sourceAttribute": "commandPayloadVersion" },
+        { "destinationAttribute": "id", "sourceAttribute": "id" },
+        { "destinationAttribute": "kind", "sourceAttribute": "kind" },
+        { "destinationAttribute": "outcomePayload", "sourceAttribute": "outcomePayload" },
+        { "destinationAttribute": "outcomePayloadVersion", "sourceAttribute": "outcomePayloadVersion" },
+        { "destinationAttribute": "recordedAt", "sourceAttribute": "recordedAt" }
+      ]
+    },
+    {
+      "name": "CopyTrackingSession",
+      "type": "copy",
+      "sourceEntity": "TrackingSession",
+      "sourceEntityVersionHash": "w28Ql/TPoIbp4f+HKER3rrp2SLln8eF4k8bquTAvEuU=",
+      "destinationEntity": "TrackingSession",
+      "destinationEntityVersionHash": "w28Ql/TPoIbp4f+HKER3rrp2SLln8eF4k8bquTAvEuU=",
+      "attributeMappings": [
+        { "destinationAttribute": "createdAt", "sourceAttribute": "createdAt" },
+        { "destinationAttribute": "id", "sourceAttribute": "id" },
+        { "destinationAttribute": "itemID", "sourceAttribute": "itemID" },
+        { "destinationAttribute": "lifecycleRevision", "sourceAttribute": "lifecycleRevision" },
+        { "destinationAttribute": "modeRawValue", "sourceAttribute": "modeRawValue" },
+        { "destinationAttribute": "progressProjectionDigest", "sourceAttribute": "progressProjectionDigest" },
+        { "destinationAttribute": "progressProjectionRevision", "sourceAttribute": "progressProjectionRevision" },
+        { "destinationAttribute": "startDate", "sourceAttribute": "startDate" },
+        { "destinationAttribute": "stateRawValue", "sourceAttribute": "stateRawValue" },
+        { "destinationAttribute": "updatedAt", "sourceAttribute": "updatedAt" }
+      ]
+    }
+  ]
+}

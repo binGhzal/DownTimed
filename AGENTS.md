@@ -1,5 +1,16 @@
 # DownTimed workspace instructions
 
+## Active work — resume contract
+
+- Canonical handoff: `docs/agent-handoff.md`
+- Active implementation plan:
+  `Documentation/Plans/2026-07-15-approved-release-one-foundation.md`
+- Before editing code, compare branch, HEAD, and worktree status with the
+  handoff snapshot.
+- Continue at the handoff's first exact next action and the plan's first
+  unfinished task.
+- Update both documents before ending a working session.
+
 - This repository is native Swift/SwiftUI only. Do not add a web runtime,
   JavaScript package manager, generated project system, or cross-platform UI.
 - Target iPhone and iPad with a minimum deployment target of iOS/iPadOS 26.0.

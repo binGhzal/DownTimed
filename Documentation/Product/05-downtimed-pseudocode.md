@@ -1,9 +1,10 @@
 # DownTimed Domain and Service Pseudocode
 
 This document defines behavior contracts before Swift implementation. It is
-language-neutral but intentionally typed. UI surfaces, widgets, App Intents,
-notification actions, and future integrations must call these same commands;
-none may mutate persistence directly.
+language-neutral but intentionally typed. UI surfaces, App Intents,
+notification actions, any separately approved widget/extension, and future
+integrations must call these same commands; none may mutate persistence
+directly.
 
 See [domain and sync](04-downtimed-domain-and-sync.md) for entity ownership and
 [test strategy](08-test-and-release-strategy.md) for the mapped evidence.
@@ -301,6 +302,11 @@ FUNCTION executeCommand<T>(envelope, commandBody) -> Result<T>
     reservation,
     allowExpiredOrRetryable = true
   )
+  privateCloudCommandPermission = acquirePrivateCloudCommandPermission()
+  INSTALL a task-local commandExecutionContext bound to this operation and
+    privateCloudCommandPermission; every nested cloudOutbox helper reads this
+    context, so existing command signatures cannot omit or substitute the lease
+  DEFER clear the task-local context and release any held permission fence
 
   TRY
     RETURN store.transaction {
@@ -325,6 +331,10 @@ FUNCTION executeCommand<T>(envelope, commandBody) -> Result<T>
         outboxItems,
         finalizedEvents = events,
         reservedOperationID = envelope.operationID,
+        REQUIRE every privateCloud item matches the task-local command
+          permission and intent generation; localOnly admits none,
+          reconciliationPending admits only exact-plan BarrierPausedCloudIntent,
+          and enabled admits only ordinary exact-generation cloud work,
         defaultBindingScope = accountStore(
           envelope.accountNamespace,
           envelope.storeBindingID,
@@ -442,6 +452,83 @@ compare-and-set transitions; they cannot overwrite a checkpoint written by a
 takeover worker. Streaming helpers renew this lease at each bounded page and
 immediately before/after atomic publication or binding changes.
 
+### `PS-STORE-MIGRATION-001` — Migrate tracker V1 to V2
+
+```text
+FUNCTION migrateTrackerSchemaV1ToV2(v1Store)
+  REQUIRE caller holds the exclusive migration fence and a verified V1 backup
+  RETURN isolatedMigrationTransaction {
+    FOR session IN v1Store.trackingSessions.stableIDOrder
+      session.progressProjectionRevision = 0
+      session.progressProjectionDigest = bytesFromHex(
+        "b507ed3e2ff8baf0142fb25591bbfbefb92e0215b8d7904d31aa85862dc68ea9"
+      )
+
+    FOR operation IN v1Store.successfulStartOperations.stableIDOrder
+      session = v1Store.requireSession(operation.receiptSessionID)
+      REQUIRE operation.id == session.id
+      lifecycleEventID = SessionLifecycleEventID(rawValue: operation.id)
+      INSERT exactly one backfilled Start SessionLifecycleEvent(
+        eventID = lifecycleEventID,
+        sessionID = session.id,
+        kind = start,
+        fromState = none,
+        toState = active,
+        baseLifecycleRevision = none,
+        resultingLifecycleRevision = 0,
+        progressBasis = ProgressProjectionBasis.emptyV1,
+        occurredAt = session.startDate,
+        recordedAt = operation.receiptCommittedAt,
+        source = .app
+      )
+
+    REQUIRE no Pause, Resume, progress, LogEvent, or OutboxEntry was synthesized
+    REQUIRE every V1 stable ID, revision, command payload, outcome, and receipt
+      is preserved losslessly
+    VERIFY migrated counts, references, operation replay, lifecycle-event
+      uniqueness, and empty-progress digest fixture
+    MARK schema TrackerSchemaV2 only in this transaction
+  }
+END
+```
+
+Migration is forward-only and repeat-safe. Failure or interruption restores or
+retains the verified V1 recovery source and returns typed migration recovery;
+bootstrap never opens a fresh empty V2 store in its place.
+
+### `PS-STORE-MIGRATION-002` — Migrate tracker V2 to V3
+
+```text
+FUNCTION migrateTrackerSchemaV2ToV3(v2Store)
+  REQUIRE caller holds the exclusive migration fence and a verified V2 backup
+  RETURN isolatedMigrationTransaction {
+    FOR logEvent IN v2Store.logEvents.stableIDOrder
+      logEvent.occurrence = LogOccurrence.instant(logEvent.occurredAt)
+      logEvent.source = .app // the only source supported by tracker V2
+      PRESERVE logEvent.id, itemID, recordedAt, and every other field
+
+    FOR operation IN v2Store.quickLogOperations.stableIDOrder
+      operation.command.occurrence =
+        LogOccurrence.instant(operation.command.occurredAt)
+      operation.command.source = .app // the only source supported by tracker V2
+      PRESERVE operation command ID, payload identity, outcome, failure,
+        receipt, committedAt, and replay behavior exactly
+
+    REQUIRE no timezone was inferred and no timestamp was rounded or shifted
+    REQUIRE no LocalDate, LogEvent, lifecycle event, or OutboxEntry was invented
+    VERIFY migrated counts, references, exact command replay, and occurrence
+      discriminator/payload consistency
+    MARK schema TrackerSchemaV3 only in this transaction
+  }
+END
+```
+
+The V3 representation is closed: `instant(Instant)` and
+`localDate(LocalDate, selectedIn: TimeZoneID)` are the only valid occurrence
+forms. A row with both or neither payload is corrupt and enters verified
+recovery. Migration is repeat-safe and never guesses which historical instants
+were originally intended as dates.
+
 ### `PS-BOOT-001` — Launch and determine readiness
 
 ```text
@@ -463,7 +550,13 @@ FUNCTION bootstrapApplication()
 
   IF migration required
     CREATE verified pre-migration backup
-    RUN migration in isolated transaction
+    IF schema path begins at TrackerSchemaV1
+      RUN migrateTrackerSchemaV1ToV2(store)
+      RUN migrateTrackerSchemaV2ToV3(store)
+    ELSE IF schema path is TrackerSchemaV2 -> TrackerSchemaV3
+      RUN migrateTrackerSchemaV2ToV3(store)
+    ELSE
+      RUN declared migration in isolated transaction
     VERIFY entity counts, foreign references, and event projection
     IF verification fails
       RESTORE pre-migration backup
@@ -472,6 +565,42 @@ FUNCTION bootstrapApplication()
   OPEN local store read-write
   REQUIRE platformDataProtection.protectedDataAvailable; if it became unavailable,
     close handles and return the same nonfailure protectedDataUnavailable state
+
+  syncPreference = privateCloudSyncPreferencePort.loadEffectivePreference()
+  MATCH syncPreference
+    awaitingDisclosure:
+      SET readiness.localOnboarding(
+        localDataUsable = true,
+        cloudState = notQueried,
+        disclosedDefaultSelection = enabled,
+        explicitOptOutAvailable = true
+      )
+      START local UI; DO NOT query the iCloud account, bind, hydrate, pull,
+        look up a cloud receipt, or send
+      RETURN
+    optedOut:
+      SET readiness.localOnly(
+        reason = explicitPrivateCloudOptOut,
+        pausedPreOptOutWork = outbox.privateCloudPausedSummary()
+      )
+      START local UI; DO NOT query the iCloud account, bind, hydrate, pull,
+        look up a cloud receipt, or send
+      RETURN
+    enabled:
+      CONTINUE
+
+  replicationPermission = acquirePrivateCloudReplicationPermission()
+  IF replicationPermission is paused by reconciliationRequired barrier
+    SET readiness.reenableReconciliationRequired(
+      localDataUsable = true,
+      ordinaryReplicationBlocked = true,
+      exactPlanAndIntentGeneration = replicationPermission.barrier
+    )
+    SCHEDULE reconcilePrivateCloudReEnable(replicationPermission.barrier.planID)
+    RETURN without an ordinary cloud query, pull, or send
+  REQUIRE replicationPermission is enabledLease; otherwise restart preference
+    resolution without a cloud query
+  DEFER replicationPermission.release()
   account = cloudAccountProvider.currentAccount()
 
   IF account unavailable
@@ -524,6 +653,248 @@ FUNCTION bootstrapApplication()
     SET readiness.ready(lastSync, pendingCount)
   ON retryable failure
     SET readiness.degraded(localEditsAllowed = true)
+END
+```
+
+### `PS-CLOUD-PREFERENCE-001` — Resolve, opt out, and explicitly re-enable
+
+`privateCloudSyncPreferencePort` is device-local under
+`DEC-SYNC-OPTOUT-001`. Every private-cloud replication entry point acquires its
+permission fence before an account query, binding, hydration, pull,
+deterministic receipt lookup, or send. Another device keeps its own preference.
+Manual export and separately confirmed cloud-data erase are not replication and
+use their own authorization contracts.
+
+```text
+FUNCTION resolveInitialPrivateCloudPreference(choice)
+  ACQUIRE privateCloudReplicationPermissionFence exclusively
+  current = privateCloudSyncPreferencePort.loadEffectivePreference()
+  REQUIRE current == awaitingDisclosure; otherwise RETURN AlreadyResolved
+    without changing the stored choice
+
+  next = IF choice == keepEnabled THEN enabled ELSE optedOut
+  receipt = privateCloudSyncPreferencePort.commitResolvedPreference(
+    expected = awaitingDisclosure,
+    next,
+    scope = deviceOnly,
+    increment intentGeneration
+  )
+  IF next == optedOut
+    MARK all existing private-cloud outbox entries pausedByIntent(receipt.generation)
+  RELEASE fence
+  RETURN receipt
+END
+
+FUNCTION changePrivateCloudSyncPreference(requested, confirmation)
+  current = privateCloudSyncPreferencePort.loadEffectivePreference()
+  REQUIRE current != awaitingDisclosure
+  IF requested == current
+    RETURN stable prior preference receipt with no new generation, preview,
+      scheduling, or reconciliation attempt
+  preview = buildPrivateCloudPreferencePreview(
+    current,
+    requested,
+    activeBinding,
+    pausedPreOptOutOutboxCount,
+    responseUnknownCount,
+    localOnlyChangeInterval
+  )
+  IF confirmation != exact preview RETURN no mutation
+
+  ACQUIRE privateCloudReplicationPermissionFence exclusively
+  RECHECK current preference, intent generation, binding, and preview digest
+  IF requested == optedOut
+    ATOMICALLY commit optedOut with next intent generation and mark every
+      existing private-cloud outbox entry pausedByIntent
+    CANCEL future replication scheduling; local commands remain writable
+    // A request that completed before the exclusive fence may be remotely
+    // accepted. Preserve its response-unknown evidence, but perform no receipt
+    // lookup or other network action while opted out.
+    RELEASE fence
+    RETURN durable opt-out receipt and truthful paused/unknown counts
+
+  REQUIRE requested == enabled
+  REQUIRE confirmation explicitly accepts the reviewed reconciliation plan
+    for paused pre-opt-out work, response-unknown operations, remote state, and
+    local-only changes; never silently backfill the opt-out interval
+  ATOMICALLY commit enabled with next intent generation and persist both the
+    reviewed plan and a reconciliationRequired(planID, intentGeneration)
+    barrier as a destination-specific SyncOperation
+  RELEASE fence
+  WAKE the reconciliation scheduler for planID
+  // On resume, deterministic receipt adoption for response-unknown work is the
+  // first permitted network action. Ordinary replication remains blocked until
+  // those receipts, the exact account/store/cloud binding, remote state, and
+  // reviewed local-only disposition have been reconciled and a completion
+  // receipt clears the barrier.
+  RETURN durable re-enable-pending-reconciliation receipt
+END
+
+JOB ensurePrivateCloudReconciliationScheduled()
+  FOR barrier IN every durable reconciliationRequired barrier
+    durableJobQueue.enqueueIfAbsent(
+      stableJobID = hash("PrivateCloudReconciliation", barrier.planID),
+      expectedPlanRevision = barrier.planRevision,
+      expectedIntentGeneration = barrier.intentGeneration
+    )
+  // Launch, foreground, connectivity recovery, and periodic maintenance run
+  // this scan. Post-commit wakeups are latency optimizations, never correctness.
+END
+
+FUNCTION acquirePrivateCloudCommandPermission()
+  ACQUIRE privateCloudReplicationPermissionFence shared
+  preference = privateCloudSyncPreferencePort.loadEffectivePreference()
+  barrier = privateCloudReconciliationBarrierStore.current()
+  IF preference != enabled
+    RETURN localOnlyCommandLease(preference, fence) with no private-cloud intent;
+      hold the shared fence through local commit so enable/opt-out cannot race
+      this command across its intent boundary
+  IF barrier exists
+    REQUIRE barrier.intentGeneration == preference.intentGeneration
+    RETURN reconciliationPendingCommandLease(
+      barrier.planID,
+      barrier.intentGeneration,
+      fence
+    )
+  RETURN enabledCommandLease(preference.intentGeneration, fence)
+END
+
+FUNCTION acquirePrivateCloudReplicationPermission()
+  ACQUIRE privateCloudReplicationPermissionFence shared
+  preference = privateCloudSyncPreferencePort.loadEffectivePreference()
+  barrier = privateCloudReconciliationBarrierStore.current()
+  IF preference != enabled OR barrier exists
+    RELEASE fence
+    RETURN paused(preference, barrier) with no network action
+  RETURN lease(intentGeneration, fence); caller must revalidate the generation
+    immediately before each network boundary and release on every exit
+END
+
+JOB reconcilePrivateCloudReEnable(planID)
+  LOOP
+    ACQUIRE privateCloudReplicationPermissionFence shared
+    REQUIRE effective preference == enabled
+    barrier = privateCloudReconciliationBarrierStore.requireExact(planID)
+    REQUIRE barrier.intentGeneration == effective intent generation
+    // This restricted lease permits only the reviewed account/binding checks,
+    // deterministic receipt adoption, bounded remote reads, and local
+    // reconciliation named by the plan. It cannot send a new content mutation.
+    restrictedLease = acquireExactReconciliationLease(barrier)
+    targetHighWater = eventLedger.currentHighWaterForPrivateCloudCandidates()
+    ADOPT response-unknown deterministic receipts before any other cloud action
+    REVALIDATE exact account/store/cloud binding and reviewed remote inventory
+    MATERIALIZE deterministic BarrierPausedCloudIntents for every reviewed
+      private-cloud candidate in the local-only interval through targetHighWater
+      that does not already have one
+    FOR intent IN every BarrierPausedCloudIntent through targetHighWater
+      MATCH reviewed exact-binding reconciliation outcome
+        authenticated remote acceptance or exact verified match:
+          ATTACH receipt/shadow and mark terminalVerified
+        reviewed exclusion/future-only choice:
+          ATTACH signed plan disposition and mark terminalExcluded
+        reviewed upload required with no unresolved conflict:
+          CREATE OR ADOPT deterministic exact account/store/cloud-generation
+            OutboxEntry in blockedByReenableBarrier state
+          MARK intent promotedPendingBarrier with that outbox ID
+        conflict, unknown remote state, stale binding, or missing review:
+          KEEP intent unreconciled and keep barrier
+    APPLY the confirmed disposition to every pre-opt-out paused outbox entry:
+      verified/excluded becomes terminal; resumable remains blocked by this
+      barrier until its completion transaction
+    CHECKPOINT exact reconciled event/intent high-water on the barrier
+    RELEASE restricted lease and shared permission fence
+
+    ACQUIRE privateCloudReplicationPermissionFence exclusively
+    RECHECK exact enabled intent generation and barrier plan
+    latestHighWater = eventLedger.currentHighWaterForPrivateCloudCandidates()
+    IF any unresolved conflict or missing review remains
+      CHECKPOINT blockedNeedsReview on exact barrier
+      RELEASE exclusive fence
+      RETURN blocked without clearing the barrier or scheduling a busy retry
+    IF latestHighWater exceeds reconciled high-water OR any response-unknown,
+        unreviewed local-only delta, or unreconciled BarrierPausedCloudIntent
+        remains
+      RELEASE exclusive fence
+      CONTINUE
+    ATOMICALLY persist reconciliation completion receipt at latestHighWater,
+      transition every exact promoted/paused outbox selected for resume from
+      blockedByReenableBarrier to runnable pending, mark its source intent
+      terminalPromoted, and clear exact barrier
+    RELEASE exclusive fence
+    BREAK
+  END LOOP
+  WAKE ordinary replication scheduler
+END
+
+FUNCTION retryPrivateCloudReconciliation(planID)
+  REQUIRE effective preference == enabled
+  REQUIRE exact reconciliationRequired barrier still exists
+  REQUIRE barrier state is retryable, not blockedNeedsReview
+  WAKE ensurePrivateCloudReconciliationScheduled() idempotently
+  RETURN stable retry receipt; do not change preference or intent generation
+END
+
+FUNCTION revisePrivateCloudReconciliationPlan(
+  commandEnvelope,
+  planID,
+  proposedResolutions,
+  confirmation
+)
+  commandDigest = digest(
+    "DownTimed.PrivateCloudReconciliationRevision.v1",
+    planID,
+    confirmation.expectedPlanRevision,
+    canonical proposedResolutions,
+    confirmation.signedPreviewDigest
+  )
+  reservation = operationLedger.reserveOrLoad(
+    commandEnvelope.idempotencyKey,
+    commandEnvelope.accountNamespace,
+    commandEnvelope.storeBindingID,
+    commandEnvelope.storeGeneration,
+    commandDigest
+  )
+  IF reservation account/store tuple != commandEnvelope exact tuple
+    RETURN Conflict(crossAccountOrStoreIdempotencyReplay)
+  IF reservation.commandDigest != commandDigest
+    RETURN Conflict(idempotencyKeyReusedWithDifferentRevision)
+  IF reservation.status == committed
+    RETURN deserialize(reservation.result)  // response-loss adoption precedes state checks
+  reservation = operationLedger.claimReservation(
+    reservation,
+    allowExpiredOrRetryable = true
+  )
+  INSTALL a reservation scope guard: unless the atomic transaction commits the
+    result, every rejection/error owner-conditionally records a safe retryable
+    or terminal failure and releases only this lease
+
+  barrier = privateCloudReconciliationBarrierStore.requireExact(planID)
+  REQUIRE effective preference == enabled
+  REQUIRE barrier.state == blockedNeedsReview
+  preview = buildReconciliationRevisionPreview(
+    barrier.planRevision,
+    barrier.intentGeneration,
+    exact unresolved conflict IDs and evidence digests,
+    proposedResolutions,
+    current private-cloud candidate high-water
+  )
+  IF confirmation != exact signed preview
+    RELEASE reservation as cancelled/no-mutation
+    RETURN no mutation
+
+  ACQUIRE privateCloudReplicationPermissionFence exclusively
+  DEFER release exclusive fence on every success, rejection, thrown error,
+    stale preview, atomic-write failure, or ordinary return
+  RECHECK exact enabled intent generation, barrier/plan revision, every conflict
+    evidence digest, proposed resolution authority, and preview high-water
+  TRANSACTION
+    append immutable resolution receipts, CAS the barrier to the next plan
+      revision in reconciliationRequired state, preserve all prior
+      receipts/intents, and commit the operation-ledger result receipt under the
+      same command digest; never overwrite or silently widen the reviewed plan
+  COMMIT
+  WAKE ensurePrivateCloudReconciliationScheduled() idempotently
+  RETURN the durable operation-ledger plan-revision receipt
 END
 ```
 
@@ -1248,7 +1619,8 @@ FUNCTION changeListGroupPresentation(groupID, patch, baseRevision, envelope)
     group = listGroupStore.requireActive(groupID)
     REQUIRE group.accountNamespace == envelope.accountNamespace
     REQUIRE group.revision == baseRevision
-    REQUIRE patch contains only collapsed, pinned, title, or titleVisibility
+    REQUIRE patch contains only title, sanitizedMarkdownNote,
+      accessibleSystemImage, titleVisibility, pinnedWithinGroups, or collapsed
     event = ListGroupPresentationChanged(
       groupID,
       listGroupPresentationValidator.validate(patch),
@@ -1483,6 +1855,14 @@ an incidental write.
 FUNCTION createCustomizationDefinition(kind, input, envelope)
   RETURN executeCommand(envelope) {
     REQUIRE kind in [tag, category, customField]
+    IF kind == customField
+      REQUIRE input.type in [
+        text, number, date, link, checkbox, singleSelect, multiSelect
+      ]
+      REJECT formula and currency as deferred definition types
+      IF input.type in [singleSelect, multiSelect]
+        REQUIRE every option has a stable ID and nonempty display label
+        REQUIRE option IDs are unique within the definition
     VALIDATE title, symbol/artwork shape, type, options, category assignments,
       tracking defaults, and allowed target kinds as applicable
     definitionID = deterministicEntityID(envelope.operationID)
@@ -1654,10 +2034,10 @@ FUNCTION startTrackingInternal(
   item = libraryStore.requireActive(itemID)
   REQUIRE sessionStore.lifecycleRevisionForItem(itemID)
     == expectedItemSessionRevision OR return staleSessionLifecycle
-  activeSession = sessionStore.activeForItem(itemID)
+  currentSession = sessionStore.activeOrPausedForItem(itemID)
 
-  IF activeSession exists
-    RETURN Failure(Conflict(activeSession.id, "resume or end current session"))
+  IF currentSession exists
+    RETURN Failure(Conflict(currentSession.id, "open or end current session"))
   IF requestedConfig.mode == quickLog
     RETURN Failure(Validation(
       "quick_log_has_no_active_session",
@@ -1705,6 +2085,20 @@ END
 ### `PS-QUICKLOG-001` — Record Quick Log without a persistent session
 
 ```text
+FUNCTION makeLogNowInput(civilClock)
+  // Capture the instant and timezone as one environment observation so a
+  // timezone change cannot split "today" across two reads.
+  civilNow = civilClock.captureNow()
+  RETURN QuickLogInput(
+    occurredOn = LocalDate.from(
+      civilNow.instant,
+      calendar = prolepticGregorian,
+      timeZone = civilNow.timeZoneID
+    ),
+    selectedIn = civilNow.timeZoneID
+  )
+END
+
 FUNCTION recordQuickLog(itemID, input, envelope)
   stagedNoteAssets = attachmentService.stageAndValidate(
     input.note?.attachments OR [],
@@ -1712,6 +2106,23 @@ FUNCTION recordQuickLog(itemID, input, envelope)
     stripUnneededMetadata = true
   )
   result = executeCommand(envelope) {
+    // executeCommand reserves the command ID and payload digest before this
+    // validation. A durable failure therefore replays even if the day changes.
+    REQUIRE input.occurredOn is a valid proleptic-Gregorian LocalDate
+    REQUIRE input.selectedIn is a valid TimeZoneID
+    latestAllowed = LocalDate.from(
+      envelope.recordedAt,
+      calendar = prolepticGregorian,
+      timeZone = input.selectedIn
+    )
+    IF input.occurredOn > latestAllowed
+      RETURN DurableFailure(
+        futureQuickLogDate(
+          selected = input.occurredOn,
+          latestAllowed = latestAllowed
+        )
+      )
+
     events = planQuickLogEvents(
       itemID,
       input,
@@ -1733,11 +2144,14 @@ FUNCTION planQuickLogEvents(
   childKeyPrefix
 ) -> [DomainEvent]
   item = libraryStore.requireActive(itemID)
-  REQUIRE input.occurredAt is valid for input.dateSemantics
+  occurrence = LogOccurrence.localDate(
+    input.occurredOn,
+    selectedIn = input.selectedIn
+  )
   logEvent = QuickLogEvent(
     eventID = deterministicChildEventID(envelope.operationID, childKeyPrefix),
     itemID = item.id,
-    occurredAt = input.occurredAt,
+    occurrence = occurrence,
     recordedAt = envelope.recordedAt,
     source = envelope.source
   )
@@ -1751,7 +2165,7 @@ FUNCTION planQuickLogEvents(
       target = LogEvent(logEvent.eventID),
       safeDocument = sanitizeLocalDocument(input.note.text),
       assets = attachmentStore.claimStagedAssets(stagedNoteAssets),
-      occurredAt = input.occurredAt
+      occurrence = occurrence
     )
     ELSE none
   RETURN compact([logEvent, noteEvent])
@@ -1762,7 +2176,11 @@ Quick Log is one of the five user-facing tracking modes, but its operation is
 an occurrence command rather than a durable active `TrackingSession`. Optional
 authored text and assets become a `PrivateNote` targeting that occurrence; a
 LogEvent never embeds a second note field, and adapter filtering never publishes
-the private note.
+the private note. The interactive app exposes `Log Now` and `Choose Date…`;
+both submit date-only occurrences. Existing V2 history and explicit legacy
+replay retain `instant` occurrences. No path converts a selected day to fake
+midnight or noon. Logbook grouping uses the stored year/month/day for a
+date-only occurrence and the query timezone only for a true instant.
 
 ### `PS-PROGRESS-001` — Record session-based progress
 
@@ -2018,96 +2436,258 @@ conflict; DownTimed does not silently choose a device clock or discard intent.
 A conflict resolution is a new asserted event referencing all competing event
 IDs and their common base.
 
-### `PS-TRACK-002` — Pause, resume, or abandon
+### `PS-TRACK-002` — Pause, resume, abandon, or cancel
+
+Pause, Resume, and Cancel Empty are separate command types. The current app UI
+creates each with source `.app` and injected current time; none accepts a
+backdating field. Cancel Empty additionally requires explicit destructive
+confirmation before its command exists.
 
 ```text
-FUNCTION changeSessionState(sessionID, action, envelope)
+EMPTY_PROGRESS_V1_BYTES = UTF8(
+  "com.downtimed.progress-projection/v1\n{\"events\":[]}"
+)
+EMPTY_PROGRESS_V1_SHA256_HEX =
+  "b507ed3e2ff8baf0142fb25591bbfbefb92e0215b8d7904d31aa85862dc68ea9"
+
+REQUIRE hex(SHA256(EMPTY_PROGRESS_V1_BYTES)) == EMPTY_PROGRESS_V1_SHA256_HEX
+
+FUNCTION makePauseTrackingCommandFromSessionDetail(session, clock, ids)
+  RETURN PauseTrackingCommand(
+    id = ids.nextCommandID(),
+    sessionID = session.id,
+    sessionLifecycleBaseRevision = session.lifecycleRevision,
+    progressBasis = session.progressBasis,
+    occurredAt = clock.now,
+    source = .app
+  )
+END
+
+FUNCTION makeResumeTrackingCommandFromSessionDetail(session, clock, ids)
+  RETURN ResumeTrackingCommand(
+    id = ids.nextCommandID(),
+    sessionID = session.id,
+    sessionLifecycleBaseRevision = session.lifecycleRevision,
+    progressBasis = session.progressBasis,
+    occurredAt = clock.now,
+    source = .app
+  )
+END
+
+FUNCTION bindTrackerLifecycleCommandEnvelope(command, envelope)
+  // The application gateway supplies the same complete envelope used by every
+  // other command. Account namespace, store binding, store generation,
+  // reservation, and retry context are never reconstructed from the command ID.
+  REQUIRE envelope.idempotencyKey == command.id
+  REQUIRE envelope.commandDigest == exactCommandDigest(command)
+  REQUIRE envelope.occurredAt == command.occurredAt
+  REQUIRE envelope.source == command.source
+  RETURN envelope
+END
+
+FUNCTION pauseTracking(command: PauseTrackingCommand, envelope)
+  REQUIRE command.source == .app
+  envelope = bindTrackerLifecycleCommandEnvelope(command, envelope)
   RETURN executeCommand(envelope) {
-    session = sessionStore.require(sessionID)
-    progressSnapshot = progressProjection.snapshotForSession(sessionID)
+    // executeCommand replays an immutable matching receipt or rejects command-ID
+    // reuse before evaluating mutable aggregate state.
+    session = sessionStore.require(command.sessionID)
+    REQUIRE session.lifecycleRevision == command.sessionLifecycleBaseRevision
+      OR return staleSessionLifecycle
+
+    progress = progressProjection.snapshotForSession(command.sessionID)
+    REQUIRE progress.revision == command.progressBasis.revision
+      OR return staleProgressProjection
+    REQUIRE progress.digest == command.progressBasis.digest
+      OR return inlineProgressConflict(progress, command)
+    REQUIRE session.state == active OR return invalidSessionState
+
+    commitTime = clock.now
+    lifecycleEventID = SessionLifecycleEventID(rawValue: command.id.rawValue)
+    event = TrackingPaused(
+      eventID = lifecycleEventID,
+      sessionID = session.id,
+      from = active,
+      to = paused,
+      baseSessionRevision = command.sessionLifecycleBaseRevision,
+      resultingSessionRevision = command.sessionLifecycleBaseRevision + 1,
+      baseProgressRevision = command.progressBasis.revision,
+      baseProgressDigest = command.progressBasis.digest,
+      occurredAt = command.occurredAt,
+      recordedAt = commitTime,
+      source = .app
+    )
+    // Preserve occurredAt exactly. Do not compare it with start/prior-event
+    // timestamps or introduce a wall-clock ordering rule.
+    projectedSession = session.applying(event)
+    REQUIRE projectedSession.state == paused
+    REQUIRE projectedSession remains the item's exclusive current session
+    REQUIRE LibraryItem tracking lifecycle revision is unchanged
+
+    outbox = deliveryPlanner.entriesForEligibleAdapters(event)
+    // The current slice has no eligible adapter, so this is exactly empty and
+    // no placeholder OutboxEntry is persisted.
+    REQUIRE outbox.isEmpty IF deliveryPlanner.hasEligibleAdapter(event) == false
+    RETURN PauseTrackingReceipt(
+      command = command,
+      session = projectedSession,
+      committedAt = commitTime
+    ), [event], outbox
+  }
+END
+
+FUNCTION resumeTracking(command: ResumeTrackingCommand, envelope)
+  REQUIRE command.source == .app
+  envelope = bindTrackerLifecycleCommandEnvelope(command, envelope)
+  RETURN executeCommand(envelope) {
+    session = sessionStore.require(command.sessionID)
+    REQUIRE session.lifecycleRevision == command.sessionLifecycleBaseRevision
+      OR return staleSessionLifecycle
+
+    progress = progressProjection.snapshotForSession(command.sessionID)
+    REQUIRE progress.revision == command.progressBasis.revision
+      OR return staleProgressProjection
+    REQUIRE progress.digest == command.progressBasis.digest
+      OR return inlineProgressConflict(progress, command)
+    REQUIRE session.state == paused OR return invalidSessionState
+
+    commitTime = clock.now
+    lifecycleEventID = SessionLifecycleEventID(rawValue: command.id.rawValue)
+    event = TrackingResumed(
+      eventID = lifecycleEventID,
+      sessionID = session.id,
+      from = paused,
+      to = active,
+      baseSessionRevision = command.sessionLifecycleBaseRevision,
+      resultingSessionRevision = command.sessionLifecycleBaseRevision + 1,
+      baseProgressRevision = command.progressBasis.revision,
+      baseProgressDigest = command.progressBasis.digest,
+      occurredAt = command.occurredAt,
+      recordedAt = commitTime,
+      source = .app
+    )
+    // Preserve occurredAt exactly; it is provenance, not a new ordering key.
+    projectedSession = session.applying(event)
+    REQUIRE projectedSession.state == active
+    REQUIRE projectedSession remains the item's exclusive current session
+    REQUIRE LibraryItem tracking lifecycle revision is unchanged
+
+    outbox = deliveryPlanner.entriesForEligibleAdapters(event)
+    REQUIRE outbox.isEmpty IF deliveryPlanner.hasEligibleAdapter(event) == false
+    RETURN ResumeTrackingReceipt(
+      command = command,
+      session = projectedSession,
+      committedAt = commitTime
+    ), [event], outbox
+  }
+END
+
+FUNCTION abandonSession(sessionID, action, envelope)
+  RETURN executeCommand(envelope) {
+    session = sessionStore.requireActiveOrPaused(sessionID)
     REQUIRE session.revision == action.expectedSessionRevision
       OR return staleSessionLifecycle
+    progressSnapshot = progressProjection.snapshotForSession(sessionID)
     REQUIRE progressSnapshot.revision == action.expectedProgressRevision
       OR return staleProgressProjection
     REQUIRE progressSnapshot.digest == action.expectedProgressDigest
       OR return inlineProgressConflict(progressSnapshot, action)
 
-    allowed =
-      active -> [pause, abandon, cancelIfEmpty]
-      paused -> [resume, abandon, cancelIfEmpty]
+    event = TrackingAbandoned(
+      sessionID,
+      envelope.occurredAt,
+      progressSnapshot,
+      baseSessionRevision = action.expectedSessionRevision,
+      baseProgressRevision = action.expectedProgressRevision,
+      baseProgressDigest = action.expectedProgressDigest,
+      recordedAt = envelope.recordedAt,
+      source = envelope.source
+    )
 
-    REQUIRE action in allowed[session.state]
-    events = []
-    event =
-      pause: TrackingPaused(
+    events = [event]
+    logDecision = resolveLogPolicy(
+      itemID = session.itemID,
+      outcome = abandoned,
+      explicitChoice = action.logChoice
+    )
+    IF logDecision == addOccurrence
+      events += TerminalLogRequested(
         sessionID,
-        envelope.occurredAt,
-        baseSessionRevision = action.expectedSessionRevision,
-        baseProgressRevision = action.expectedProgressRevision,
-        baseProgressDigest = action.expectedProgressDigest,
-        recordedAt = envelope.recordedAt,
-        source = envelope.source
-      )
-      resume: TrackingResumed(
-        sessionID,
-        envelope.occurredAt,
-        baseSessionRevision = action.expectedSessionRevision,
-        baseProgressRevision = action.expectedProgressRevision,
-        baseProgressDigest = action.expectedProgressDigest,
-        recordedAt = envelope.recordedAt,
-        source = envelope.source
-      )
-      abandon: TrackingAbandoned(
-        sessionID,
-        envelope.occurredAt,
-        progressSnapshot,
-        baseSessionRevision = action.expectedSessionRevision,
-        baseProgressRevision = action.expectedProgressRevision,
-        baseProgressDigest = action.expectedProgressDigest,
-        recordedAt = envelope.recordedAt,
-        source = envelope.source
-      )
-      cancelIfEmpty:
-        REQUIRE session has no progress, journal, checkpoint, rating, or log event
-        TrackingSessionCancelled(
-          sessionID,
-          envelope.occurredAt,
-          baseSessionRevision = action.expectedSessionRevision,
-          baseProgressRevision = action.expectedProgressRevision,
-          baseProgressDigest = action.expectedProgressDigest,
-          recordedAt = envelope.recordedAt,
-          source = envelope.source
-        )
-
-    events += event
-    IF action == abandon
-      logDecision = resolveLogPolicy(
-        itemID = session.itemID,
+        candidateTerminalEventRef = event,
         outcome = abandoned,
-        explicitChoice = action.logChoice
+        progressSnapshot,
+        envelope.occurredAt,
+        baseSessionRevision = action.expectedSessionRevision,
+        baseProgressRevision = action.expectedProgressRevision,
+        baseProgressDigest = action.expectedProgressDigest
       )
-      IF logDecision == addOccurrence
-        events += TerminalLogRequested(
-          sessionID,
-          candidateTerminalEventRef = event,
-          outcome = abandoned,
-          progressSnapshot,
-          envelope.occurredAt,
-          baseSessionRevision = action.expectedSessionRevision,
-          baseProgressRevision = action.expectedProgressRevision,
-          baseProgressDigest = action.expectedProgressDigest
-        )
 
-    work =
-      IF action in [abandon, cancelIfEmpty]
-      THEN cloudAndDeferredTerminalAdapterOutbox(events)
-      ELSE cloudAndAdapterOutbox(events)
     RETURN projectedSession.withTerminalStateProvisionalWhenApplicable,
       events,
-      work
+      cloudAndDeferredTerminalAdapterOutbox(events)
+  }
+END
+
+FUNCTION cancelEmptyTracking(command: CancelEmptyTrackingCommand, envelope)
+  REQUIRE command.source == .app
+  envelope = bindTrackerLifecycleCommandEnvelope(command, envelope)
+  RETURN executeCommand(envelope) {
+    session = sessionStore.require(command.sessionID)
+    REQUIRE session.lifecycleRevision == command.sessionLifecycleBaseRevision
+      OR return staleSessionLifecycle
+
+    progress = progressProjection.snapshotForSession(command.sessionID)
+    REQUIRE progress.revision == command.progressBasis.revision
+      OR return staleProgressProjection
+    REQUIRE progress.digest == command.progressBasis.digest
+      OR return inlineProgressConflict(progress, command)
+    REQUIRE session.state in [active, paused]
+      OR return invalidSessionState(requested = cancelled)
+    REQUIRE session.mode == justEnjoying
+      OR return unsupportedTrackingMode(session.id, session.mode)
+    REQUIRE progress == ProgressProjectionBasis.emptyV1
+    REQUIRE session has no journal, checkpoint, rating, or LogEvent facts
+      OR return sessionNotEmpty(session.id)
+
+    commitTime = clock.now
+    resultingRevision = checkedIncrement(command.sessionLifecycleBaseRevision)
+      OR failClosed(corruptLifecycleRevision)
+    event = TrackingSessionCancelled(
+      eventID = SessionLifecycleEventID(rawValue: command.id.rawValue),
+      sessionID = session.id,
+      from = session.state,
+      to = cancelled,
+      baseSessionRevision = command.sessionLifecycleBaseRevision,
+      resultingSessionRevision = resultingRevision,
+      baseProgressRevision = command.progressBasis.revision,
+      baseProgressDigest = command.progressBasis.digest,
+      occurredAt = command.occurredAt,
+      recordedAt = commitTime,
+      source = .app
+    )
+    projectedSession = session.applying(event)
+    REQUIRE projectedSession.state == cancelled
+    REQUIRE projectedSession no longer owns the item's current-session claim
+    REQUIRE LibraryItem tracking lifecycle revision is unchanged
+
+    outbox = deliveryPlanner.entriesForEligibleAdapters(event)
+    REQUIRE outbox.isEmpty IF deliveryPlanner.hasEligibleAdapter(event) == false
+    RETURN CancelEmptyTrackingReceipt(
+      command = command,
+      session = projectedSession,
+      committedAt = commitTime
+    ), [event], outbox
   }
 END
 ```
+
+Pause/Resume and Cancel Empty each commit exactly one `SessionLifecycleEvent`
+and zero `LogEvent` records. A paused session remains current and blocks Start;
+an empty cancellation retains the immutable cancelled occurrence but releases
+that current-session claim. The UI refreshes Enjoying after success and patches
+direct detail only from the validated authoritative receipt; it does not reload
+Logbook or infer success from a button's transient state. Dismissing the native
+destructive Cancel Session confirmation creates no command and writes nothing.
 
 ### `PS-COMPLETE-001` — Complete without losing partial progress
 
@@ -2385,7 +2965,7 @@ FUNCTION reopenEndedSession(
 )
   RETURN executeCommand(envelope) {
     endedSession = sessionStore.requireEnded(sessionID)
-    REQUIRE sessionStore.activeForItem(endedSession.itemID) is absent
+    REQUIRE sessionStore.activeOrPausedForItem(endedSession.itemID) is absent
     REQUIRE reason is nonempty
 
     correction = SessionEndMarkedAccidental(
@@ -2529,6 +3109,7 @@ END
 FUNCTION changeRating(target, input, envelope)
   RETURN executeCommand(envelope) {
     REQUIRE target is LibraryItem | TrackingSession | LogEvent
+    REJECT Checkpoint, Episode, and every other target kind
     REQUIRE input.action in [set, clear, correctPrior]
     targetRecord = ratingTargetStore.require(target)
     REQUIRE targetRecord.accountNamespace == envelope.accountNamespace
@@ -2646,9 +3227,50 @@ FUNCTION mutatePrivateNote(target, action, content, envelope)
 END
 ```
 
-Private notes are never published socially or pushed to Trakt. Removal uses a
+The `PrivateNote` record and its attachment bytes are never published socially,
+pushed to Trakt, or included in a V1 list package. Removal uses a
 tombstone/compensating event, and attachment bytes follow backup, privacy, and
 retention policy.
+
+### `PS-PEOPLE-001` — Manage a private companion reference and context
+
+```text
+FUNCTION mutatePersonReference(action, input, envelope)
+  RETURN executeCommand(envelope) {
+    REQUIRE action in [create, revise(personID, baseRevision), archive(personID)]
+    REQUIRE normalizedNonemptyName(input.name)
+    REQUIRE input contains no DownTimed account, profile, follower, or sharing ID
+    event = buildPersonReferenceEvent(action, input, envelope.operationID)
+    RETURN personProjection.applying(event), [event], cloudOutbox(event)
+  }
+END
+
+FUNCTION setPersonContext(target, personID, role, action, envelope)
+  RETURN executeCommand(envelope) {
+    person = personStore.require(personID)
+    REQUIRE target is LibraryItem | TrackingSession | LogEvent
+    REQUIRE role in [
+      recommendedBy, watchedWith, playedWith, readWith,
+      listenedWith, borrowedFrom, giftFrom
+    ]
+    REQUIRE action is attach OR remove(existingContextID, baseRevision)
+    event = buildPersonContextEvent(target, person, role, action)
+    RETURN personContextProjection.applying(event), [event], cloudOutbox(event)
+  }
+END
+
+FUNCTION linkDeviceContact(personID, contactIdentifier, contactsPermission)
+  REQUIRE contactsPermission == authorized
+  REQUIRE personStore.exists(personID)
+  STORE only in deviceLocalContactLinkStore
+  NEVER enqueue, export, back up, or place in a list package
+  RETURN device-local receipt
+END
+```
+
+Provider-derived credits remain `ContentCredit` values and never automatically
+match or merge with a `PersonReference`. Contacts denial or later removal leaves
+the name-only PersonReference and every context intact.
 
 ## TV tracking
 
@@ -5132,6 +5754,45 @@ END
 
 Stats never invent duration for missing data and always disclose excluded or
 unknown records.
+
+### `PS-LIST-PACKAGE-001` — Send or import an independent list copy
+
+```text
+FUNCTION prepareListPackage(listID, packageVersion, envelope)
+  list = listStore.requireActive(listID)
+  REQUIRE packageVersion in supportedWritableListPackageVersions
+  snapshot = projectionSnapshot.atOneRepositoryGeneration {
+    list metadata, kind, stable entry order,
+    provider identifiers, and safe manual item metadata
+  }
+  REQUIRE snapshot excludes [
+    privateNotes, ratings, history, progress, personContexts,
+    contactLinks, attachments, credentials, sync receipts
+  ]
+  artifact = atomicallyWriteAuthenticatedPackage(snapshot, packageVersion)
+  RETURN artifact plus counts, checksum, schema version, and omission report
+END
+
+FUNCTION importListPackage(file, decisions, envelope)
+  staged = boundedReader.validateSchemaChecksumCountsAndLimits(file)
+  REQUIRE staged.version in supportedReadableListPackageVersions
+  matches = duplicateMatcher.classifyByProviderIDAndSafeMetadata(staged.items)
+  REQUIRE explicit decisions for every probable or ambiguous duplicate
+  RETURN executeCommand(envelope) {
+    create an independent recipient-owned list and required new LibraryItems
+    reuse exact accepted existing LibraryItems
+    preserve package order and safe manual metadata
+    record source package digest for idempotency, not synchronization
+    ASSERT no sender update channel, shared identity, or private excluded field
+    RETURN import receipt, events, and private-cloud outbox for local results
+  }
+END
+```
+
+The prepared file may be handed to the system share sheet from the main app.
+Receiving through Files/Open In or the import picker requires no Share Extension
+or App Group. An inbound Share Extension remains a separately approved future
+system integration.
 
 ## Import and migration
 
@@ -7681,8 +8342,9 @@ CONTRACT control epochs
   - Publishing/superseding a terminal, purge, compaction, or erase barrier and
     advancing its epoch is one atomic same-zone server transition. A content save
     succeeds only under CAS against every captured epoch in that same transition.
-    The DEC-SYNC-001 spike must prove the actual CloudKit topology; otherwise the
-    protocol is unavailable.
+    The selected DEC-SYNC-001 `CKSyncEngine` topology must prove this atomic
+    server transition; otherwise the affected protocol and release promise are
+    unavailable.
   - Pull commits the server epoch into the exact local mirror with facts,
     projections, token, and a ControlAckIntent/BackgroundTask only for a declared
     destructive purge/erase target. Crash cannot expose a new barrier with an
@@ -7897,6 +8559,16 @@ FUNCTION cloudOutbox(
 )
   IF neverIssueCloudRecordDelete
     REQUIRE deliverySemantics cannot materialize a Cloud record delete
+  privateCloudCommandPermission = commandExecutionContext
+    .requireForCurrentOperation().privateCloudCommandPermission
+  IF privateCloudCommandPermission is localOnly
+    RETURN []
+    // The canonical local events remain authoritative. Pending disclosure or
+    // opt-out creates no new cloud work and never silently backfills later;
+    // explicit re-enable must review the local-only interval.
+  REQUIRE privateCloudCommandPermission.intentGeneration still matches its
+    effective preference/barrier snapshot; its shared fence remains held through
+    the enclosing local transaction and outbox enqueue
   acceptedEvents = []
   FOR event IN asArray(events)
     scope = classifyEventScope(event)
@@ -7906,6 +8578,21 @@ FUNCTION cloudOutbox(
       CONTINUE
     acceptedEvents += event
   IF acceptedEvents is empty RETURN []
+  IF privateCloudCommandPermission is reconciliationPendingCommandLease
+    activeBinding = storeCoordinator.activeBinding()
+    RETURN acceptedEvents.enumerated().map { index, event IN
+      BarrierPausedCloudIntent(
+        reconciliationPlanID = privateCloudCommandPermission.planID,
+        intentGeneration = privateCloudCommandPermission.intentGeneration,
+        eventReference = event,
+        causalSequence = index,
+        accountNamespace = activeBinding.accountNamespace,
+        storeBindingID = activeBinding.id,
+        storeGeneration = activeBinding.generation,
+        state = blockedByReenableReconciliation,
+        never runnable as an ordinary outbox entry until exact barrier adoption
+      )
+    }
   cloudBinding = cloudBindingStore.activeForCurrentStore()
   IF cloudBinding is absent
     RETURN []  // local-only data needs a later explicit reviewed seed
@@ -7965,13 +8652,19 @@ three exactly once while retaining their common causal operation and order.
 digest, dependencies, base revision, and lease state; the same ID with a
 different immutable payload is quarantined rather than treated as a duplicate.
 
-Managed SwiftData sync may replace an explicit outbox only if the architecture
-spike proves the same idempotency, account separation, tombstone, conflict,
-observability, and repair contracts.
+The selected explicit sync adapter uses the durable outbox. Managed SwiftData
+sync cannot replace it or bypass its idempotency, account separation, tombstone,
+conflict, observability, and repair contracts.
 
 ```text
 JOB deliverPrivateCloudOutboxEntry(outboxID)
+  replicationPermission = acquirePrivateCloudReplicationPermission()
+  IF replicationPermission is paused
+    RETURN paused without acquiring an outbox lease or performing network work
+  DEFER replicationPermission.release()
   entry = outbox.acquireLease(outboxID)
+  REQUIRE replicationPermission.intentGeneration still matches the effective
+    enabled preference
   // Receipt adoption is the first network/control action. It needs only the
   // immutable outbox metadata, never the live payload, current key, current
   // registry state, or current epoch. This is what closes response-loss races.
@@ -8114,6 +8807,8 @@ JOB deliverPrivateCloudOutboxEntry(outboxID)
       IF entry.requestedControlEpochTransition exists
       THEN apply its exact declared transition to effectiveControlEpochs
       ELSE effectiveControlEpochs  // ordinary write still receives a receipt
+    REQUIRE replicationPermission.intentGeneration still matches the effective
+      enabled preference immediately before the write boundary
     response = performControlEpochTransition(
       spec = (
         accountControlNamespace,
@@ -8174,6 +8869,10 @@ JOB pullPrivateCloudChanges(
   expectedStoreGeneration,
   expectedCloudWriteGeneration
 )
+  replicationPermission = acquirePrivateCloudReplicationPermission()
+  IF replicationPermission is paused
+    RETURN paused without a CloudKit query or cursor change
+  DEFER replicationPermission.release()
   expectedBindingTuple = accountStoreCloud(
     expectedAccountNamespace,
     expectedStoreBindingID,
@@ -8208,6 +8907,8 @@ JOB pullPrivateCloudChanges(
     )
     provisionalFetchToken = attempt.lastStagedNextToken OR cursor.committedToken
     WHILE execution budget and staging-window budget remain
+      REQUIRE replicationPermission.intentGeneration still matches the effective
+        enabled preference immediately before each fetch boundary
       page = privateCloud.fetchChanges(
         resource,
         fromToken = provisionalFetchToken,
@@ -9786,7 +10487,8 @@ FUNCTION commitAccountErase(
           REQUIRE exact preResetQuarantineVerification artifact revision/digest/key/
             source-count receipt remains current in this same coordinator CAS
         MARK DeviceResetRequested; do not use a verified-completion label
-        invalidate widgets, Spotlight, notifications, App Group projections,
+        invalidate approved widgets/App Group projections when present,
+          Spotlight, notifications,
           canonical-store background jobs, and active store binding
         apply exactly preview.deviceEraseQuarantinePolicy;
           a retained quarantine is an explicit recovery-pending state with exact
@@ -13272,7 +13974,7 @@ JOB continueDeviceEraseCleanup(reservationID)
     DELETE and verify this exact idempotent child, then persist its owner/scope/
       generation/count receipt before considering the next child. Children cover
       all app-owned local stores/files according to the bound quarantine policy,
-      notification requests, App Group projections, Spotlight, widgets,
+      notification requests, approved App Group projections/widgets when present, Spotlight,
       downloads, caches, and exact owner/generation-scoped ordinary integration/
       import/private-feed Keychain bindings and—only after its disposition—the
       preserved device-control signing key
@@ -14720,35 +15422,27 @@ account registration or leaves a target outbox bound to a tuple absent from
 
 ## System surfaces and safe intelligence
 
-### `PS-ENTITLEMENT-001` — Gate capabilities without gating ownership
+### `PS-PURCHASE-001` — Keep purchases cosmetic or supportive
 
 ```text
-FUNCTION authorizeCapability(capability, entitlement, existingTarget?)
-  ALWAYS_ALLOW = [
-    readExistingData,
-    exportPortableData,
-    createBackup,
-    previewRestore,
-    restoreOwnedBackup,
-    manageOrDeleteOwnedData,
-    accessibilityBehavior,
-    privacyControls,
-    disconnectIntegration,
-    removeDownloadedAudio
-  ]
-  IF capability in ALWAYS_ALLOW RETURN allowed
-  IF capability is required to repair or migrate existingTarget RETURN allowed
-  IF businessModel == none RETURN allowed
-  IF entitlement.isCurrentFor(capability) RETURN allowed
-  RETURN denied(
-    reason = independentBusinessPolicy,
-    recovery = explainUpgradeWithoutHidingExistingData
-  )
+FUNCTION authorizeFunctionalCapability(capability, purchaseState)
+  REQUIRE capability is a domain command, list, field, tracking mode, Stats,
+    Smart List, automation, import/export, backup/restore, sync,
+    accessibility behavior, privacy control, migration, cleanup, or repair
+  RETURN allowed regardless of purchaseState
+END
+
+FUNCTION resolveOptionalPurchaseBenefit(product, purchaseState)
+  REQUIRE product was separately approved after DEC-BUSINESS-001
+  REQUIRE product.kind in [cosmeticTheme, supporterStatus]
+  REQUIRE product grants no functional capability and changes no canonical data
+  RETURN purchaseState.owns(product) ? cosmeticOrSupporterBenefit : none
 END
 ```
 
-Entitlement never changes record meaning, deletes data, suppresses export or
-restore, or produces a different canonical projection on another synced device.
+`PS-ENTITLEMENT-001` is retired. Purchase state never changes record meaning,
+denies a functional operation, deletes data, suppresses export/restore, or
+produces a different canonical projection on another synced device.
 
 ### `PS-PRIVACY-001` — Build a surface-specific safe projection
 
@@ -14784,9 +15478,10 @@ FUNCTION projectForSystemSurface(
 END
 ```
 
-The same projection contract feeds widgets, Spotlight, notifications, Siri,
-App Intents, Now Playing, CarPlay, and accessibility output; each surface has a
-narrower allowlist, never a broader implicit one.
+The same projection contract feeds Spotlight, notifications, Siri, App Intents,
+accessibility output, and any separately approved widget, Now Playing, or
+CarPlay surface; each surface has a narrower allowlist, never a broader implicit
+one.
 
 ### `PS-SPOTLIGHT-001` — Maintain searchable system index
 
@@ -14829,7 +15524,11 @@ FUNCTION performIntent(intent, envelope)
 END
 ```
 
-### `PS-AI-001` — On-device model tool policy
+### Deferred reference: `PS-AI-001` — On-device model tool policy
+
+`DEC-INTELLIGENCE-001` defers Ask DownTimed and Foundation Models integration.
+This contract is retained for a future separately approved milestone and is not
+a current release requirement or implementation instruction.
 
 ```text
 FUNCTION runAssistantQuery(prompt, contextSelection)
