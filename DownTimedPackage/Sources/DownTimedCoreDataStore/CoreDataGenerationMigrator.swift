@@ -186,12 +186,12 @@ enum CoreDataGenerationMigrator {
       )
       try migrationManager.migrateStore(
         from: sourceURL,
-        sourceType: NSSQLiteStoreType,
+        type: .sqlite,
         options: CoreDataFileProtection.persistentStoreOptions(readOnly: true),
-        with: resolvedMappingModel,
-        toDestinationURL: stagingURL,
-        destinationType: NSSQLiteStoreType,
-        destinationOptions: CoreDataFileProtection.persistentStoreOptions(readOnly: false)
+        mapping: resolvedMappingModel,
+        to: stagingURL,
+        type: .sqlite,
+        options: CoreDataFileProtection.persistentStoreOptions(readOnly: false)
       )
       try CoreDataSQLiteStoreFamily.applyAndVerifyProtectionToMaterializedMembers(at: stagingURL)
     } catch {
@@ -457,7 +457,11 @@ enum CoreDataMigrationOwnedDestination {
     model: NSManagedObjectModel
   ) -> Bool {
     let storeURL = stagingStoreURL(for: attempt, directory: directory)
-    CoreDataSQLiteStoreFamily.destroyOwned(at: storeURL, model: model)
+    do {
+      _ = try CoreDataSQLiteStoreFamily.destroyOwned(at: storeURL, model: model)
+    } catch {
+      return false
+    }
     guard !CoreDataSQLiteStoreFamily.isOccupied(at: storeURL) else { return false }
     return removeStagingDirectoryIfEmpty(for: attempt, directory: directory)
   }

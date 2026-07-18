@@ -94,6 +94,14 @@ public actor InMemoryTrackerService: TrackerServicing {
     librarySnapshot
   }
 
+  public func rootSnapshot() async throws -> TrackerRootSnapshot {
+    TrackerRootSnapshot(
+      library: librarySnapshot,
+      enjoying: enjoyingSnapshot,
+      logbook: projectedLogbook(referenceDate: try currentDate())
+    )
+  }
+
   public func enjoying() async throws -> EnjoyingSnapshot {
     enjoyingSnapshot
   }

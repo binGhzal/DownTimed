@@ -38,6 +38,14 @@ a second source of truth.
 - DownTimed has no product account, social graph, cross-person publication
   surface, or app-owned backend. Private iCloud, replaceable provider adapters,
   and independent file transfer do not become cross-person authority.
+- DownTimed requires no developer-operated server or separately paid runtime
+  service. Core workflows remain local and offline. A third-party library is
+  eligible only when it removes more owned risk than it adds and does not make a
+  hosted project, service account, or operations burden part of the product.
+- iOS and iPadOS 27 are the primary experience targets. iOS and iPadOS 26 remain
+  the complete minimum baseline, so newer APIs use availability-safe progressive
+  enhancement. Standard SwiftUI controls own the current system appearance;
+  compatibility code does not imitate newer platform chrome.
 - All functional capabilities remain free. Future cosmetic or supporter
   purchases cannot change domain behavior, data access, sync, accessibility,
   automation, repair, export, backup, or restore.
@@ -54,6 +62,7 @@ DownTimed/
 ├── Config/
 ├── DownTimed/                 # thin app lifecycle host and app resources
 ├── DownTimedUITests/          # end-to-end, adaptive, and accessibility tests
+├── DownTimedShippingUITests/  # fixture-free production-composition journey
 ├── DownTimedPackage/
 │   ├── Package.swift
 │   ├── Sources/
@@ -61,6 +70,7 @@ DownTimed/
 │   │   ├── DownTimedApplication/
 │   │   ├── DownTimedFeature/
 │   │   ├── DownTimedStore/
+│   │   ├── DownTimedCoreDataStore/
 │   │   ├── DownTimedImportExport/
 │   │   ├── DownTimedSync/
 │   │   └── DownTimedTestSupport/
@@ -76,18 +86,19 @@ Planner, widget, share, notification, CarPlay, or other placeholder target is
 allowed. The Xcode project is maintained directly with Xcode/XcodeBuildMCP; do
 not introduce XcodeGen, Tuist, CocoaPods, or a web wrapper.
 
-Before the production store exists, the app presents an honest onboarding or
-empty-local shell and does not link `DownTimedTestSupport`. SwiftPM does not
-support conditioning a target dependency on Debug versus Release, so the
-feature target must never depend on TestSupport. Feature tests depend on
-TestSupport directly and inject the canonical in-memory adapter through public
-composition interfaces. Release and Debug app builds therefore share the same
-clean dependency graph until a selected `DownTimedStore` adapter exists.
+The production app presents typed onboarding, bootstrap, recovery, or ready
+states and never links `DownTimedTestSupport`. SwiftPM does not support
+conditioning a target dependency on Debug versus Release, so the feature target
+must never depend on TestSupport. Feature tests depend on TestSupport directly,
+and the separate nonshipping UI-test host injects deterministic adapters through
+public composition interfaces. Release and Debug builds of the production app
+therefore share the same clean dependency graph.
 
-Current implementation does not yet satisfy that target: the app opens the
-failed SwiftData comparison adapter and the Xcode target links
-`DownTimedTestSupport` unconditionally. This is a release blocker recorded in
-the handoff and active plan, not permission to weaken the dependency boundary.
+Current implementation satisfies this boundary: production composes the
+generation-bound Core Data bootstrap and links only `DownTimedFeature` plus
+`DownTimedCoreDataStore`. The failed SwiftData adapter remains comparison
+evidence, and `DownTimedTestSupport` is confined to the UI-test host. Production
+schema and private-cloud topology remain separate unfinished gates.
 
 Shared schemes and deterministic configuration belong in source control.
 DerivedData, result bundles, user schemes, signing identities, provisioning
@@ -263,10 +274,12 @@ recovery required, onboarding, and ready-local. It never interprets a locked
 store, cloud sign-out, hydration delay, or migration failure as an empty store,
 and it never resets data automatically.
 
-Implementation checkpoint: launching, onboarding, ready-local injection, and
-one redacted recoverable open failure are wired. Typed protected-data,
-migration, and recovery-required phases remain release work; the generic
-failure must not be mistaken for compliance with the full lifecycle above.
+Implementation checkpoint: production composition now wires launching,
+onboarding, protected-data retry, first install, legacy review, migration,
+generation recovery, ready local state, and redacted failures through
+persistence-neutral SwiftUI paths. Simulator journeys prove those UI contracts;
+physical-device Class C behavior remains release evidence, not a simulator
+claim.
 
 ## 6. Domain identity and orthogonal lifecycles
 
@@ -474,9 +487,10 @@ must not be expanded for Capture. `DEC-STORE-001` selects
 `DownTimedCoreDataStore` as the local transactional engine based on its
 migration-generation, explicit-lifetime, query-generation, bounded-fetch,
 process-exit, and file-protection evidence. That decision does not make the
-checked-in V2 model the production schema and does not authorize app composition
-before the production-factory gate passes. Persistence records remain private
-to their adapter package. The completed architecture must provide
+checked-in V2 model the production schema. The production-factory gate has since
+passed: the thin app composes `CoreDataLocalLibraryBootstrap` at one canonical
+protected root and Release does not link TestSupport. Persistence records remain
+private to their adapter package. The completed architecture must provide
 atomic commands/events/projections/outbox/receipts, revisions, deterministic
 projection rebuild, pagination and indexes, forward-only tested migrations,
 protected-data handling, consistent export fences, and a store generation for
@@ -593,6 +607,15 @@ closed. Legacy-review detection preserves every family member byte-for-byte and
 creates no store, manifest, migration journal, staging directory, rename, or
 replacement. No path interprets unreadable, unknown, protected, or legacy data
 as an empty library.
+
+The production app now executes this bootstrap boundary. Application contracts
+map its receipt, first-install, protected-data, migration, generation-recovery,
+legacy-review, ready, and redacted-failure states without importing persistence
+types into SwiftUI. Invalid onboarding receipts enter reviewed repair without
+touching the canonical root. The repair command binds the exact observed bytes
+and digest, compares them again under the receipt-directory lease immediately
+before atomic replacement, and resumes bootstrap only after the replacement is
+durably verified.
 
 The foundation may use an in-memory adapter but must not describe it as
 production persistence. `DEC-SYNC-001` selects a local transactional canonical

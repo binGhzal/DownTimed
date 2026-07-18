@@ -17,11 +17,11 @@ public enum PileFeatureIssue: Equatable, Sendable {
   public var message: String {
     switch self {
     case .loadingFailed:
-      "The Pile couldn’t be loaded. Try again."
+      DownTimedLocalization.localized(.pileIssueLoadingFailed)
     case .loadMoreFailed:
-      "More items couldn’t be loaded. Your current place is preserved."
+      DownTimedLocalization.localized(.pileIssueLoadMoreFailed)
     case .contentChanged:
-      "The Pile changed while you were viewing it. Refresh to continue safely."
+      DownTimedLocalization.localized(.pileIssueContentChanged)
     }
   }
 }

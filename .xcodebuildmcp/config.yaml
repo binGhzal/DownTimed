@@ -15,3 +15,38 @@ sessionDefaults:
   scheme: DownTimed-CI
   simulatorName: iPhone 17 Pro
   derivedDataPath: ~/Library/Developer/Xcode/DerivedData/DownTimed-Codex
+sessionDefaultsProfiles:
+  headless-tests:
+    workspacePath: /Users/binghzal/Developer/DownTimed/DownTimed.xcworkspace
+    scheme: DownTimed-CI
+    configuration: Debug
+    simulatorName: iPhone 17
+    simulatorId: 20E23CC6-BE8E-4843-9400-D088EBE440AD
+    simulatorPlatform: iOS Simulator
+    useLatestOS: true
+    derivedDataPath: /Users/binghzal/Library/Developer/Xcode/DerivedData/DownTimed-Codex
+    preferXcodebuild: true
+    bundleId: app.bizarre.downtimed
+  headless-ipad-tests:
+    workspacePath: /Users/binghzal/Developer/DownTimed/DownTimed.xcworkspace
+    scheme: DownTimed-CI
+    configuration: Debug
+    simulatorName: iPad Pro 11-inch (M5)
+    simulatorId: 7E401B62-3FE1-4737-A270-1580A9F14AA7
+    simulatorPlatform: iOS Simulator
+    useLatestOS: true
+    derivedDataPath: /Users/binghzal/Library/Developer/Xcode/DerivedData/DownTimed-Codex
+    preferXcodebuild: true
+    bundleId: app.bizarre.downtimed
+  visible-ipad:
+    workspacePath: /Users/binghzal/Developer/DownTimed/DownTimed.xcworkspace
+    scheme: DownTimed-CI
+    configuration: Debug
+    simulatorName: iPad Pro 13-inch (M5)
+    simulatorId: 2188A250-4F46-46DF-ABAC-6164C023B46F
+    useLatestOS: true
+    derivedDataPath: /Users/binghzal/Library/Developer/Xcode/DerivedData/DownTimed-Codex
+    preferXcodebuild: true
+    bundleId: app.bizarre.downtimed
+    simulatorPlatform: iOS Simulator
+activeSessionDefaultsProfile: visible-ipad

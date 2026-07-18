@@ -1,0 +1,28 @@
+{
+  "configurations" : [
+    {
+      "id" : "60E18B21-939B-431E-82C9-375755A42EC3",
+      "name" : "Shipping Composition",
+      "options" : {
+
+      }
+    }
+  ],
+  "defaultOptions" : {
+    "targetForVariableExpansion" : {
+      "containerPath" : "container:DownTimed.xcodeproj",
+      "identifier" : "8B41F6442DEDD0D5001A66F9",
+      "name" : "DownTimed"
+    }
+  },
+  "testTargets" : [
+    {
+      "target" : {
+        "containerPath" : "container:DownTimed.xcodeproj",
+        "identifier" : "8B41F6A12E00001A001A66F9",
+        "name" : "DownTimedShippingUITests"
+      }
+    }
+  ],
+  "version" : 1
+}

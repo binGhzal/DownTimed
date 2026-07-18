@@ -20,11 +20,22 @@ enum AdaptiveLibraryComposition: Equatable {
   }
 }
 
+enum AdaptiveRootTabLabelPresentation: Equatable {
+  case automatic
+  case iconOnly
+
+  init(usesAccessibilityTextSize: Bool) {
+    self = usesAccessibilityTextSize ? .iconOnly : .automatic
+  }
+}
+
 @MainActor
 struct AdaptiveRootView: View {
   let phase: RootPhase
   @Bindable var router: SceneRouter
   let trackerStore: TrackerFeatureStore?
+
+  @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
   var body: some View {
     #if os(iOS)
@@ -90,6 +101,7 @@ struct AdaptiveRootView: View {
         tab: tab,
         rootPhase: phase,
         store: trackerStore,
+        libraryHomePresentation: nil,
         selectedRoute: nil,
         presentSheet: { router.sheet = $0 },
         openRoute: router.open
@@ -109,9 +121,19 @@ struct AdaptiveRootView: View {
     .accessibilityIdentifier(tab.accessibilityIdentifier)
   }
 
+  @ViewBuilder
   private func tabLabel(for tab: AppTab) -> some View {
-    Label(tab.title, systemImage: tab.systemImage)
+    let label = Label(tab.title, systemImage: tab.systemImage)
       .accessibilityIdentifier(tab.accessibilityIdentifier)
+
+    switch AdaptiveRootTabLabelPresentation(
+      usesAccessibilityTextSize: dynamicTypeSize.isAccessibilitySize
+    ) {
+    case .automatic:
+      label
+    case .iconOnly:
+      label.labelStyle(.iconOnly)
+    }
   }
 
   private func pathBinding(for tab: AppTab) -> Binding<[AppRoute]> {
@@ -137,6 +159,7 @@ private struct LibraryAdaptiveNavigationRoot: View {
   let phase: RootPhase
   @Bindable var router: SceneRouter
   let trackerStore: TrackerFeatureStore?
+  @State private var libraryHomePresentation = LibraryHomePresentationModel()
   @State private var pilePresentationCache = PilePresentationCache()
 
   @Environment(\.appEnvironment) private var appEnvironment
@@ -205,6 +228,7 @@ private struct LibraryAdaptiveNavigationRoot: View {
       tab: .library,
       rootPhase: phase,
       store: trackerStore,
+      libraryHomePresentation: libraryHomePresentation,
       selectedRoute: selectedRoute,
       presentSheet: { router.sheet = $0 },
       openRoute: router.open
@@ -260,39 +284,39 @@ private struct LibraryAdaptiveNavigationRoot: View {
 
   private var splitHomeSelectionBinding: Binding<AppRoute?> {
     Binding(
-      get: { nil },
-      set: { route in
-        if let route {
-          router.open(route)
-        }
-      }
+      get: { router.libraryHomeSelection },
+      set: { router.setLibraryHomeSelection($0) }
     )
   }
 }
 
 @MainActor
-private struct LibrarySourceSidebar: View {
+struct LibrarySourceSidebar: View {
   let store: TrackerFeatureStore?
   @Binding var selection: LibrarySourceSelection?
   @State private var searchText = ""
 
   var body: some View {
+    let homeIsSelected = selection == .home
+    let pileIsSelected = selection == .pile
+    let pileCount = store?.snapshot?.library.pile.totalCount
+
     List(selection: $selection) {
       Section {
-        Label("Home", systemImage: "rectangle.stack.fill")
-          .foregroundStyle(.primary)
+        Label(AdaptiveRootCopy.homeSourceTitle, systemImage: "rectangle.stack.fill")
+          .foregroundStyle(homeIsSelected ? Color.black : Color.primary)
           .tag(LibrarySourceSelection.home)
           .accessibilityIdentifier("dt.library.source.home")
 
         HStack {
-          Label("Pile", systemImage: "square.stack.3d.up.fill")
-          Spacer(minLength: 8)
-          if let count = store?.snapshot?.library.pile.totalCount {
-            Text(count, format: .number)
-              .foregroundStyle(DownTimedInterfacePalette.supportingText)
-          }
+          Label(AdaptiveRootCopy.pileSourceTitle, systemImage: "square.stack.3d.up.fill")
         }
-        .foregroundStyle(.primary)
+        .foregroundStyle(pileIsSelected ? Color.black : Color.primary)
+        .accessibilityElement(children: .combine)
+        .accessibilityLabel(AdaptiveRootCopy.pileSourceTitle)
+        .accessibilityValue(
+          pileCount.map(AdaptiveRootCopy.pileCountDescription) ?? ""
+        )
         .tag(LibrarySourceSelection.pile)
         .accessibilityIdentifier("dt.library.source.pile")
       }
@@ -301,28 +325,37 @@ private struct LibrarySourceSidebar: View {
         ForEach(filteredGroups(library.listGroups)) { group in
           Section(group.title) {
             ForEach(group.lists) { list in
-              LibrarySourceListRow(list: list)
-                .tag(LibrarySourceSelection.list(id: list.id))
+              LibrarySourceListRow(
+                list: list,
+                isSelected: selection == .list(id: list.id)
+              )
+              .tag(LibrarySourceSelection.list(id: list.id))
             }
           }
         }
 
         if library.listGroups.isEmpty {
-          Section("Lists") {
-            ForEach(filteredLists(library.lists)) { list in
-              LibrarySourceListRow(list: list)
+          let lists = filteredLists(library.lists)
+          if !lists.isEmpty {
+            Section(AdaptiveRootCopy.listsSourceTitle) {
+              ForEach(lists) { list in
+                LibrarySourceListRow(
+                  list: list,
+                  isSelected: selection == .list(id: list.id)
+                )
                 .tag(LibrarySourceSelection.list(id: list.id))
+              }
             }
           }
         }
       }
     }
     .tint(DownTimedInterfacePalette.sourceSelectionTint)
-    .navigationTitle("Library")
-    .searchable(text: $searchText, prompt: Text("Search Sources"))
+    .navigationTitle(AdaptiveRootCopy.libraryNavigationTitle)
+    .searchable(text: $searchText, prompt: Text(AdaptiveRootCopy.searchSourcesPrompt))
     .overlay {
       if store == nil || store?.phase == .idle || store?.phase == .loading {
-        ProgressView("Loading Library")
+        ProgressView(AdaptiveRootCopy.loadingLibraryTitle)
       }
     }
     .accessibilityIdentifier("dt.library.source-sidebar")
@@ -360,6 +393,7 @@ private struct LibrarySourceSidebar: View {
 
 private struct LibrarySourceListRow: View {
   let list: ListSummary
+  let isSelected: Bool
 
   var body: some View {
     HStack(alignment: .firstTextBaseline, spacing: 10) {
@@ -370,25 +404,89 @@ private struct LibrarySourceListRow: View {
         Text(list.title)
         Text(list.kind.librarySourceSubtitle(count: list.count))
           .font(.caption)
-          .foregroundStyle(DownTimedInterfacePalette.supportingText)
+          .foregroundStyle(
+            isSelected ? Color.black : Color.primary
+          )
       }
-      Spacer(minLength: 8)
-      Text(list.count, format: .number)
-        .foregroundStyle(DownTimedInterfacePalette.supportingText)
-        .accessibilityHidden(true)
     }
-    .foregroundStyle(.primary)
+    .foregroundStyle(isSelected ? Color.black : Color.primary)
     .accessibilityElement(children: .combine)
     .accessibilityIdentifier("dt.library.source.list.\(list.id.accessibilitySuffix)")
   }
 }
 
+private enum AdaptiveRootCopy {
+  static let homeSourceTitle = DownTimedLocalization.localized(.librarySourceHome)
+
+  static let pileSourceTitle = DownTimedLocalization.localized(.librarySourcePile)
+
+  static func pileCountDescription(_ count: Int) -> String {
+    DownTimedLocalization.localized(.pileHeaderCount(count))
+  }
+
+  static let listsSourceTitle = DownTimedLocalization.localized(.librarySourceLists)
+
+  static let libraryNavigationTitle = DownTimedLocalization.localized(.tabLibrary)
+
+  static let searchSourcesPrompt = DownTimedLocalization.localized(.librarySourceSearchPrompt)
+
+  static let loadingLibraryTitle = DownTimedLocalization.localized(.librarySourceLoading)
+
+  static func todoListSubtitle(count: Int) -> String {
+    DownTimedLocalization.localized(.librarySourceListTodoSubtitle(count))
+  }
+
+  static func collectionListSubtitle(count: Int) -> String {
+    DownTimedLocalization.localized(.librarySourceListCollectionSubtitle(count))
+  }
+
+  static func smartListSubtitle(count: Int) -> String {
+    DownTimedLocalization.localized(.librarySourceListSmartSubtitle(count))
+  }
+
+  static let pileRouteTitle = DownTimedLocalization.localized(.shellRoutePileTitle)
+
+  static let listRouteTitle = DownTimedLocalization.localized(.shellRouteListTitle)
+
+  static let itemRouteTitle = DownTimedLocalization.localized(.shellRouteItemTitle)
+
+  static let trackingSessionRouteTitle = DownTimedLocalization.localized(
+    .shellRouteTrackingSessionTitle)
+
+  static let logEntryRouteTitle = DownTimedLocalization.localized(.shellRouteLogEntryTitle)
+
+  static let dataManagementRouteTitle = DownTimedLocalization.localized(
+    .shellRouteDataManagementTitle)
+
+  static let settingsRouteTitle = DownTimedLocalization.localized(.shellRouteSettingsTitle)
+
+  static let pileRouteDescription = DownTimedLocalization.localized(.shellRoutePileDescription)
+
+  static let listRouteDescription = DownTimedLocalization.localized(.shellRouteListDescription)
+
+  static let itemRouteDescription = DownTimedLocalization.localized(.shellRouteItemDescription)
+
+  static let trackingSessionRouteDescription = DownTimedLocalization.localized(
+    .shellRouteTrackingSessionDescription)
+
+  static let logEntryRouteDescription = DownTimedLocalization.localized(
+    .shellRouteLogEntryDescription)
+
+  static let dataManagementRouteDescription = DownTimedLocalization.localized(
+    .shellRouteDataManagementDescription)
+
+  static let settingsRouteDescription = DownTimedLocalization.localized(
+    .shellRouteSettingsDescription)
+
+  static let loadFailureMessage = DownTimedLocalization.localized(.shellLoadFailureMessage)
+}
+
 extension DowntimeListKind {
   fileprivate func librarySourceSubtitle(count: Int) -> String {
     switch self {
-    case .todo: "Todo · \(count) active"
-    case .collection: "Collection · \(count) items"
-    case .smart: "Smart · \(count) matches"
+    case .todo: AdaptiveRootCopy.todoListSubtitle(count: count)
+    case .collection: AdaptiveRootCopy.collectionListSubtitle(count: count)
+    case .smart: AdaptiveRootCopy.smartListSubtitle(count: count)
     }
   }
 }
@@ -407,13 +505,13 @@ struct ShellRouteView: View {
 
   private var title: String {
     switch route {
-    case .pile: "Pile"
-    case .list: "List"
-    case .item: "Item"
-    case .trackingSession: "Tracking Session"
-    case .logEvent: "Log Entry"
-    case .dataManagement: "Data Management"
-    case .settings: "Settings"
+    case .pile: AdaptiveRootCopy.pileRouteTitle
+    case .list: AdaptiveRootCopy.listRouteTitle
+    case .item: AdaptiveRootCopy.itemRouteTitle
+    case .trackingSession: AdaptiveRootCopy.trackingSessionRouteTitle
+    case .logEvent: AdaptiveRootCopy.logEntryRouteTitle
+    case .dataManagement: AdaptiveRootCopy.dataManagementRouteTitle
+    case .settings: AdaptiveRootCopy.settingsRouteTitle
     }
   }
 
@@ -431,13 +529,13 @@ struct ShellRouteView: View {
 
   private var description: String {
     switch route {
-    case .pile: "Captured items waiting to be organized."
-    case .list: "Items saved in this list."
-    case .item: "Details for this library item."
-    case .trackingSession: "Progress for this tracking session."
-    case .logEvent: "Details for this activity."
-    case .dataManagement: "Manage local DownTimed data."
-    case .settings: "Adjust DownTimed settings."
+    case .pile: AdaptiveRootCopy.pileRouteDescription
+    case .list: AdaptiveRootCopy.listRouteDescription
+    case .item: AdaptiveRootCopy.itemRouteDescription
+    case .trackingSession: AdaptiveRootCopy.trackingSessionRouteDescription
+    case .logEvent: AdaptiveRootCopy.logEntryRouteDescription
+    case .dataManagement: AdaptiveRootCopy.dataManagementRouteDescription
+    case .settings: AdaptiveRootCopy.settingsRouteDescription
     }
   }
 }
@@ -445,6 +543,6 @@ struct ShellRouteView: View {
 enum ShellLoadFailure {
   static func message(for error: any Error) -> String? {
     guard !(error is CancellationError) else { return nil }
-    return "Your local library couldn’t be loaded. Try again."
+    return AdaptiveRootCopy.loadFailureMessage
   }
 }

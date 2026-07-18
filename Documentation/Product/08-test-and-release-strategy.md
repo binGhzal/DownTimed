@@ -2,10 +2,12 @@
 
 Status: normative release-evidence specification with a partial automated suite
 Reference date: 2026-07-15 (Asia/Dubai)
-Native implementation status: tracker, feature, SwiftData-comparison, Core
-Data-comparison, and six UI journeys have current passing simulator/package
-evidence. No production store, CloudKit adapter/container, signed release
-candidate, minimum-OS/device matrix, or complete release evidence is
+Native implementation status: Core Data is selected and production-composed;
+SwiftData remains failed comparison evidence. Current evidence is 208 passing
+Core Data host-target tests, 661 passing package tests, a 617-test non-UI
+workspace slice, 15 fixture journeys on each device family, and the fixture-free
+shipping journey on iPhone and iPad. No CloudKit adapter/container, signed
+release candidate, minimum-OS/device matrix, or complete release evidence is
 established. See the canonical [agent handoff](../../docs/agent-handoff.md).
 
 This document defines the evidence required to freeze the architecture, accept
@@ -18,8 +20,10 @@ and the normative
 
 Every TEST identifier below is a specified acceptance contract. Its presence
 does not mean the matching executable case has been implemented or passed;
-current run evidence belongs in the handoff and a future checked-in evidence
-manifest.
+current run evidence belongs in the handoff and the checked-in, fail-closed
+[V1 traceability manifest](../Release/V1TestTraceability.json). That manifest
+currently maps seven executable child cases as `notRun`; it does not promote
+any parent TEST contract to complete.
 
 ## Test doctrine
 
@@ -138,6 +142,36 @@ must at least cross the applicable axes below without collapsing outcomes:
 | Crash boundary | before durable prepare, after external effect, after receipt/absence proof, before local adoption/checkpoint, and after terminal key cleanup. |
 | Oracle | no mutation, retryable pending, blocked reviewed recovery, local-only cancel, exact verified erase, recovered-local-only, or one of the named composite terminal outcomes. |
 
+### Repository enforcement profile
+
+The stable child keys, ten case fields, traceability namespaces, result and
+artifact kinds, quarantine constraints, parameter separation, compound-case
+expansion, and CI traceability gate above are this document's direct normative
+requirements.
+
+The repository implements those requirements with additional fail-closed
+mechanics. These mechanics are enforcement choices, not new product behavior:
+
+- schema-versioned JSON plus strict enum and required-field decoding;
+- one repository-relative executable source and exact test symbol per mapped
+  child;
+- repository-relative immutable artifact bytes with SHA-256, platform, toolchain,
+  command, and exact source-tree fingerprint binding;
+- a passing same-parent replacement plus explicit infrastructure-flake evidence
+  for an otherwise permitted quarantine;
+- an explicit required/excluded parent ledger whose exclusions reference a
+  recorded decision; and
+- complete-slice coverage review bound to the exact Product 08 bytes and a
+  deterministic hash of the suite revision, branch, parent denominator, retired
+  keys, every child definition, and every child scope disposition.
+
+Development mode validates structure and truthfulness while reporting incomplete
+scope and `notRun` cases as warnings. Release mode derives source provenance from
+actual tracked plus untracked, nonignored repository bytes, rejects incomplete or
+unreviewed coverage, and requires current durable evidence for every included
+child. Release evidence is excluded from the source fingerprint only to avoid a
+self-reference cycle; its own bytes remain independently hashed.
+
 ## Test environments
 
 | Environment | Purpose | Required controls |
@@ -175,6 +209,7 @@ Apple references:
 | **TEST-SHELL-006** | iPad compact, regular, Stage Manager, and multiwindow scenes share domain state while preserving independent navigation and base revisions. Required child cases cover regular-to-compact and compact-to-regular transitions during browse and safe editing, independent two-scene restoration, concurrent same-item edits, same-window and interwindow copy/move drag with a valid destination, stale/deleted destination, cross-account rejection, protected-data loss, and the keyboard/VoiceOver destination-picker equivalent. No case replays a command, loses a safe draft, serializes private drag fields, or steals another scene's focus. |
 | **TEST-SHELL-007** | System appearance and paired theme changes update every active scene without forcing light or dark mode. |
 | **TEST-SHELL-008** | Account change, erase, or trash invalidates stale routes, Spotlight items, secondary-window selections, and any separately approved widget projection. |
+| **TEST-SHELL-009** | Missing, protected/unavailable, corrupt, and unsupported onboarding receipts remain distinct. Only missing presents first disclosure. The resolved `DEC-ONBOARDING-RECEIPT-REPAIR-001` branch either performs re-disclosed exact-byte/digest-bound compare-and-replace or exposes fail-closed update/support only. Both branches leave the canonical root untouched until a valid receipt is durably present; changed repair bytes abort without mutation. |
 
 ## Library, identity, and organization tests
 
@@ -380,20 +415,20 @@ Apple references:
 | **TEST-CLOUD-005** | Initial hydration distinguishes unknown, partial, ready, degraded, and confirmed-empty states. |
 | **TEST-CLOUD-006** | Temporary iCloud unavailability/sign-out keeps the existing bound local store usable with cloud delivery paused; same-account return resumes it, while a different-account scope quarantines prior data and offers sign back in, export, reviewed seed/import, or a new empty store—never automatic cross-account merge. |
 | **TEST-CLOUD-007** | Partial record and relationship delivery leaves a repairable state and never causes cascade deletion. |
-| **TEST-CLOUD-008** | Batch boundaries, partial failures, retry-after, quota, authentication, and network errors preserve pending operations and advance no cursor prematurely. |
+| **TEST-CLOUD-008** | Batch boundaries, partial failures, retry-after, quota, authentication, and network errors preserve durable outbox operations. `CKSyncEngine` owns documented transient retry; quota/conflict/permanent failures remain inspectable. No active opaque state serialization is persisted ahead of an unapplied fetched event. |
 | **TEST-CLOUD-009** | A device clock skew of plus or minus 24 hours does not become the sole conflict or event-order rule. |
 | **TEST-CLOUD-010** | A device offline beyond the trash window cannot resurrect a purged item when it reconnects. |
 | **TEST-CLOUD-011** | Local-only data joining an iCloud account follows an explicit keep-local, reviewed seed/import, or start-empty decision and is never silently uploaded or merged into the wrong account. |
 | **TEST-CLOUD-012** | Sync status reports local commit, cloud queue, retry, conflict, and completion accurately across app termination. |
 | **TEST-CLOUD-013** | Conflict resolution rejects a stale choice, preserves immutable base/local/remote evidence, emits a new audited resolution, and supports only valid keep-separate or restore-generation choices. |
-| **TEST-CLOUD-014** | Every cloud pull, merge, push, ACK, token, and job is bound to account namespace, store binding ID/generation, and cloud write generation. Store replacement/account erase mid-flight quarantines old work; an offline device writing a retired zone cannot make erased payload current. |
-| **TEST-CLOUD-015** | Inbound pages stage under a bounded binding-scoped owner; unknown record/event kinds, undeclared or illegal EventScope values, incomplete relationships, and generation changes fail closed, leave the prior token fixed, and cannot project `canonicalLocal` or `deviceOperational` cloud data. A repaired retry commits normalized facts, projections/conflicts, and the next token atomically. |
+| **TEST-CLOUD-014** | Every CloudKit outbox operation, fetched-event chain, opaque `CKSyncEngine` state serialization, ACK, and local job is bound to account namespace, store binding ID/generation, cloud write generation, and record-codec version. Store replacement or account erase mid-flight quarantines old work; an offline device writing a retired zone cannot make erased payload current. Non-CloudKit provider cursors remain separate. |
+| **TEST-CLOUD-015** | Inbound fetched-record events stage under a bounded binding-scoped owner. Unknown record/event kinds, undeclared or illegal EventScope values, incomplete relationships, and generation changes fail closed, leave the prior opaque engine serialization as the active restart checkpoint, and cannot project `canonicalLocal` or `deviceOperational` cloud data. A repaired retry commits normalized facts and projections/conflicts idempotently; only a later matching state-update event may persist the newer opaque restart state. |
 | **TEST-CLOUD-016** | Restore activates a deterministic new store binding/generation and a fresh allowed cloud write generation only after target verification. Pulls, outbox entries, ACKs, and jobs from the source/archive/prior generation cannot read, checkpoint, or publish into the restored store. |
 | **TEST-CLOUD-017** | The privacy-minimal account-scoped device registry contains only random registration ID/generation, pending/active/retired state, immutable-per-generation nonsecret verifier, server fences/times, and authenticated operation/ACK receipts. It survives store/cloud-content generation replacement without duplicate active registration. The spike proves the real zone ordering. Activation, rotation, and retirement are logical-operation-keyed, write immutable receipts, CAS exact registry plus account epoch, and adopt a lost response before current-state validation. Crash after server acceptance at every local boundary converges. Rotation first fences/drains exact old-origin work, never rebinds it, is blocked by erase admission, and on a preaccept CAS conflict replans or transfers its owned fence to inspectable erase reconciliation. Retirement conflict similarly adopts/replans and remains allowed as an exact target disposition. A reviewed fresh tuple after legitimate retirement requires an open epoch, old-retirement proof, and explicit old-work disposition; it never reuses old authority. Device names, content, profile, address, private keys, and reusable credentials never enter the control plane or backups. |
 | **TEST-CLOUD-018** | Terminal/purge/erase targets persist exact account-control namespace, proven zone, account/store/cloud/deletion scope, active ID/generation/verifier set, policy version, and publication fence. Same bytes/fence in another scope cannot load or sign the snapshot. ACK and later retirement may coexist: ACK wins only when its accepted fence precedes effective retirement; otherwise exact retirement disposition wins, while equal/noncomparable evidence fails closed. Terminal candidates all upload and an unsuperseded epoch plus exact snapshot are required even after explicit conflict choice. Purge restore must win online CAS before an operation-keyed compaction lock. Erase source capture is exact. Rotation/retirement racing publication is either serialized into the snapshot or forces reviewed control-origin reconciliation; no current generation substitutes. |
 | **TEST-CLOUD-019** | A cloud-bound device with no network or active registration still commits a valid local command/outbox against one stable account-scoped `pendingLocal` tuple without Keychain/network work in the domain transaction. Online activation reserves/adopts key and server operation receipts. If server activation succeeds, its response is lost, then an erase/terminal/purge barrier closes admission, retry first adopts the exact activation and can ACK/retire it; a genuinely new activation is rejected. CAS conflict under still-open state uses a new fenced attempt; barrier state creates inspectable control bootstrap, never an ownerless pending fence. Retired-origin commands remain local with explicit registration-recovery intent until reviewed re-registration; nothing is silently rebound. |
-| **TEST-CLOUD-020** | A normal pull persists every collision-resistant exact namespace/zone/target-scope/policy/fence/registration `ControlAckIntent` and deterministic task in the same transaction as relationship-complete merge/token advancement. It intersects the immutable snapshot with all locally owned registration history: exact required active generation gets ACK work; a snapshotted old generation may instead get its exact retirement disposition; pending/absent/prepublication-retired registration gets authenticated not-required evidence. Current G2 never ACKs snapshotted G1. Device proof signs the complete scoped envelope, while server acceptance fence/revision is separate; cross-account/zone replay fails. Erase freeze persists independent ACK and completion-poll tasks, so neither waits sequentially on the other. |
-| **TEST-CLOUD-021** | A child whose unchanged parent predates the change token or lives in another resource stream triggers bounded fetch-by-stable-ID and then bounded authoritative zone snapshot under the exact pull binding. Found parents rejoin the same attempt; interruption resumes the repair cursor. Authoritative absence/corruption keeps the committed token fixed until a signed reviewed command CASes the exact binding, attempt/page digest, quarantine revision, base/provisional tokens, and deterministic minimal invalid dependent set. Retry has a fenced consumer whose stable task ID owns the attempt while worker lease F1 may expire and F2 takes over; stale F1 cannot checkpoint, but F2 resumes without owner mismatch. It checkpoints, returns to a new review revision on repeated absence, or atomically merges/advances on closure and adopts crash receipts. Reviewed evidence becomes durable `DATA-RELATIONSHIP-QUARANTINE-001` before transient pages clean up and survives backup/restore. Shared-parent siblings/descendants are preserved, stale fields write nothing, and later remote versions remain fetchable. |
+| **TEST-CLOUD-020** | A fetched-record event persists every collision-resistant exact namespace/zone/target-scope/policy/fence/registration `ControlAckIntent` and deterministic task in the same transaction as the relationship-complete merge. A later `CKSyncEngine` state-update serialization becomes active only after that transaction, so crash/refetch adopts the same deterministic intent. The event intersects the immutable snapshot with all locally owned registration history: exact required active generation gets ACK work; a snapshotted old generation may instead get its exact retirement disposition; pending/absent/prepublication-retired registration gets authenticated not-required evidence. Current G2 never ACKs snapshotted G1. Device proof signs the complete scoped envelope, while server acceptance fence/revision is separate; cross-account/zone replay fails. Erase freeze persists independent ACK and completion-poll tasks, so neither waits sequentially on the other. |
+| **TEST-CLOUD-021** | A child whose required unchanged parent is absent from the fetched event blocks active engine-state advancement and opens bounded relationship repair under the exact account/store/cloud binding. Any server repair operation must pass the isolated development-container topology proof before schema freeze; this contract assumes no unverified direct-fetch API. Found verified parents rejoin the same fetched-event chain; interruption resumes the repair cursor. Authoritative absence/corruption leaves the prior active engine serialization fixed until a signed reviewed command CASes the exact binding, event-chain digest, quarantine revision, prior/deferred state digests, and deterministic minimal invalid dependent set. Retry has a fenced consumer whose stable task ID owns the chain while worker lease F1 may expire and F2 takes over; stale F1 cannot checkpoint, but F2 resumes without owner mismatch. Closure commits the relationship-complete merge first; only a later matching or already deferred state-update serialization may become active. Reviewed evidence becomes durable `DATA-RELATIONSHIP-QUARANTINE-001` before transient staging cleans up and survives backup/restore. Shared-parent siblings/descendants are preserved, stale fields write nothing, and crash/refetch remains idempotent. |
 | **TEST-CLOUD-022** | Compact canonical tombstones, portable export, backup, and restore retain only identity, deletion generation/state, trusted deletion time, and retention horizon. Per-device registration IDs/generations, ACK/retirement vectors, public/private proofs, ControlAckIntents, and control-policy receipts remain excluded; restore never recreates them. |
 | **TEST-CLOUD-023** | Every ordinary or transition-bearing content/control write uses one domain-separated envelope plus deterministic same-zone `ControlTransitionReceiptRecord`; receipt collision by different immutable digest fails closed and retention supports response-loss adoption. Delivery queries/adopts the receipt before current binding, payload materialization, key, registry, or epoch validation. If absent, unknown epochs hydrate and content/barrier mutation CASes every epoch plus exact origin active/not-retired registry revision at acceptance. Query→retirement races reject; accepted-before-retirement retry reconciles. Terminal publication, purge barrier/restore/compaction, erase barrier/completion, and ordinary saves all use the primitive. A restored store scopes its receipt key by new store/cloud generation. Crash and policy/account changes cannot replay, self-conflict, or strand accepted work. |
 | **TEST-CLOUD-024** | In two-device erase, B atomically freezes and persists independent ACK/poll work. Pending-never-active B records not-required instead of an impossible ACK. If B first reconnects after `eraseVerified`, a device-global read-only bootstrap—without active content registration—validates completion plus its never-active or retirement disposition, quarantines the entire old binding, preserves local canonical data, deletes old proof state, and becomes writable local-only. The same works for active B retired while offline. Device-only erase requires operation-keyed retirement receipt adoption before verification: if activation succeeded but its response was lost while local state remained `pendingLocal`, cleanup first adopts that exact activation; if authenticated history already includes its later effective retirement, cleanup attaches that existing disposition without claiming a new retirement, otherwise it retires the adopted active/key-lost tuple. It never misclassifies accepted activation as never-active or loops because the current disposition is already retired. Recovery points are revalidated under a survival hold immediately before each first irreversible scope action. |
@@ -444,7 +479,7 @@ Apple references:
 | **TEST-BACKUP-015** | Erase preview revalidates and partitions recovery points by whether they survive the requested scope. The resolved recovery/quarantine/barrier decisions gate commit; a private-cloud-only success retires the old generation and leaves an unbound local-only store, while device completion remains cleanup-pending until all local/Keychain/system counts verify. |
 | **TEST-BACKUP-016** | Restore enforces total-byte/header/archive limits during the reservation-owned copy, before full untrusted materialization. Oversize, malformed header, wrong key, cancellation, low storage, and termination at every pre-extraction boundary clean unclaimed sandbox bytes and record a retryable/terminal reservation outcome without touching canonical data. |
 | **TEST-BACKUP-017** | A post-switch canonical-open failure atomically rebinds the prior store and transitions the reservation to terminal `rolledBack`; the caller and every retry receive the rollback receipt, never the earlier success receipt, and the failed target follows explicit retention/cleanup policy. |
-| **TEST-BACKUP-018** | A restore target has a deterministic new store binding ID and monotonically new store generation, imports no source cloud token/lease/generation, remains inactive before switch, and only starts target-bound jobs/fresh cloud generation after canonical verification. |
+| **TEST-BACKUP-018** | A restore target has a deterministic new store binding ID and monotonically new store generation, imports no source opaque engine serialization/lease/generation, remains inactive before switch, and only starts target-bound jobs/fresh cloud generation after canonical verification. |
 | **TEST-BACKUP-019** | Permanent purge publishes `purgeRequestedBarrier` while retaining payload, waits for exact ACK/retirement, retention, and the current CAS-versioned recovery requirement, then wins operation-keyed compaction lock before idempotent payload delete/compact barrier. If required backup A disappears before lock, finalizer pauses; a signed preview selects verified backup B and CASes the current requirement revision. Retry loads B—not immutable original A—acquires its survival hold, compacts, verifies, and releases the hold. Crashes never delete early or infer ACK. |
 | **TEST-BACKUP-020** | A consistent backup includes safe canonical pending iCloud/Trakt intent and receipts with target/event/dependency/account/store/cloud generations, but excludes leases, attempt counters, credentials, device registrations/control epochs, timers, raw payloads, and StoreOperationReservation. Same-account restore atomically quarantines every source-generation outbox before target work is runnable, adopts/allocates a target account-scoped tuple only when exact state is pendingLocal/active, cleans an unadopted reservation on rollback, starts every epoch unknown, and verifies remote first through the closed exact/absent/different/unavailable/unsupported outcomes. Proven absence alone may supersede the verify intent with a new target-bound entry; no source entry can deliver after switch. If the installation lineage is retirementPending/retired, restore still commits the local target but keeps fresh cloud generation/work blocked until reviewed re-registration creates a nonreused tuple; it never adopts the retired origin. A retained old receipt with the same semantic outbox ID cannot collide because server receipt identity includes target store/cloud generations. Reviewed cross-account seed strips all delivery intent. |
 | **TEST-BACKUP-021** | Starting restore commit atomically pins or transfers the preview reservation's verified source/staged-store artifacts to the commit reservation before either can expire. Crash at handoff, preview TTL expiry, cleanup takeover, binding switch, committed restore, and rolledBack restore cannot delete a live dependency or leak an unreferenced artifact; every retry observes the same pin/retention state. |
@@ -543,7 +578,7 @@ targets for the future implementation, not current measurements.
 |---|---|---|
 | **TEST-FAULT-001** | Terminate before and after each repository, import cancellation/compensation, migration, Trakt election/relink, sync, App Group share-stage claim/cleanup, backup lifecycle/capability rebind, and restore transaction boundary. | Resume, cancel, adopt, or compensating rollback produces one logical result with no partial user-visible graph, indefinite Creating state, resurrected worker, duplicated provider effect, or orphan staged/capability-owned file. |
 | **TEST-FAULT-002** | Network changes from online to offline, high latency, packet loss, and recovery during provider and cloud operations. | Local work remains committed; retries are bounded, inspectable, and idempotent. |
-| **TEST-FAULT-003** | CloudKit returns partial failure, server-record-changed, quota, limit, authentication, and retry-after errors. | Pending operations and cursor remain correct; repair is possible. |
+| **TEST-FAULT-003** | CloudKit returns partial failure, server-record-changed, quota, limit, authentication, and retry-after errors. | Durable outbox work and opaque engine-state ordering remain correct; `CKSyncEngine` owns documented transient retry, and repair remains possible. |
 | **TEST-FAULT-004** | Trakt mock returns token expiry, rate limit, malformed JSON, duplicate page, stale cursor, timeout, and success after client timeout. | Adapter neither loses nor duplicates canonical events. |
 | **TEST-FAULT-005** | Filesystem reports low storage, permission loss, protected data unavailable before first unlock, stale/revoked security-scoped capability, missing/replaced file, checksum mismatch, and eviction. | User-authored data remains; store, App Group stage, recovery point, private-feed binding, cache, and download state become typed, truthful, and recoverable without fabricating empty data or a verified file. |
 | **TEST-FAULT-006** | Device clock, timezone, locale, calendar, and DST change during tracking, Planner, notification, and sync operations. | Instant and local-date semantics remain correct; conflict policy does not trust wall clock alone. |
@@ -608,14 +643,15 @@ Pass criteria:
 - `DEC-IPAD-DESIGN-001` is resolved to the original adaptive iPad contract in
   [18](18-ipad-experience-blueprint.md); historical audit screens, comparator
   captures, and iPad-sized Mac/Catalyst evidence do not satisfy this gate.
-- One connected DownTimed Figma prototype covers every required adaptive frame,
-  connected flow, and state checkpoint in 18, with current evidence recorded in
-  [19](19-figma-prototype-coverage-ledger.md), and the user has explicitly
-  approved that exact prototype before any iPad implementation is accepted as
-  conforming. The approval record identifies the reviewed Figma file/version.
-- A material implementation or specification departure from the approved iPad
-  prototype reopens RG-SPEC and requires explicit approval; Figma approval does
-  not replace the runtime, accessibility, resizing, or physical-device gates.
+- Product/domain decisions, Apple's HIG and installed SDK behavior, and the
+  normative iPad contract in 18 define conformance. Figma coverage recorded in
+  [19](19-figma-prototype-coverage-ledger.md) is optional downstream
+  brainstorming/alignment evidence; no prototype approval is required before a
+  conforming native implementation proceeds.
+- A material implementation departure from the normative iPad contract reopens
+  RG-SPEC and requires a product decision. A Figma mismatch alone does not fail
+  RG-SPEC, RG-PLATFORM, or any release gate; update downstream Figma evidence to
+  match approved product truth and verified native behavior.
 - DEC-BUSINESS-001 and `PS-PURCHASE-001` prove every functional capability is
   free and any separately approved purchase is cosmetic/supportive only.
 - Every included capability has a requirement, owner, flow, accessibility
@@ -626,21 +662,31 @@ Pass criteria:
 
 Pass criteria:
 
-- The selected DEC-SYNC-001 local-store plus explicit `CKSyncEngine` topology
-  passes TEST-CLOUD-001; `DEC-SYNC-OPTOUT-001` is resolved and TEST-CLOUD-032
-  passes its chosen cross-device cases.
-- `DEC-DEVICE-REGISTRY-001` is resolved and the privacy-minimal registration,
-  acknowledgement, pending-registration, retirement, relationship-repair, and
-  portable-control-data and remote-erase reconciliation contracts pass
-  TEST-CLOUD-017 through TEST-CLOUD-031.
+- `DEC-ONBOARDING-RECEIPT-REPAIR-001` is resolved and TEST-SHELL-009 passes.
+- `DEC-CLOUD-V1-SCOPE-001` retains private iCloud in V1. The selected
+  `DEC-SYNC-001` topology and `DEC-SYNC-OPTOUT-001` behavior pass their complete
+  cloud matrix before any production capability, schema, or release promise.
 - Identity hierarchy and dedupe/alias contracts pass TEST-LIB-001 through
   TEST-LIB-004.
 - Repository event, projection, outbox, account namespace, and tombstone
   contracts pass TEST-REPO-001 through TEST-REPO-013.
 - DEC-META-001 provider matrix and caching/licensing rules are approved for
   every included category.
-- DEC-DELETE-001 retention and purge policy is approved.
-- Forward-only local and CloudKit migration strategy passes its prototype.
+- `DEC-DELETE-001` and `DEC-BACKUP-001` are resolved.
+- `DEC-RESTORE-ACCOUNT-001`, `DEC-ERASE-RECOVERY-001`, and the always-applicable
+  local-retention axis of `DEC-DEVICE-ERASE-QUARANTINE-001` are resolved and
+  their selected branches pass TEST-BACKUP-014, TEST-BACKUP-015,
+  TEST-BACKUP-019, and TEST-BACKUP-022 through TEST-BACKUP-023 as applicable. The
+  retained-cloud device-erase post-cleanup axis is also resolved.
+- `DEC-ERASE-BARRIER-001` and `DEC-DEVICE-REGISTRY-001` are resolved and
+  TEST-CLOUD-017 through
+  TEST-CLOUD-031 prove the selected registry, barrier, takeover, and stale-device
+  rejection contracts. If no enforceable anti-resurrection equivalent is
+  proved, RG-ARCH fails and private iCloud remains blocked. Proof failure does
+  not change `DEC-CLOUD-V1-SCOPE-001`; dropping the guarantee is not a passing
+  branch.
+- Forward-only local migration and the CloudKit migration strategy pass their
+  prototypes.
 
 No full production schema is authored before this gate.
 
@@ -699,8 +745,9 @@ Pass criteria:
 Pass criteria:
 
 - The iPad release candidate preserves the navigation, pane-collapse behavior,
-  task continuity, transient presentations, and state adaptations of the
-  user-approved connected Figma prototype and 18. Any intentional material
+  task continuity, transient presentations, and state adaptations required by
+  Product 18 and current Apple platform behavior. Verified SwiftUI runtime and
+  tests, not Figma, decide this gate. Any intentional material product-contract
   change has a traceable renewed RG-SPEC approval.
 - iPhone and iPad adaptive navigation, compact/regular size transitions, scene
   restoration, multiwindow concurrent edits, same/interwindow drag and drop plus

@@ -46,3 +46,6 @@ node_modules/
 .DS_Store
 
 Research/
+!Documentation/Research/
+Documentation/Research/**
+!Documentation/Research/2026-07-18-v1-metadata-provider-and-identity-options.md

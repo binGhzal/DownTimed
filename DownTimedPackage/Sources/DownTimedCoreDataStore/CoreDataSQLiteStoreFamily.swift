@@ -1,6 +1,17 @@
 import CoreData
 import Foundation
 
+enum CoreDataSQLiteStoreFamilyDestructionResult: Equatable, Sendable {
+  case alreadyAbsent
+  case removed
+}
+
+enum CoreDataSQLiteStoreFamilyDestructionError: Error, Equatable, Sendable {
+  case coreDataDestroyFailed
+  case memberRemovalFailed(suffix: String)
+  case postconditionFailed
+}
+
 enum CoreDataSQLiteStoreFamily {
   struct Member {
     let suffix: String
@@ -35,18 +46,33 @@ enum CoreDataSQLiteStoreFamily {
   static func destroyOwned(
     at storeURL: URL,
     model: NSManagedObjectModel
-  ) {
-    if FileManager.default.fileExists(atPath: storeURL.path) {
-      let coordinator = NSPersistentStoreCoordinator(managedObjectModel: model)
-      try? coordinator.destroyPersistentStore(
+  ) throws(CoreDataSQLiteStoreFamilyDestructionError)
+    -> CoreDataSQLiteStoreFamilyDestructionResult
+  {
+    guard isOccupied(at: storeURL) else { return .alreadyAbsent }
+
+    let coordinator = NSPersistentStoreCoordinator(managedObjectModel: model)
+    do {
+      try coordinator.destroyPersistentStore(
         at: storeURL,
         type: .sqlite,
-        options: nil
+        options: CoreDataFileProtection.persistentStoreOptions(readOnly: false)
       )
+    } catch {
+      throw .coreDataDestroyFailed
     }
 
-    for familyURL in urls(at: storeURL) {
-      try? FileManager.default.removeItem(at: familyURL)
+    // Core Data performs SQLite-aware truncation before the owned staging files are unlinked.
+    for member in members(at: storeURL)
+    where FileManager.default.fileExists(atPath: member.url.path) {
+      do {
+        try FileManager.default.removeItem(at: member.url)
+      } catch {
+        throw .memberRemovalFailed(suffix: member.suffix)
+      }
     }
+
+    guard !isOccupied(at: storeURL) else { throw .postconditionFailed }
+    return .removed
   }
 }

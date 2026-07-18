@@ -48,13 +48,13 @@ enum DownTimedInterfacePalette {
     Color.secondary.opacity(0.08)
   }
 
-  /// A neutral, adaptive emphasis for persistent source selection.
+  /// The approved high-luminance emphasis for persistent source selection.
   ///
-  /// The app-wide lime tint identifies primary navigation. Source-list
-  /// selection is deliberately quieter so the selected library source does
-  /// not compete with the active tab or content actions.
+  /// Native source-list selection derives its foreground from the tint's base
+  /// color. Keeping this tint opaque preserves black selected content instead
+  /// of resolving white content against a lightly composited neutral surface.
   static var sourceSelectionTint: Color {
-    Color.primary.opacity(0.12)
+    lime
   }
 
   /// Secondary copy that still clears normal-text contrast on system surfaces.

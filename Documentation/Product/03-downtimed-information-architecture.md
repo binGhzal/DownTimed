@@ -2,10 +2,12 @@
 
 Status: normative native product specification
 Applies to: iPhone and iPad
-Implementation status: native tracker shell, file-backed SwiftData comparison,
-Core Data comparison, and deterministic UI-test slices exist. No production
-store is selected; production Pile/lists, private-iCloud replication, and
-release evidence are incomplete. See the canonical
+Implementation status: the native tracker shell and failed file-backed
+SwiftData comparison remain, while Core Data is selected and
+production-composed. Fourteen fixture journeys pass on each device family, and
+the fixture-free shipping journey passes on iPhone and iPad. Production
+Pile/lists, private-iCloud replication, and release evidence remain incomplete.
+See the canonical
 [agent handoff](../../docs/agent-handoff.md).
 
 ## Reading contract
@@ -266,7 +268,9 @@ flowchart TB
   content → tracking detail; Logbook adapts from timeline → event detail.
 - A revealed root sidebar and a destination's secondary navigation must not
   produce a redundant four-column shell. The approved Figma prototype in
-  [18](18-ipad-experience-blueprint.md) controls the resolved responsive state.
+  [19](19-figma-prototype-coverage-ledger.md) may illustrate the decided state,
+  but the normative contract in [18](18-ipad-experience-blueprint.md), Apple
+  platform behavior, and verified SwiftUI runtime/tests control conformance.
 - Selection, bulk operations, list reordering, and drag/drop have menu and
   keyboard alternatives.
 - Item detail can occupy the detail column; short metadata and queue controls

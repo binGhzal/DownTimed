@@ -1,3 +1,4 @@
+import CryptoKit
 import DownTimedDomain
 import Foundation
 import Testing
@@ -103,7 +104,7 @@ import Testing
   {"formatVersion":1,"onboardingContractVersion":1,"privateCloudChoice":"keepEnabled","privateCloudChoice":"optOut"}
   """,
 ])
-func onboardingReceiptRejectsExtraAndDuplicateFields(
+func onboardingReceiptOffersRepairForExtraAndDuplicateFields(
   payload: String
 ) throws {
   let parent = FileManager.default.temporaryDirectory.appending(
@@ -123,9 +124,15 @@ func onboardingReceiptRejectsExtraAndDuplicateFields(
     url: directory.appending(path: OnboardingReceiptFileStore.fileName)
   ).replace(with: Data(payload.utf8))
 
-  #expect(throws: OnboardingReceiptFileStoreError.invalidReceipt) {
-    try OnboardingReceiptFileStore(directory: directory).load()
+  guard
+    case .repairRequired(let observation) = try OnboardingReceiptFileStore(
+      directory: directory
+    ).load()
+  else {
+    Issue.record("A noncanonical receipt must require reviewed repair")
+    return
   }
+  #expect(observation.observedBytes == Data(payload.utf8))
 }
 
 @Test func onboardingReceiptArtifactsAreProtectedAndExcludedFromBackup() throws {
@@ -160,4 +167,78 @@ func onboardingReceiptRejectsExtraAndDuplicateFields(
     )
     #expect(attributes[.posixPermissions] as? Int == 0o600)
   }
+}
+
+@Test func invalidReceiptCanBeReplacedOnlyFromItsExactObservedBytes() throws {
+  let parent = FileManager.default.temporaryDirectory.appending(
+    path: "DownTimedOnboardingReceiptTests-\(UUID().uuidString)",
+    directoryHint: .isDirectory
+  )
+  let directory = parent.appending(
+    path: "Bootstrap",
+    directoryHint: .isDirectory
+  )
+  defer { try? FileManager.default.removeItem(at: parent) }
+  try CoreDataFileProtection.createDirectory(
+    at: directory,
+    withIntermediateDirectories: true
+  )
+  let invalidBytes = Data("{\"formatVersion\":99}".utf8)
+  try DurableControlFile(
+    url: directory.appending(path: OnboardingReceiptFileStore.fileName)
+  ).replace(with: invalidBytes)
+  let store = OnboardingReceiptFileStore(directory: directory)
+
+  guard case .repairRequired(let observation) = try store.load() else {
+    Issue.record("An invalid receipt must provide a bounded repair observation")
+    return
+  }
+
+  #expect(observation.observedBytes == invalidBytes)
+  #expect(observation.challenge.observedByteCount == invalidBytes.count)
+  #expect(
+    observation.challenge.sha256Digest
+      == Array(SHA256.hash(data: invalidBytes))
+  )
+
+  let replacement = OnboardingCompletionReceipt(
+    privateCloudChoice: .keepEnabled
+  )
+  try store.repair(observation, with: replacement)
+
+  #expect(try store.load() == .completed(replacement))
+}
+
+@Test func repairAbortsWhenReceiptBytesChangeAfterDisclosure() throws {
+  let parent = FileManager.default.temporaryDirectory.appending(
+    path: "DownTimedOnboardingReceiptTests-\(UUID().uuidString)",
+    directoryHint: .isDirectory
+  )
+  let directory = parent.appending(
+    path: "Bootstrap",
+    directoryHint: .isDirectory
+  )
+  defer { try? FileManager.default.removeItem(at: parent) }
+  try CoreDataFileProtection.createDirectory(
+    at: directory,
+    withIntermediateDirectories: true
+  )
+  let receiptURL = directory.appending(path: OnboardingReceiptFileStore.fileName)
+  let firstBytes = Data("first-invalid-receipt".utf8)
+  try DurableControlFile(url: receiptURL).replace(with: firstBytes)
+  let store = OnboardingReceiptFileStore(directory: directory)
+  guard case .repairRequired(let observation) = try store.load() else {
+    Issue.record("An invalid receipt must provide a repair observation")
+    return
+  }
+  let changedBytes = Data("changed-invalid-receipt".utf8)
+  try DurableControlFile(url: receiptURL).replace(with: changedBytes)
+
+  #expect(throws: OnboardingReceiptFileStoreError.receiptChanged) {
+    try store.repair(
+      observation,
+      with: OnboardingCompletionReceipt(privateCloudChoice: .optOut)
+    )
+  }
+  #expect(try Data(contentsOf: receiptURL) == changedBytes)
 }

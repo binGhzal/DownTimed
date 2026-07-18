@@ -63,9 +63,11 @@ flowchart LR
 | `DEC-PLATFORM-001` | iOS and iPadOS only. | No Mac-specific shell, menu system, or persistence requirement enters this project. |
 | `DEC-PLATFORM-002` | SwiftUI-first and Apple-native. | Use `NavigationStack`, `NavigationSplitView`, system search, menus, sheets, keyboard commands, drag/drop, App Intents, Spotlight, and accessibility APIs. Extension targets, widgets, App Groups, and their entitlements remain conditional on `DEC-SYSTEM-EXTENSIONS-001`. |
 | `DEC-PLATFORM-003` | Minimum deployment target is iOS 26.0 and iPadOS 26.0. | Use the installed Xcode 27 SDK with availability-safe newer APIs and verify the oldest supported runtime before release. |
-| `DEC-IPAD-DESIGN-001` | DownTimed owns an original, width-driven iPad experience; comparator iPad presentation is neither required nor inferred. | Use the same three destinations and domain commands as iPhone, adapt them with native split views, sheets/popovers, inspectors, keyboard, pointer, drag/drop, Stage Manager, and multiwindow behavior, and require approval of the DownTimed Figma prototype plus validation on DownTimed's own simulator and physical-device builds. Catalyst or iPad-sized Mac captures never count as iPadOS evidence. |
+| `DEC-PLATFORM-004` | iOS and iPadOS 27 are the primary design and implementation targets while iOS and iPadOS 26 remain the complete supported baseline. | Prefer native iOS 27 behavior and APIs when they improve the approved product, guard newer APIs with availability, and retain every release-one workflow on iOS 26. Standard SwiftUI controls adopt the current system appearance; DownTimed does not imitate iOS 27 with custom compatibility effects. |
+| `DEC-IPAD-DESIGN-001` | DownTimed owns an original, width-driven iPad experience; comparator iPad presentation is neither required nor inferred. | Use the same three destinations and domain commands as iPhone, adapt them with native split views, sheets/popovers, inspectors, keyboard, pointer, drag/drop, Stage Manager, and multiwindow behavior. Product/domain decisions, Apple's HIG and installed SDK behavior, and verified SwiftUI runtime/tests are authoritative. Figma remains downstream brainstorming/alignment evidence and never gates implementation or release. Catalyst or iPad-sized Mac captures never count as iPadOS evidence. |
 | `DEC-IDENTITY-001` | One person per private app instance. | No user/household/role permission graph is required inside the domain. |
 | `DEC-PRIVATE-ONLY-001` | DownTimed is permanently private-only: no DownTimed account, social graph, community product, app-owned service backend, or publication surface. | Private iCloud, replaceable provider adapters, and recipient-owned file transfer remain allowed because none becomes cross-person authority or a DownTimed social service. |
+| `DEC-OPERATIONS-001` | The released app must require no developer-operated server and no separately paid runtime service. | Local Core Data remains canonical and every core workflow works offline. A third-party framework is allowed only when it is materially better and does not introduce hosted infrastructure, an operations burden, or a mandatory service account. Private iCloud may remain optional because Apple operates it and private data uses the person's iCloud account; App Store distribution still requires Apple Developer Program membership. |
 | `DEC-COMPANION-001` | Personal companions are private contextual references, distinct from provider content credits. A local name works without Contacts; an optional Contacts association is permission-gated and device-local. | No companion becomes an account, shared participant, provider credit, sync identity, or source of cross-person state. Revoking Contacts access preserves the local reference and removes only device-local resolution. |
 | `DEC-CLOUD-001` | Explicit `CKSyncEngine` replication through private iCloud only. Enabled is the disclosed default selection; effective binding and replication begin only after acknowledgement and no opt-out. | The local store remains canonical; no pre-disclosure cloud work, shared database, `CKShare`, family workspace, or cross-person conflict semantics. |
 | `DEC-STORE-001` | Core Data is the selected local transactional engine. | Engine selection is complete; the production factory and production schema/private-cloud topology remain separate gates. SwiftData is retained only as failed comparison evidence, and direct SQLite is a conditional fallback if a later Core Data-specific invariant fails. |
@@ -99,6 +101,7 @@ flowchart LR
 | `EXC-008` | Sofa trade dress and wording | `excluded` | App Review and product-identity risk. |
 | `EXC-009` | Automatic AI mutation without confirmation | `excluded` | On-device AI may suggest or prepare changes, never silently execute destructive or external actions. |
 | `EXC-010` | Provider metadata as canonical truth | `excluded` | Metadata is cached, replaceable input; user events and overrides remain canonical. |
+| `EXC-011` | Appwrite, Supabase, or another mandatory backend-as-a-service | `excluded` | Managed free tiers can pause or change limits, require an external project and operations, and do not provide DownTimed's native offline canonical store. Self-hosting directly violates `DEC-OPERATIONS-001`. |
 
 ## Release-scope decision
 
@@ -123,14 +126,38 @@ Planner stay fully specified and traceable as roadmap modules, but neither is
 part of the first implementation milestone. Moving either module into release
 one requires reopening this decision with an explicit cost and risk review.
 
+### `DEC-CLOUD-V1-SCOPE-001` — Private iCloud in V1
+
+Status: `decided` on 2026-07-18. Private iCloud remains in V1 and the owner
+authorizes the isolated development-container proof required by Gate C.
+
+The approved nonshipping proof identifiers are bundle
+`app.bizarre.downtimed.cloudspike` and development container
+`iCloud.app.bizarre.downtimed.cloudspike`. They authorize only the isolated
+proof host. They are not production app/container identifiers and do not
+authorize any production capability, entitlement, schema, or deployment.
+
+This decision does not reopen `DEC-CLOUD-001`. Explicit `CKSyncEngine` remains
+the only approved private-cloud topology. The retained V1 path requires the
+isolated, nonshipping development-container proof before any production
+capability, entitlement, container, schema, or release promise.
+
+This authorization does not preselect a production schema, production CloudKit
+container, record layout, entitlement, erase policy, anti-resurrection barrier,
+or device registry policy. Those remain ordered proof and owner-decision gates. If the
+proof cannot enforce the locked local-first, account-isolation, convergence,
+and deletion contracts, private iCloud remains blocked rather than silently
+substituting managed sync or a hosted backend.
+
 ## Architecture decisions requiring prototypes
 
 ### `DEC-STORE-001` — Local transactional store prototype comparison
 
 Status: `decided` on 2026-07-17 — Core Data is the selected local transactional
 engine. This decision authorizes the engine only. It does not freeze the
-production schema, authorize private-cloud topology, or switch app composition
-before the production-factory gate passes.
+production schema or authorize private-cloud topology. The production-factory
+gate subsequently passed and now authorizes the thin app's Core Data bootstrap
+composition without changing those Gate C limits.
 
 `DownTimedStore` will first prototype SwiftData as the local transactional
 adapter, configured with an explicit store URL, no App Group container, and
@@ -187,10 +214,10 @@ Raw manifest/journal mutation and arbitrary store opens remain internal
 candidate mechanics. The slice also proves
 explicit context reset/store removal, stack-owned snapshot closure, read-only
 verification and active-open audit without a journal-mode mutation, and SQLite
-query-generation snapshots that do not straddle a concurrent commit. The app
-continues using the SwiftData comparison adapter only because the production
-Core Data factory and bootstrap do not exist yet. Capture schema expansion
-remains blocked on the separate production-schema gate.
+query-generation snapshots that do not straddle a concurrent commit. The
+production Core Data factory and application bootstrap now exist and are
+composed; the SwiftData adapter remains comparison evidence only. Capture schema
+expansion remains blocked on the separate production-schema gate.
 
 #### Gate A: local engine selection — complete
 
@@ -211,29 +238,32 @@ Core Data is selected because current executable evidence includes:
 - a query-generation-pinned, bounded diagnostic snapshot whose exact model,
   counts, raw command/outcome bytes, and SHA-256 digest are deterministic.
 
-Host package evidence is 163 passing Core Data tests. Current iOS simulator
-evidence is 149 passing Core Data tests; macOS-only process-exit cases are
-intentionally absent from the simulator count. Physical-device keybag behavior
+Current selected-engine host-target evidence is 204 passing Core Data tests.
+The complete host package passes 602 tests, and the current iOS simulator
+non-UI workspace slice passes 581 tests; macOS-only process-exit cases are
+intentionally absent from simulator evidence. Physical-device keybag behavior
 and final-schema performance remain later release gates, not reasons to leave
 the engine choice ambiguous.
 
-#### Gate B: production generation-bound factory — next
+#### Gate B: production generation-bound factory — complete
 
-Core Data is not production-composed. A package-owned factory must choose one
-canonical protected root, retain the exclusive lease across preflight and first
-installation, retain a shared lease for an opened active stack, publish first
-install durably, and expose typed states for migration, recovery, protected data,
-and legacy review. It must never accept an arbitrary production URL or treat an
-unreadable, unknown, or legacy store as an empty first install.
+Core Data is production-composed through a package-owned factory that chooses
+one canonical protected root, retains the exclusive lease across preflight and
+first installation, retains a shared lease for an opened active stack, publishes
+first install durably, and exposes typed states for migration, recovery,
+protected data, and legacy review. It accepts no arbitrary production URL and
+never treats an unreadable, unknown, or legacy store as an empty first install.
+The Release application graph excludes TestSupport.
 
 #### Gate C: production schema and private-cloud topology — blocked
 
 The checked-in V2 model is engine evidence, not the release-one production
-schema. Identity, metadata provenance, deletion, backup/restore, portable
-export, final-schema rebuild, outbox/tombstones, account/device fencing, and the
-explicit `CKSyncEngine` topology must be decided and proved before schema
-freeze. Representative migration, rebuild, export, cleanup, and restore
-measurements apply to that final schema.
+schema. Category-specific identity edge cases, metadata-provider selection,
+deletion, backup/restore, portable export, final-schema rebuild,
+outbox/tombstones, account/device fencing, and the explicit `CKSyncEngine`
+topology must be decided and proved before schema freeze. Representative
+migration, rebuild, export, cleanup, and restore measurements apply to that
+final schema.
 
 A verified older generation is evidence for recovery, not permission to discard
 newer unreadable data. An interrupted verified-but-unbound destination must be
@@ -327,6 +357,24 @@ post-install setup and cannot delay access to a verified usable local library.
 Cloud account lookup, binding, hydration, and replication remain blocked until
 both the receipt and a verified local store are ready.
 
+### `DEC-ONBOARDING-RECEIPT-REPAIR-001` — Invalid onboarding-receipt recovery
+
+Status: `decided` on 2026-07-18. Use reviewed in-app repair during the current
+prerelease cycle.
+
+Invalid, corrupt, and unsupported receipts are never equivalent to a missing
+receipt. No branch may prepare, inspect, open, or mutate the canonical store
+root until a valid onboarding receipt is durably present. Repair must present
+the required disclosure again, bind the repair command to the exact observed
+receipt bytes and digest, re-read and compare that identity immediately before
+atomic replacement, abort on any mismatch, and persist only the newly
+acknowledged choice.
+
+A protected or temporarily unavailable receipt remains a separate retryable
+availability state. Repair never silently replaces it, infers an owner choice,
+or touches the canonical store before the replacement receipt is durably
+verified.
+
 ### `DEC-PROTECTION-001` — Local data-protection behavior
 
 Status: `decided` on 2026-07-16 — complete until first user authentication.
@@ -402,8 +450,11 @@ The selected adapter must still prove, before schema freeze:
 4. representative load, deterministic projection rebuild, complete backup and
    restore, stable-ID verification, observability, and repair tooling.
 
-Failure to prove a specific purge, erase, or convergence guarantee removes that
-promise from the release; it does not silently substitute managed sync.
+Failure to prove a required ordering, convergence, or anti-resurrection
+guarantee never silently removes that guarantee. If an enforceable
+anti-resurrection barrier or equivalent cannot be proved, private iCloud cannot
+ship in V1. V1 remains blocked. Removing private iCloud would require a new
+explicit scope decision and full reconciliation; it is not an implicit fallback.
 
 Reference: [CKSyncEngine](https://developer.apple.com/documentation/cloudkit/cksyncengine).
 
@@ -429,7 +480,10 @@ implicit consequence of this device-only preference.
 
 ### `DEC-META-001` — Metadata provider matrix
 
-Status: `prototype-first`.
+Status: `partially decided` on 2026-07-18. The provider-neutral provenance,
+field-precedence, and replaceability contract is locked. Category-specific
+provider choice, caching/licensing limits, regional behavior, and fixtures remain
+prototype-first before inclusion.
 
 No provider may be chosen only because the legacy web prototype used it.
 Evaluate per category:
@@ -448,7 +502,10 @@ policy, and raw provenance.
 
 ### `DEC-IDENTITY-002` — Work versus edition/release identity
 
-Status: `prototype-first`.
+Status: `partially decided` on 2026-07-18. The hierarchy below, local stable IDs,
+explicit external-identity tuple, traceable fuzzy-candidate rule, and intentional
+keep-separate behavior are locked. Representative category edge cases remain a
+required spike before schema freeze.
 
 The model must distinguish:
 
@@ -479,6 +536,14 @@ Recommended default:
 - account-wide deletion is separate, explicit, and irreversible only after
   backup guidance and typed confirmation.
 
+The owner must choose both the Trash duration and the permanent item/data-purge
+recovery rule. Thirty days is a recommendation, not a selected value. Permanent
+purge either requires a currently verified recovery point outside the deletion
+scope or requires a separately typed exact no-recovery acknowledgement.
+`DEC-DELETE-001` owns record-level Trash and permanent item/data purge;
+device-, private-iCloud-, and account-scope erase recovery belongs to
+`DEC-ERASE-RECOVERY-001`.
+
 ### `DEC-BACKUP-001` — Portable backup protection and key recovery
 
 Status: unresolved; blocks backup-format freeze.
@@ -492,6 +557,11 @@ after the person saves or shares it. Evaluate and document:
 | Password-encrypted archive with a versioned KDF and cipher suite | Portable outside one Apple account and meaningfully protected at rest. | Forgotten passwords are unrecoverable; import/export compatibility and cryptographic maintenance are product obligations. |
 | Apple-account/device-bound encryption | Strong platform key handling and low-friction restore on owned devices. | Weak portability and recovery when the account/device is unavailable; may not satisfy the ownership/export goal. |
 | Unencrypted interoperable archive with explicit warning | Maximum long-term portability and inspectability. | Sensitive titles, notes, history, locations, and attachments depend entirely on destination security. |
+
+The table contains three protection-mode choices. If password-encrypted backup
+is selected, the owner must separately choose password-only recovery or
+separately saved recovery material with a defined format and lifetime. That
+recovery-material choice is not a fourth protection mode.
 
 The chosen format must declare its protection mode, algorithms/parameters where
 applicable, compatibility range, wrong-key behavior, recovery limits, temporary
@@ -509,8 +579,9 @@ must reject a mismatch. Choose whether the product:
 
 - rejects all cross-account restore and offers only safe inspection/export; or
 - permits a separately named `reviewed seed as new-account import` flow that
-  previews every collision, strips the source cloud binding/outbox, creates a
-  new target generation, and requires explicit confirmation.
+  previews every collision, strips the source cloud binding, outbox/delivery
+  intent, device-registration/control state, and source generation authority,
+  creates a new target generation, and requires explicit confirmation.
 
 There is no automatic cross-account merge, and the second choice is not an
 ordinary restore alias.
@@ -542,13 +613,15 @@ complete replacement blocks further destruction.
 
 Status: unresolved; blocks the terminal device-erase state.
 
-Choose exactly one disclosed policy:
+One local-retention choice is always required:
 
-- true device erase removes the prior local store with no app-retained recovery
-  quarantine after verified cleanup; or
-- an explicitly selected, bounded encrypted local recovery quarantine remains
-  for a declared duration, in which case the UI must not describe the action as
-  complete device erasure until that quarantine is purged.
+1. true erase with no app-retained quarantine; or
+2. bounded encrypted recovery quarantine with different completion wording.
+
+Because private iCloud remains in V1, a second independent choice is required:
+post-cleanup behavior is either a fresh empty cloud-unbound store with a separate
+explicit restore action, or automatic reconnect and redownload named “clear
+local data and redownload from iCloud,” never device erasure.
 
 If bounded recovery is selected, the artifact/key must be created, reopened, and
 count-verified before reset; ordinary device cleanup finishes first. The person can
@@ -562,16 +635,9 @@ or corrupt artifact/target is disclosed as not recovered and can satisfy cleanup
 only with exact owner-scoped damage/absence evidence; it is never relabeled as a
 successful recovery or person-authorized purge.
 
-Also choose the post-cleanup cloud behavior. The recommended true-erase path
-leaves a fresh empty cloud-unbound store and offers a separate explicit restore
-from the unchanged private cloud. If the product instead reconnects and
-rehydrates automatically, the command must be renamed and described as “clear
-local data and redownload from iCloud,” not “erase this device.” The preview,
-terminal receipt, and tests must reflect the selected meaning.
-
 ### `DEC-ERASE-BARRIER-001` — Offline-device anti-resurrection barrier
 
-Status: unresolved technical/privacy policy; blocks private-iCloud erase.
+Status: unresolved technical/privacy policy; blocks V1 private iCloud.
 
 Safe deletion across an offline old device requires a minimal noncontent cloud
 control barrier or equivalent enforceable server generation fence after payload
@@ -600,13 +666,21 @@ new key must repeat the authoritative inventory/receipt read under its signed
 lease; any difference requires a fresh signed reconfirmation before a deletion
 batch. The spike must prove both capabilities and their ordering.
 
-Choose the exact takeover authority and recovery story before implementation:
+`DEC-DEVICE-REGISTRY-001` exclusively owns registration retirement eligibility,
+any inactivity policy, and authenticated recovery authority when no active
+registration remains. `DEC-ERASE-BARRIER-001` consumes that approved authority
+and owns only its binding to erase-coordinator lease, takeover, expiry,
+inventory reread, reconfirmation, and response-loss behavior. It may not invent,
+expand, or independently redefine registry retirement authority.
+
+Choose the exact coordinator use of that authority and recovery story before
+implementation:
 
 - whether a currently active registration is sufficient only for generations
   whose exact old-work freeze and proof key are locally available;
-- what separately authenticated, nonreplayable person/system-account recovery
-  authority—if any—may retire a truly unreachable registration or take over when
-  no active registration remains;
+- how the separately authenticated, nonreplayable person/system-account
+  recovery authority selected by `DEC-DEVICE-REGISTRY-001` is bound to takeover
+  when no active registration remains;
 - how that authority participates in the same account-epoch CAS without an
   app-owned reusable cloud credential;
 - whether takeover is allowed only after authenticated server-time expiry or an
@@ -620,12 +694,13 @@ allowed only while the server proves zero deletion batches were accepted, keeps
 the cloud payload quarantined in the retired generation, and returns every
 device to writable local-only. After any accepted deletion, recovery/takeover
 may only finish the frozen erase or remain visibly blocked. If these guarantees
-cannot be implemented and tested, private-iCloud erase must not ship.
+cannot be implemented and tested, private iCloud cannot ship in V1.
+Private-iCloud erase cannot remain as a separately weakened promise.
 
 ### `DEC-DEVICE-REGISTRY-001` — Active-device acknowledgement and retirement
 
-Status: unresolved technical/privacy policy; blocks acknowledgement-gated
-terminal history, permanent purge, and private-iCloud erase.
+Status: unresolved technical/privacy policy; blocks V1 private iCloud,
+acknowledgement-gated terminal history, and permanent purge.
 
 Choose the privacy-minimal private-cloud control-plane policy for registered
 devices: how a random device registration generation becomes active, how a
@@ -650,6 +725,11 @@ be serialized to the network; the server remains active until an authenticated
 retirement transition is accepted. A retired generation's later writes must be rejected or isolated;
 silently dropping it from the required acknowledgement vector, inferring ACK
 from absence, or accepting an unauthenticated ACK/retirement is not allowed.
+
+If inactivity-based retirement is selected, this decision must name the exact
+server-time inactivity horizon and exact pending-retirement inspection/reversal
+window. “No inactivity-based retirement” is a distinct valid choice. Code,
+schema, or tests may not infer a missing duration.
 
 The chosen policy must also decide the following protocol details explicitly.
 Registration identity is account-scoped and survives replaceable local-store and
@@ -822,12 +902,24 @@ Create Now, verification, exclusions, automation limits, and recovery results.
 
 ### `DEC-LOCALIZATION-001` — Launch languages
 
-Status: unresolved.
+Status: unresolved for the launch-language set. The base-English localization
+foundation is implemented and verified.
 
 Choose English-only launch or a reviewed set of localized languages. Regardless
 of launch scope, all copy is externalized, dates/numbers/units are locale-aware,
 identity keys are language-neutral, bidirectional content is safe, and the RTL
 test matrix remains executable before adding an RTL locale.
+
+Current implementation evidence: `DownTimedFeature` owns a reviewed 308-key
+English string catalog, including 13 plural rule sets, with 308 generated
+resource symbols used by 337 production call sites. Exact source/catalog key,
+default, comment, and dynamic-template parity is fail-closed in package tests;
+the catalog compiles through `xcstringstool`. Explicit-locale tests cover date
+order, native digits, bidirectional isolation, localized list conjunctions,
+search keywords, and locale-aware casing. The last complete package baseline
+passes 682/682. After later narrow UI edits, all 185 Feature tests pass; complete
+package and workspace reruns remain pending. This evidence selects no launch
+language beyond establishing the required base-English source.
 
 ### `DEC-SYSTEM-EXTENSIONS-001` — Widget and Share-extension boundary
 
@@ -998,23 +1090,32 @@ These are target budgets, not current measurements.
 
 The following must be resolved or proven in this order:
 
-1. Gate A is complete: `DEC-STORE-001` selects Core Data as the local engine.
-   Gate B must still prove the production factory and `DEC-LEGACY-STORE-001`
-   bootstrap contract without freezing the schema.
-2. Validate the selected `DEC-SYNC-001` local-store plus `CKSyncEngine`
-   topology and the decided device-only `DEC-SYNC-OPTOUT-001` settings state.
-3. `DEC-IDENTITY-002` identity hierarchy and deduplication contract.
-4. `DEC-META-001` generic provenance/caching contract; individual providers
-   remain replaceable and need not all be selected to freeze local identity.
-5. `DEC-DELETE-001` tombstone, trash, and retention policy.
-6. `DEC-BACKUP-001` portable backup protection and recovery policy.
-7. `DEC-RESTORE-ACCOUNT-001`, `DEC-ERASE-RECOVERY-001`,
+1. Gates A and B are complete: `DEC-STORE-001` selects Core Data, and the
+   production factory plus `DEC-LEGACY-STORE-001` bootstrap contract pass without
+   freezing the schema.
+2. The decided `DEC-ONBOARDING-RECEIPT-REPAIR-001` path is implemented and
+   verified before release handling can mutate an invalid receipt.
+3. `DEC-CLOUD-V1-SCOPE-001` retains private iCloud in V1. Validate the selected
+   `DEC-SYNC-001` local-store plus `CKSyncEngine` topology and the decided
+   device-only `DEC-SYNC-OPTOUT-001` settings state before any production
+   capability, entitlement, container, schema, or release promise.
+4. Prove `DEC-IDENTITY-002` category edge cases against its locked identity
+   hierarchy and deduplication contract.
+5. Prove category-specific behavior against `DEC-META-001`'s locked generic
+   provenance/precedence contract; individual providers remain replaceable and
+   need not all be selected to freeze local identity.
+6. `DEC-DELETE-001` tombstone, trash, and retention policy.
+7. `DEC-BACKUP-001` portable backup protection and recovery policy.
+8. `DEC-RESTORE-ACCOUNT-001`, `DEC-ERASE-RECOVERY-001`,
    `DEC-DEVICE-ERASE-QUARANTINE-001`, `DEC-ERASE-BARRIER-001`, and
    `DEC-DEVICE-REGISTRY-001` restore/erase account boundary, surviving recovery,
    terminal cleanup, write-fence, and active-device acknowledgement policy.
-Production schema freeze before gates 2–5 risks irreversible migration and
-sync debt. Pure domain and in-memory vertical-slice work does not wait on cloud
-prototype evidence.
+Production schema freeze before every applicable unresolved gate in this list
+risks irreversible migration and sync debt. Cloud topology, the device-erase
+post-cleanup cloud axis, the barrier, and device-registry requirements apply
+because `DEC-CLOUD-V1-SCOPE-001` retains private iCloud. None may be omitted
+informally. Pure domain and in-memory
+vertical-slice work does not wait on cloud prototype evidence.
 
 ### Before release milestone and marketing freeze
 

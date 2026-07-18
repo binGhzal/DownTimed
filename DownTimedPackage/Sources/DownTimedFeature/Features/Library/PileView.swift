@@ -1,5 +1,6 @@
 import DownTimedApplication
 import DownTimedDomain
+import Foundation
 import SwiftUI
 
 @MainActor
@@ -47,6 +48,7 @@ struct PileView: View {
 
   @Environment(\.dynamicTypeSize) private var dynamicTypeSize
   @Environment(\.horizontalSizeClass) private var horizontalSizeClass
+  @Environment(\.locale) private var locale
 
   private var store: PileFeatureStore { presentation.store }
 
@@ -55,20 +57,27 @@ struct PileView: View {
       .searchable(
         text: $presentation.searchText,
         isPresented: $presentation.isSearchPresented,
-        prompt: Text("Search Pile")
+        placement: searchFieldPlacement,
+        prompt: Text(PileCopy.searchPrompt)
       )
-      .alert("Filing behavior", isPresented: $presentation.isFilingBehaviorPresented) {
-        Button("Done", role: .cancel) {}
+      .alert(PileCopy.filingBehaviorTitle, isPresented: $presentation.isFilingBehaviorPresented) {
+        Button(PileCopy.doneAction, role: .cancel) {}
       } message: {
-        Text(
-          "Filing adds the item to the chosen list and removes only its Pile placement. The item, progress, sessions, notes, and Logbook history stay unchanged."
-        )
+        Text(PileCopy.filingBehaviorDescription)
       }
+  }
+
+  private var searchFieldPlacement: SearchFieldPlacement {
+    #if os(iOS)
+      .navigationBarDrawer(displayMode: .always)
+    #else
+      .automatic
+    #endif
   }
 
   private var screenContent: some View {
     content
-      .navigationTitle(usesGrid ? "" : "Pile")
+      .navigationTitle(usesGrid ? "" : PileCopy.navigationTitle)
       .toolbar {
         ToolbarItemGroup(placement: .primaryAction) {
           if !usesGrid {
@@ -78,10 +87,11 @@ struct PileView: View {
         }
       }
       .task(id: pendingQuery) {
-        if pendingQuery.searchText != store.query.searchText {
-          try? await Task.sleep(for: .milliseconds(250))
-          guard !Task.isCancelled else { return }
-        }
+        guard
+          await PileQueryDebounce.shouldApply(
+            searchChanged: pendingQuery.searchText != store.query.searchText
+          )
+        else { return }
         await store.apply(query: pendingQuery)
       }
       .accessibilityIdentifier("dt.pile.screen")
@@ -91,16 +101,16 @@ struct PileView: View {
   private var content: some View {
     switch store.phase {
     case .idle, .loading:
-      ProgressView("Loading Pile")
+      ProgressView(PileCopy.loadingTitle)
         .accessibilityIdentifier("dt.pile.loading")
 
     case .failed:
       ContentUnavailableView {
-        Label("Pile Unavailable", systemImage: "square.stack.3d.up")
+        Label(PileCopy.unavailableTitle, systemImage: "square.stack.3d.up")
       } description: {
         Text(store.issue?.message ?? PileFeatureIssue.loadingFailed.message)
       } actions: {
-        Button("Try Again") {
+        Button(PileCopy.tryAgainAction) {
           Task { await store.reload() }
         }
         .accessibilityIdentifier("dt.pile.retry")
@@ -129,7 +139,7 @@ struct PileView: View {
         }
 
         VStack(alignment: .leading, spacing: 12) {
-          Text("Unfiled")
+          Text(PileCopy.unfiledTitle)
             .font(.title3.weight(.semibold))
 
           LazyVGrid(
@@ -152,7 +162,7 @@ struct PileView: View {
 
         paginationControl
         VStack(alignment: .leading, spacing: 10) {
-          Text("Filing behavior")
+          Text(PileCopy.filingBehaviorTitle)
             .font(.title3.weight(.semibold))
           filingBehaviorNote
         }
@@ -205,7 +215,7 @@ struct PileView: View {
         }
       }
 
-      Section("Unfiled") {
+      Section(PileCopy.unfiledTitle) {
         ForEach(store.entries) { entry in
           Button {
             openRoute(.item(id: entry.media.itemID))
@@ -223,7 +233,7 @@ struct PileView: View {
         }
       }
 
-      Section("Filing behavior") {
+      Section(PileCopy.filingBehaviorTitle) {
         filingBehaviorNote
       }
     }
@@ -234,21 +244,21 @@ struct PileView: View {
   private var emptyState: some View {
     ContentUnavailableView {
       Label(
-        hasActiveFilter ? "No Matching Items" : "The Pile Is Clear",
+        hasActiveFilter ? PileCopy.noMatchingItemsTitle : PileCopy.pileIsClearTitle,
         systemImage: hasActiveFilter ? "line.3.horizontal.decrease.circle" : "square.stack.3d.up"
       )
     } description: {
       if hasActiveFilter {
-        Text("No unfiled items match the current search and filters.")
+        Text(PileCopy.noMatchingItemsDescription)
       } else {
-        Text("New captures can wait here until you are ready to organize them.")
+        Text(PileCopy.pileIsClearDescription)
       }
     } actions: {
       if hasActiveFilter {
-        Button("Clear Search and Filters", action: clearQuery)
+        Button(PileCopy.clearSearchAndFiltersAction, action: clearQuery)
           .accessibilityIdentifier("dt.pile.clear-query")
       } else {
-        Button("Add Item", action: presentCapture)
+        Button(PileCopy.addItemAction, action: presentCapture)
           .accessibilityIdentifier("dt.pile.add-item")
       }
     }
@@ -258,14 +268,14 @@ struct PileView: View {
   @ViewBuilder
   private var paginationControl: some View {
     if store.isLoadingMore {
-      ProgressView("Loading More")
+      ProgressView(PileCopy.loadingMoreTitle)
         .frame(maxWidth: .infinity)
         .accessibilityIdentifier("dt.pile.loading-more")
     } else if store.hasMore {
       Button {
         Task { await store.loadNextPage() }
       } label: {
-        Text("Load More")
+        Text(PileCopy.loadMoreAction)
           .frame(maxWidth: .infinity, minHeight: 44)
       }
       .buttonStyle(.bordered)
@@ -274,15 +284,22 @@ struct PileView: View {
   }
 
   private var filingBehaviorNote: some View {
-    HStack(alignment: .firstTextBaseline, spacing: 12) {
-      Text("Moving a placement never changes progress or Logbook history.")
+    DownTimedAdaptiveStack(
+      horizontalAlignment: .firstTextBaseline,
+      horizontalSpacing: 12,
+      verticalSpacing: 8
+    ) {
+      Text(PileCopy.filingBehaviorNote)
         .font(.subheadline)
         .foregroundStyle(DownTimedInterfacePalette.supportingText)
-      Spacer(minLength: 8)
-      Button("Review") {
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .fixedSize(horizontal: false, vertical: true)
+      Button(PileCopy.reviewAction) {
         presentation.isFilingBehaviorPresented = true
       }
       .font(.subheadline.weight(.semibold))
+      .frame(minWidth: 44, minHeight: 44)
+      .contentShape(Rectangle())
       .accessibilityIdentifier("dt.pile.review-filing-behavior")
     }
     .padding(14)
@@ -304,47 +321,46 @@ struct PileView: View {
           }
         } label: {
           if presentation.selectedKinds.contains(kind) {
-            Label(kind.trackerTitle, systemImage: "checkmark")
+            Label(kind.trackerTitle(locale: locale), systemImage: "checkmark")
           } else {
-            Text(kind.trackerTitle)
+            Text(kind.trackerTitle(locale: locale))
           }
         }
       }
       if !presentation.selectedKinds.isEmpty {
         Divider()
-        Button("Clear Content Filters") {
+        Button(PileCopy.clearContentFiltersAction) {
           presentation.selectedKinds.removeAll()
         }
       }
     } label: {
-      Label("Filter", systemImage: "line.3.horizontal.decrease")
+      Label(PileCopy.filterLabel, systemImage: "line.3.horizontal.decrease")
     }
-    .accessibilityLabel("Filter")
+    .accessibilityLabel(PileCopy.filterLabel)
     .accessibilityValue(filterAccessibilityValue)
     .accessibilityIdentifier("dt.pile.filter")
   }
 
   private var sortMenu: some View {
     Menu {
-      Picker("Sort Pile", selection: $presentation.sort) {
+      Picker(PileCopy.sortPickerLabel, selection: $presentation.sort) {
         ForEach(PileSort.allCases, id: \.rawValue) { option in
           Text(option.pileTitle).tag(option)
         }
       }
     } label: {
-      Label("Sort", systemImage: "arrow.up.arrow.down")
+      Label(PileCopy.sortLabel, systemImage: "arrow.up.arrow.down")
     }
-    .accessibilityLabel("Sort")
+    .accessibilityLabel(PileCopy.sortLabel)
     .accessibilityValue(presentation.sort.pileTitle)
     .accessibilityIdentifier("dt.pile.sort")
   }
 
   private var filterAccessibilityValue: String {
-    let kinds =
-      presentation.selectedKinds
-      .sorted { $0.trackerTitle.localizedStandardCompare($1.trackerTitle) == .orderedAscending }
-      .map(\.trackerTitle)
-    return kinds.isEmpty ? "All content types" : kinds.joined(separator: ", ")
+    PileFilterPresentation.accessibilityValue(
+      selectedKinds: presentation.selectedKinds,
+      locale: locale
+    )
   }
 
   private var pendingQuery: PileQueryDescriptor {
@@ -370,6 +386,143 @@ struct PileView: View {
   }
 }
 
+enum PileQueryDebounce {
+  static func shouldApply(
+    searchChanged: Bool,
+    delay: Duration = .milliseconds(250)
+  ) async -> Bool {
+    guard searchChanged else { return !Task.isCancelled }
+
+    do {
+      try await Task.sleep(for: delay)
+    } catch is CancellationError {
+      return false
+    } catch {
+      preconditionFailure("Pile query debounce failed unexpectedly: \(error)")
+    }
+
+    return !Task.isCancelled
+  }
+}
+
+enum PileFilterPresentation {
+  static func accessibilityValue(
+    selectedKinds: Set<ContentKind>,
+    locale: Locale = .current
+  ) -> String {
+    guard !selectedKinds.isEmpty else {
+      return DownTimedLocalization.localized(
+        .pileFilterAllContentTypesAccessibilityValue, locale: locale)
+    }
+
+    let kindTitles =
+      selectedKinds
+      .map { $0.trackerTitle(locale: locale) }
+      .sorted {
+        $0.compare(
+          $1,
+          options: [.caseInsensitive, .diacriticInsensitive],
+          range: nil,
+          locale: locale
+        ) == .orderedAscending
+      }
+    return kindTitles.formatted(
+      .list(type: .and, width: .narrow).locale(locale)
+    )
+  }
+}
+
+private enum PileCopy {
+  static let searchPrompt = DownTimedLocalization.localized(.pileSearchPrompt)
+
+  static let filingBehaviorTitle = DownTimedLocalization.localized(.pileFilingBehaviorTitle)
+
+  static let doneAction = DownTimedLocalization.localized(.actionDone)
+
+  static let filingBehaviorDescription = DownTimedLocalization.localized(
+    .pileFilingBehaviorDescription)
+
+  static let navigationTitle = DownTimedLocalization.localized(.pileNavigationTitle)
+
+  static let loadingTitle = DownTimedLocalization.localized(.pileLoadingTitle)
+
+  static let unavailableTitle = DownTimedLocalization.localized(.pileUnavailableTitle)
+
+  static let tryAgainAction = DownTimedLocalization.localized(.actionTryAgain)
+
+  static let unfiledTitle = DownTimedLocalization.localized(.pileSectionUnfiled)
+
+  static let noMatchingItemsTitle = DownTimedLocalization.localized(.pileEmptyFilteredTitle)
+
+  static let pileIsClearTitle = DownTimedLocalization.localized(.pileEmptyClearTitle)
+
+  static let noMatchingItemsDescription = DownTimedLocalization.localized(
+    .pileEmptyFilteredDescription)
+
+  static let pileIsClearDescription = DownTimedLocalization.localized(.pileEmptyClearDescription)
+
+  static let clearSearchAndFiltersAction = DownTimedLocalization.localized(
+    .pileEmptyClearSearchAndFilters)
+
+  static let addItemAction = DownTimedLocalization.localized(.libraryActionAddItem)
+
+  static let loadingMoreTitle = DownTimedLocalization.localized(.pilePaginationLoadingMore)
+
+  static let loadMoreAction = DownTimedLocalization.localized(.pilePaginationLoadMore)
+
+  static let filingBehaviorNote = DownTimedLocalization.localized(.pileFilingBehaviorNote)
+
+  static let reviewAction = DownTimedLocalization.localized(.pileFilingBehaviorReview)
+
+  static let clearContentFiltersAction = DownTimedLocalization.localized(
+    .pileFilterClearContentFilters)
+
+  static let filterLabel = DownTimedLocalization.localized(.pileFilterLabel)
+
+  static let sortPickerLabel = DownTimedLocalization.localized(.pileSortPickerLabel)
+
+  static let sortLabel = DownTimedLocalization.localized(.pileSortLabel)
+
+  static let headerDescription = DownTimedLocalization.localized(.pileHeaderDescription)
+
+  static func countDescription(totalCount: Int, hasActiveFilter: Bool) -> String {
+    if hasActiveFilter {
+      DownTimedLocalization.localized(.pileHeaderFilteredCount(totalCount))
+    } else {
+      DownTimedLocalization.localized(.pileHeaderCount(totalCount))
+    }
+  }
+
+  static let filteredAndSortedContext = DownTimedLocalization.localized(
+    .pileHeaderContextFilteredAndSorted)
+
+  static let filteredContext = DownTimedLocalization.localized(.pileHeaderContextFiltered)
+
+  static let sortedContext = DownTimedLocalization.localized(.pileHeaderContextSorted)
+
+  static func itemAccessibilityLabel(title: String, kind: String) -> String {
+    DownTimedLocalization.localized(.pileItemAccessibilityLabel(title, kind))
+  }
+
+  static func itemAccessibilityValue(metadata: String, detail: String) -> String {
+    DownTimedLocalization.localized(.pileItemAccessibilityValue(metadata, detail))
+  }
+
+  static let refreshAction = DownTimedLocalization.localized(.actionRefresh)
+
+  static let manualSortTitle = DownTimedLocalization.localized(.pileSortManual)
+
+  static let titleAscendingSortTitle = DownTimedLocalization.localized(.pileSortTitleAscending)
+
+  static let titleDescendingSortTitle = DownTimedLocalization.localized(.pileSortTitleDescending)
+
+  static let progressAscendingSortTitle = DownTimedLocalization.localized(
+    .pileSortProgressAscending)
+
+  static let progressDescendingSortTitle = DownTimedLocalization.localized(
+    .pileSortProgressDescending)
+}
+
 private struct PileHeader: View {
   let totalCount: Int
   let showsTitle: Bool
@@ -379,13 +532,13 @@ private struct PileHeader: View {
   var body: some View {
     VStack(alignment: .leading, spacing: 6) {
       if showsTitle {
-        Text("Pile")
+        Text(PileCopy.navigationTitle)
           .font(.largeTitle)
       }
       Text(countDescription)
         .font(.subheadline)
         .foregroundStyle(DownTimedInterfacePalette.supportingText)
-      Text("A calm inbox for things you have not organized yet.")
+      Text(PileCopy.headerDescription)
         .font(.body)
         .foregroundStyle(DownTimedInterfacePalette.supportingText)
       if hasActiveFilter || hasCustomSort {
@@ -398,17 +551,14 @@ private struct PileHeader: View {
   }
 
   private var countDescription: String {
-    let noun = totalCount == 1 ? "item" : "items"
-    return hasActiveFilter
-      ? "\(totalCount) matching unfiled \(noun)"
-      : "\(totalCount) unfiled \(noun)"
+    PileCopy.countDescription(totalCount: totalCount, hasActiveFilter: hasActiveFilter)
   }
 
   private var contextDescription: String {
     switch (hasActiveFilter, hasCustomSort) {
-    case (true, true): "Search or filters applied · Custom sort"
-    case (true, false): "Search or filters applied"
-    case (false, true): "Custom sort applied"
+    case (true, true): PileCopy.filteredAndSortedContext
+    case (true, false): PileCopy.filteredContext
+    case (false, true): PileCopy.sortedContext
     case (false, false): ""
     }
   }
@@ -459,8 +609,18 @@ private struct PileGridCard: View {
     )
     .contentShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
     .accessibilityElement(children: .combine)
-    .accessibilityLabel("\(entry.media.title), \(entry.media.kind.trackerTitle)")
-    .accessibilityValue("\(entry.secondaryMetadata), \(entry.media.detail)")
+    .accessibilityLabel(
+      PileCopy.itemAccessibilityLabel(
+        title: entry.media.title,
+        kind: entry.media.kind.trackerTitle
+      )
+    )
+    .accessibilityValue(
+      PileCopy.itemAccessibilityValue(
+        metadata: entry.secondaryMetadata,
+        detail: entry.media.detail
+      )
+    )
   }
 }
 
@@ -473,7 +633,9 @@ private struct PileIssueBanner: View {
       Text(issue.message)
         .font(.subheadline)
       Spacer(minLength: 8)
-      Button("Refresh", action: retry)
+      Button(PileCopy.refreshAction, action: retry)
+        .frame(minWidth: 44, minHeight: 44)
+        .contentShape(Rectangle())
     }
     .padding(14)
     .frame(maxWidth: .infinity)
@@ -488,11 +650,11 @@ private struct PileIssueBanner: View {
 extension PileSort {
   fileprivate var pileTitle: String {
     switch self {
-    case .manual: "Manual Order"
-    case .titleAscending: "Title, A to Z"
-    case .titleDescending: "Title, Z to A"
-    case .progressAscending: "Progress, Low to High"
-    case .progressDescending: "Progress, High to Low"
+    case .manual: PileCopy.manualSortTitle
+    case .titleAscending: PileCopy.titleAscendingSortTitle
+    case .titleDescending: PileCopy.titleDescendingSortTitle
+    case .progressAscending: PileCopy.progressAscendingSortTitle
+    case .progressDescending: PileCopy.progressDescendingSortTitle
     }
   }
 }

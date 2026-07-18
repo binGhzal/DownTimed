@@ -86,6 +86,14 @@ public final class SwiftDataTrackerStore: TrackerServicing, Sendable {
     try await modelActor.libraryHome(limit: configuration.projectionLimit)
   }
 
+  public func rootSnapshot() async throws -> TrackerRootSnapshot {
+    try await modelActor.rootSnapshot(
+      limit: configuration.projectionLimit,
+      referenceDate: try currentDate(),
+      timeZone: configuration.timeZone
+    )
+  }
+
   public func enjoying() async throws -> EnjoyingSnapshot {
     try await modelActor.enjoying(limit: configuration.projectionLimit)
   }

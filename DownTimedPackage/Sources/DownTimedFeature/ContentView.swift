@@ -14,13 +14,13 @@ public struct ContentView: View {
         TrackerScene(
           phase: bootstrap.phase,
           environment: environment,
-          retryAction: retryAction
+          actions: rootActions
         )
         .id(bootstrap.environmentGeneration)
       } else {
         StoreOpeningScene(
           phase: bootstrap.phase,
-          retryAction: retryAction
+          actions: rootActions
         )
       }
     }
@@ -38,19 +38,69 @@ public struct ContentView: View {
       }
     }
   }
+
+  private var rootActions: RootSceneActions {
+    RootSceneActions(
+      keepPrivateCloudEnabled: {
+        Task {
+          await bootstrap.completeRequiredOnboarding(
+            privateCloudChoice: .keepEnabled
+          )
+        }
+      },
+      useThisDeviceOnly: {
+        Task {
+          await bootstrap.completeRequiredOnboarding(
+            privateCloudChoice: .optOut
+          )
+        }
+      },
+      deleteReviewedLegacyLibrary: {
+        Task {
+          await bootstrap.deleteReviewedLegacyLibrary()
+        }
+      },
+      keepReviewedLegacyLibraryClosed: {
+        Task {
+          await bootstrap.keepReviewedLegacyLibraryClosed()
+        }
+      },
+      migrateLocalLibrary: {
+        Task {
+          await bootstrap.migrateLocalLibrary()
+        }
+      },
+      discardInterruptedMigration: {
+        Task {
+          await bootstrap.discardInterruptedMigration()
+        }
+      },
+      adoptVerifiedMigration: {
+        Task {
+          await bootstrap.adoptVerifiedMigration()
+        }
+      },
+      activateRecoveryGeneration: {
+        Task {
+          await bootstrap.activateRecoveryGeneration()
+        }
+      },
+      retry: retryAction
+    )
+  }
 }
 
 @MainActor
 private struct StoreOpeningScene: View {
   let phase: RootPhase
-  let retryAction: (@MainActor () -> Void)?
+  let actions: RootSceneActions
   @State private var router = SceneRouter()
 
   var body: some View {
     RootScene(
       phase: phase,
       router: router,
-      retryAction: retryAction
+      actions: actions
     )
   }
 }
@@ -58,17 +108,17 @@ private struct StoreOpeningScene: View {
 @MainActor
 private struct TrackerScene: View {
   let phase: RootPhase
-  let retryAction: (@MainActor () -> Void)?
+  let actions: RootSceneActions
   @State private var router: SceneRouter
   @State private var trackerStore: TrackerFeatureStore
 
   init(
     phase: RootPhase,
     environment: AppEnvironment,
-    retryAction: (@MainActor () -> Void)?
+    actions: RootSceneActions
   ) {
     self.phase = phase
-    self.retryAction = retryAction
+    self.actions = actions
     _router = State(initialValue: SceneRouter())
     _trackerStore = State(
       initialValue: TrackerFeatureStore(
@@ -84,7 +134,7 @@ private struct TrackerScene: View {
       phase: phase,
       router: router,
       trackerStore: trackerStore,
-      retryAction: retryAction
+      actions: actions
     )
   }
 }

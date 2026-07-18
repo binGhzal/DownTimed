@@ -61,72 +61,91 @@ struct TrackerQuickLogEditorContext: Identifiable {
 }
 
 struct TrackerLogOccurrencePresentation: Equatable {
-  let instant: Date?
-  let localDate: LocalDate?
-  let timeZoneIdentifier: String?
+  let date: Date
+  let preferredTimeZone: TimeZone?
   let includesTime: Bool
 
   init?(_ occurrence: LogOccurrence) {
     switch occurrence {
     case .instant(let instant):
-      self.instant = instant
-      localDate = nil
-      timeZoneIdentifier = nil
+      date = instant
+      preferredTimeZone = nil
       includesTime = true
     case .localDate(let localDate, selectedIn: let timeZone):
-      instant = nil
-      self.localDate = localDate
-      timeZoneIdentifier = timeZone.rawValue
+      guard let selectedTimeZone = TimeZone(identifier: timeZone.rawValue) else {
+        return nil
+      }
+      var calendar = Calendar(identifier: .gregorian)
+      calendar.timeZone = selectedTimeZone
+      guard
+        let presentationDate = calendar.date(
+          from: DateComponents(
+            calendar: calendar,
+            timeZone: selectedTimeZone,
+            year: localDate.year,
+            month: localDate.month,
+            day: localDate.day,
+            hour: 12
+          ))
+      else {
+        return nil
+      }
+      date = presentationDate
+      preferredTimeZone = selectedTimeZone
       includesTime = false
     }
   }
 
-  func formatted(detailed: Bool) -> String? {
-    let formatter = DateFormatter()
-    formatter.locale = .current
-    formatter.dateStyle = detailed ? .long : .medium
-    formatter.timeStyle = includesTime ? .short : .none
-
-    if let instant {
-      return formatter.string(from: instant)
-    }
-    guard let localDate,
-      let timeZoneIdentifier,
-      let timeZone = TimeZone(identifier: timeZoneIdentifier)
-    else {
-      return nil
-    }
-    var calendar = Calendar(identifier: .gregorian)
-    calendar.locale = .current
+  func formatStyle(
+    detailed: Bool,
+    locale: Locale,
+    environmentCalendar: Calendar,
+    environmentTimeZone: TimeZone
+  ) -> Date.FormatStyle {
+    let timeZone = preferredTimeZone ?? environmentTimeZone
+    var calendar =
+      preferredTimeZone == nil
+      ? environmentCalendar
+      : Calendar(identifier: .gregorian)
+    calendar.locale = locale
     calendar.timeZone = timeZone
-    formatter.calendar = calendar
-    formatter.timeZone = timeZone
-    guard
-      let presentationDate = calendar.date(
-        from: DateComponents(
-          calendar: calendar,
-          timeZone: timeZone,
-          year: localDate.year,
-          month: localDate.month,
-          day: localDate.day,
-          hour: 12
-        ))
-    else {
-      return nil
-    }
-    return formatter.string(from: presentationDate)
+
+    return Date.FormatStyle(
+      date: detailed ? .long : .abbreviated,
+      time: includesTime ? .shortened : .omitted,
+      locale: locale,
+      calendar: calendar,
+      timeZone: timeZone
+    )
   }
 }
 
 struct TrackerLogOccurrenceText: View {
+  @Environment(\.calendar) private var calendar
+  @Environment(\.locale) private var locale
+  @Environment(\.timeZone) private var timeZone
+
   let occurrence: LogOccurrence
   let detailed: Bool
 
   var body: some View {
-    if let value = TrackerLogOccurrencePresentation(occurrence)?.formatted(detailed: detailed) {
-      Text(value)
+    if let presentation = TrackerLogOccurrencePresentation(occurrence) {
+      // SwiftUI re-applies environment calendar and time zone to Text(date, format:),
+      // which can change the stored civil day.
+      Text(
+        presentation.date.formatted(
+          presentation.formatStyle(
+            detailed: detailed,
+            locale: locale,
+            environmentCalendar: calendar,
+            environmentTimeZone: timeZone
+          )
+        )
+      )
     } else {
-      Text("Date unavailable")
+      Text(
+        DownTimedLocalization.localized(.quickLogDateUnavailable)
+      )
     }
   }
 }
@@ -168,7 +187,10 @@ struct TrackerQuickLogControls: View {
       Button {
         Task { await store.quickLog(itemID: itemID) }
       } label: {
-        Label("Log Now", systemImage: "plus.circle")
+        Label(
+          DownTimedLocalization.localized(.quickLogActionLogNow),
+          systemImage: "plus.circle"
+        )
       }
       .disabled(!store.isActionAvailable(action))
       .accessibilityIdentifier("dt.action.quick-log.\(itemID.accessibilitySuffix)")
@@ -177,7 +199,10 @@ struct TrackerQuickLogControls: View {
       Button {
         editorContext = store.makeQuickLogEditorContext(itemID: itemID)
       } label: {
-        Label("Choose Date…", systemImage: "calendar")
+        Label(
+          DownTimedLocalization.localized(.quickLogActionChooseDate),
+          systemImage: "calendar"
+        )
       }
       .disabled(!store.isActionAvailable(action))
       .accessibilityIdentifier("dt.action.quick-log-date.\(itemID.accessibilitySuffix)")
@@ -187,8 +212,10 @@ struct TrackerQuickLogControls: View {
       }
 
     case .progress:
-      ProgressView("Logging…")
-        .accessibilityIdentifier("dt.progress.quick-log.\(itemID.accessibilitySuffix)")
+      ProgressView(
+        DownTimedLocalization.localized(.quickLogProgressLogging)
+      )
+      .accessibilityIdentifier("dt.progress.quick-log.\(itemID.accessibilitySuffix)")
     }
   }
 
@@ -222,38 +249,52 @@ private struct TrackerQuickLogDateEditor: View {
       Form {
         Section {
           DatePicker(
-            "Date",
+            DownTimedLocalization.localized(.quickLogFieldDate),
             selection: $selectedDate,
             in: ...context.maximumDate,
             displayedComponents: .date
           )
           .datePickerStyle(.graphical)
           .labelsHidden()
-          .accessibilityLabel("Log date")
+          .accessibilityLabel(
+            DownTimedLocalization.localized(.quickLogAccessibilityLogDate)
+          )
           .disabled(store.isQuickLogDateSelectionLocked(itemID: context.itemID))
 
           if store.isQuickLogDateSelectionLocked(itemID: context.itemID) {
-            Text("This retry keeps the exact date from the unconfirmed log.")
-              .font(.footnote)
-              .foregroundStyle(.secondary)
+            Text(
+              DownTimedLocalization.localized(.quickLogRetryDateLocked)
+            )
+            .font(.footnote)
+            .foregroundStyle(.secondary)
           }
         }
 
         if let issue = relevantIssue {
-          Section("Needs Attention") {
+          Section(
+            DownTimedLocalization.localized(.commonNeedsAttention)
+          ) {
             Label(issue.message, systemImage: "exclamationmark.circle")
           }
         }
       }
-      .navigationTitle("Choose Date")
+      .navigationTitle(
+        DownTimedLocalization.localized(.quickLogNavigationChooseDate)
+      )
       .toolbar {
         ToolbarItem(placement: .cancellationAction) {
-          Button("Cancel") { dismiss() }
-            .disabled(isSubmitting)
+          Button(
+            DownTimedLocalization.localized(.commonActionCancel)
+          ) {
+            dismiss()
+          }
+          .disabled(isSubmitting)
         }
         ToolbarItem(placement: .confirmationAction) {
           Button(
-            store.isQuickLogDateSelectionLocked(itemID: context.itemID) ? "Try Again" : "Log"
+            store.isQuickLogDateSelectionLocked(itemID: context.itemID)
+              ? DownTimedLocalization.localized(.commonActionTryAgain)
+              : DownTimedLocalization.localized(.quickLogActionLog)
           ) {
             Task { await submit() }
           }

@@ -15,12 +15,4 @@ public enum SheetDestination: Hashable, Identifiable, Sendable {
       "edit-log-event-\(id.rawValue.uuidString.lowercased())"
     }
   }
-
-  var title: String {
-    switch self {
-    case .capture: "Add to Library"
-    case .updateProgress: "Update Progress"
-    case .editLogEvent: "Edit Log Entry"
-    }
-  }
 }

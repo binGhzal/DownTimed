@@ -38,13 +38,18 @@ struct TrackerRecoverySection: View {
   @ViewBuilder
   var body: some View {
     if let issue = store.issue, isRelevant {
-      Section("Needs Attention") {
+      Section(
+        DownTimedLocalization.localized(.commonNeedsAttention)
+      ) {
         Label(issue.message, systemImage: "exclamationmark.circle")
 
         if case .global = scope,
           case .retryAvailable(let action) = store.submission
         {
-          LabeledContent("Pending", value: pendingDescription(for: action))
+          LabeledContent(
+            DownTimedLocalization.localized(.trackerRecoveryPendingLabel),
+            value: pendingDescription(for: action)
+          )
         }
 
         recoveryControl(for: issue)
@@ -61,7 +66,9 @@ struct TrackerRecoverySection: View {
   private func recoveryControl(for issue: TrackerFeatureIssue) -> some View {
     switch store.submission {
     case .retryAvailable(let action):
-      Button("Try Again") {
+      Button(
+        DownTimedLocalization.localized(.commonActionTryAgain)
+      ) {
         Task { await retry(action) }
       }
       .accessibilityIdentifier("dt.action.retry")
@@ -71,7 +78,9 @@ struct TrackerRecoverySection: View {
       || issue == .refreshFailed
       || issue == .itemUnavailable
       || issue == .sessionUnavailable:
-      Button("Refresh") {
+      Button(
+        DownTimedLocalization.localized(.commonActionRefresh)
+      ) {
         Task { await store.load() }
       }
       .accessibilityIdentifier("dt.action.refresh")
@@ -84,23 +93,28 @@ struct TrackerRecoverySection: View {
   private func pendingDescription(for action: TrackerFeatureAction) -> String {
     switch action {
     case .capture(let draft):
-      return "Add to Library — \(draft.title.rawValue)"
+      return DownTimedLocalization.localized(.trackerRecoveryPendingCapture(draft.title.rawValue))
     case .startJustEnjoying:
-      return "Start Just Enjoying — \(title(for: action))"
+      return DownTimedLocalization.localized(
+        .trackerRecoveryPendingStartJustEnjoying(title(for: action)))
     case .quickLog:
-      return "Log Now — \(title(for: action))"
+      return DownTimedLocalization.localized(.trackerRecoveryPendingQuickLog(title(for: action)))
     case .pauseTracking:
-      return "Pause Session — \(title(for: action))"
+      return DownTimedLocalization.localized(
+        .trackerRecoveryPendingPauseSession(title(for: action)))
     case .resumeTracking:
-      return "Resume Session — \(title(for: action))"
+      return DownTimedLocalization.localized(
+        .trackerRecoveryPendingResumeSession(title(for: action)))
     case .cancelEmptyTracking:
-      return "Cancel Session — \(title(for: action))"
+      return DownTimedLocalization.localized(
+        .trackerRecoveryPendingCancelSession(title(for: action)))
     }
   }
 
   private func title(for action: TrackerFeatureAction) -> String {
-    guard let itemID = action.itemID else { return "Unavailable Item" }
-    return store.item(id: itemID)?.title ?? "Unavailable Item"
+    let unavailableItem = DownTimedLocalization.localized(.trackerRecoveryUnavailableItem)
+    guard let itemID = action.itemID else { return unavailableItem }
+    return store.item(id: itemID)?.title ?? unavailableItem
   }
 
   private func retry(_ action: TrackerFeatureAction) async {

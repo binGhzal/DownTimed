@@ -75,6 +75,22 @@ actor TrackerStoreModelActor {
     }
   }
 
+  func rootSnapshot(
+    limit: Int,
+    referenceDate: Date,
+    timeZone: TimeZone
+  ) throws -> TrackerRootSnapshot {
+    TrackerRootSnapshot(
+      library: try libraryHome(limit: limit),
+      enjoying: try enjoying(limit: limit),
+      logbook: try logbook(
+        limit: limit,
+        referenceDate: referenceDate,
+        timeZone: timeZone
+      )
+    )
+  }
+
   func libraryItemDetail(id: LibraryItemID) throws -> LibraryItemDetailSnapshot? {
     do {
       guard let item = try storedLibraryItem(id: id.rawValue) else {

@@ -7429,7 +7429,8 @@ FUNCTION createReviewedRegistrationAfterRetirement(
     ATOMICALLY persist one new `pendingLocal` tuple selected by resolved policy,
       with a fresh verifier/key reservation, old-retirement lineage proof, and
       explicit reviewed-work disposition receipt; never reuse the retired tuple,
-      verifier, private key, server receipt, cloud token, or content generation
+      verifier, private key, server receipt, opaque engine serialization, or
+      content generation
     QUEUE operation-keyed activation through
       `registerOrRefreshDeviceControlPlane`, whose account-epoch CAS decides
       against any concurrent barrier
@@ -8298,16 +8299,18 @@ ON every private-cloud content write
   REJECT/QUARANTINE a record whose origin registration was retired at the
     record's server fence or whose generation is unknown/older
 
-ON a pull transaction that observes purge/erase control targets
+ON a fetched-record event that observes purge/erase control targets
   atomically persist one target/device-generation `ControlAckIntent` plus its
   observed fence and target-specific candidate-disposition dependencies in the
-  same transaction as the canonical/control merge and committed change token;
-  deliver it after commit. Attempted fetch/staging is not acknowledgement, and
-  crash after token commit cannot lose the intent.
+  same transaction as the canonical/control merge; deliver it after commit.
+  Attempted fetch/staging is not acknowledgement. A later `CKSyncEngine`
+  state-update serialization may become the active restart checkpoint only after
+  this transaction, so refetch after a crash adopts the same deterministic intent.
 
-ON a pull transaction that observes an ordinary session terminal barrier
-  merge the aggregate epoch/candidate evidence and token atomically, but create
-  no device ACK intent or registration snapshot. A stale local candidate is an
+ON a fetched-record event that observes an ordinary session terminal barrier
+  merge the aggregate epoch/candidate evidence atomically, but create no device
+  ACK intent or registration snapshot. Persist a later opaque state update only
+  after that merge. A stale local candidate is an
   inspectable aggregate conflict; it cannot delay the accepted completion.
 ```
 
@@ -8345,13 +8348,15 @@ CONTRACT control epochs
     The selected DEC-SYNC-001 `CKSyncEngine` topology must prove this atomic
     server transition; otherwise the affected protocol and release promise are
     unavailable.
-  - Pull commits the server epoch into the exact local mirror with facts,
-    projections, token, and a ControlAckIntent/BackgroundTask only for a declared
-    destructive purge/erase target. Crash cannot expose a new barrier with an
-    old writable local epoch; terminal-session epochs never create fleet ACK work.
-  - Restore imports no source epoch/token. A new cloud generation begins
-    `unknown` and must hydrate/review before delivery. Account change quarantines
-    old mirrors and attempts; it never rebinds them.
+  - A fetched-record event commits the server epoch into the exact local mirror
+    with facts, projections, a fetched-event receipt, and a
+    ControlAckIntent/BackgroundTask only for a declared destructive purge/erase
+    target. Only a later ordered state-update event may persist the opaque engine
+    serialization. Crash cannot expose a new barrier with an old writable local
+    epoch; terminal-session epochs never create fleet ACK work.
+  - Restore imports no source epoch or opaque engine serialization. A new cloud
+    generation begins `unknown` and must hydrate/review before delivery. Account
+    change quarantines old mirrors and attempts; it never rebinds them.
   - Portable export/backup omit the control epoch records and reconstruct no
     device/control authority on restore.
   - The server transition atomically writes the next `ControlEpochRecord`, every
@@ -8831,7 +8836,8 @@ JOB deliverPrivateCloudOutboxEntry(outboxID)
       lost response followed by retirement or a barrier cannot strand or
       misclassify an already-accepted outbox entry
   CATCH account/store/cloud/registration generation changed or retired
-    quarantine entry for its prior binding; do not ACK, rebind, or advance token
+    quarantine entry for its prior binding; do not ACK, rebind, or persist a
+      newer active engine state
   CATCH control epoch advanced
     terminal candidate validly committed before this device installed the fence:
       performControlEpochTransition keyed by entry.outboxID to CAS the current
@@ -8859,457 +8865,221 @@ JOB deliverPrivateCloudOutboxEntry(outboxID)
 END
 ```
 
-### `PS-CLOUD-PULL-001` — Pull pages under one immutable binding fence
+### `PS-CLOUD-PULL-001` — Persist the `CKSyncEngine` event chain under one binding fence
 
 ```text
-JOB pullPrivateCloudChanges(
-  resource,
-  expectedAccountNamespace,
-  expectedStoreBindingID,
-  expectedStoreGeneration,
-  expectedCloudWriteGeneration
-)
-  replicationPermission = acquirePrivateCloudReplicationPermission()
-  IF replicationPermission is paused
-    RETURN paused without a CloudKit query or cursor change
-  DEFER replicationPermission.release()
-  expectedBindingTuple = accountStoreCloud(
-    expectedAccountNamespace,
-    expectedStoreBindingID,
-    expectedStoreGeneration,
-    expectedCloudWriteGeneration
-  )
-  ACQUIRE pull lease keyed by every argument
-  ACQUIRE store execution fence for expectedStoreBindingID
-  TRY
-    binding = storeCoordinator.activeBinding()
-    REQUIRE binding matches expected account/store ID/generation
-    REQUIRE cloudBinding.activeWriteGeneration == expectedCloudWriteGeneration
-    accountControlNamespace = stableAccountControlNamespace(
-      expectedAccountNamespace
-    )
-    localRegistration = deviceState.registrationForAccount(
-      accountControlNamespace
-    )
-    cursor = cloudCursor.requireForExactBinding(
-      resource,
-      expectedAccountNamespace,
-      expectedStoreBindingID,
-      expectedStoreGeneration,
-      expectedCloudWriteGeneration
-    )
+ACTOR PrivateCloudSyncEngineDelegate
+  REQUIRE exactly one production CKSyncEngine for the private database
+  REQUIRE engine binding contains account namespace, store binding ID/generation,
+    cloud write generation, record-codec version, and active store generation
+  REQUIRE delegate event persistence is serialized even across actor suspension;
+    never assume reentrant async callbacks finish in invocation order
 
-    attempt = cloudPullStaging.resumeOrCreateAttempt(
-      expectedBindingTuple,
-      resource,
-      committedBaseToken = cursor.committedToken,
-      boundedBytesAndRecordCount = privateCloudPolicy.stagingWindowLimits
+  ON nextRecordZoneChangeBatch(context)
+    replicationPermission = acquirePrivateCloudReplicationPermission()
+    IF replicationPermission is paused
+      RETURN no batch without a CloudKit query
+    REQUIRE active engine/store/account binding exactly matches context
+    pending = durableOutbox.loadEligibleUntrackedChanges(
+      exact binding and context scope,
+      stable order,
+      no app-owned network retry schedule
     )
-    provisionalFetchToken = attempt.lastStagedNextToken OR cursor.committedToken
-    WHILE execution budget and staging-window budget remain
-      REQUIRE replicationPermission.intentGeneration still matches the effective
-        enabled preference immediately before each fetch boundary
-      page = privateCloud.fetchChanges(
-        resource,
-        fromToken = provisionalFetchToken,
-        boundedPageSize = privateCloudPolicy.pageSize
-      )
-      stagedPage = cloudPullStaging.validateAndStage(
-        page,
-        ownerLease,
-        expectedBindingTuple,
-        rejectUnknownOrDeviceOperationalEventScope = true,
-        requireKnownNonretiredOriginDeviceRegistrationAtRecordServerFence = true,
-        requireAuthenticatedOriginProofOverRecordDigest = true,
-        rejectSameIDWithDifferentPayloadWithinPage = true
-      )
-      cloudPullStaging.checkpointProvisionalFetchToken(
-        attempt,
-        expectedPrior = provisionalFetchToken,
-        next = page.nextToken,
-        pageDigest = stagedPage.digest
-      )
-      provisionalFetchToken = page.nextToken
-      closure = cloudPullStaging.validateRequiredRelationshipClosure(
-        attempt.allStagedPages,
-        existingCanonicalParents = localProjection.parentIdentities,
-        explicitOptionalNullsAllowed = true
-      )
-      IF closure is incomplete
-        IF page.moreComing AND staging-window budget remains
-          CONTINUE  // fetch dependency pages under the provisional token only
-        repair = cloudRelationshipRepair.resolveMissingParents(
-          missingStableIDs = closure.missingStableIDs,
-          exact expected binding tuple and attempt digest,
-          strategyOrder = [
-            boundedFetchByStableIDAcrossAllowedResourceTypes,
-            boundedAuthoritativeZoneSnapshotWhenDirectFetchIsUnsupported
-          ],
-          keepCommittedTokenFixed = true
-        )
-        MATCH repair
-          foundVerifiedParents:
-            validate/stage parents under the same attempt owner and binding;
-            RECOMPUTE closure and continue only when complete
-          budgetExhaustedOrRetryable:
-            CHECKPOINT exact repair strategy/cursor/missing IDs
-            RETURN hydrationPartialWithCommittedTokenUnchanged
-          authoritativelyAbsentOrCorrupt:
-            invalidSet = cloudRelationshipRepair
-              .deterministicMinimalInvalidDependentSet(
-                attempt,
-                repair.authoritativelyMissingOrCorruptParentEdges
-              )
-            REQUIRE excluding invalidSet leaves a relationship-closed remainder
-            FENCED TRANSACTION
-              CREATE immutable relationship quarantine revision 1 with exact
-                attempt/page-chain digest, account/store/cloud/resource binding,
-                committed/provisional tokens, invalid-set digest and every
-                member stable ID/payload digest/record revision/server fence/
-                dependency edge, missing-parent set, attempted-repair evidence/
-                checkpoint, and choices [retryAuthoritativeRepair,
-                quarantineExactInvalidDependentSet]
-              COMPARE-AND-SET exact attempt owner from this pull lease/fence to
-                that quarantine ID/revision; persist one ownership receipt
-            COMMIT
-            // Crash reconciliation adopts exactly the pull owner or quarantine
-            // owner from the receipt. Pull cleanup cannot delete/mutate it while
-            // review/task references remain; no ownerless expiry is possible.
-            // Reviewed quarantine may later consume the exact invalid dependent
-            // set and advance this token in one transaction; automatic retry
-            // never loops forever and never invents or drops relationships.
-            RETURN relationshipRepairNeedsReviewWithCommittedTokenUnchanged
+    batch = CKSyncEngine.RecordZoneChangeBatch(
+      pendingChanges = pending represented as saves/deletes,
+      recordProvider = validate exact payload digest and encode one real CKRecord
+    )
+    batch.atomicByZone = true only for changes proven to share one zone
+    RETURN batch
+      // Apple owns request sizing, scheduling, push integration, and transient
+      // retry. Durable outbox remains source of truth. Setting
+      // state.hasPendingUntrackedChanges requests another delegate callback.
 
+  ON handleEvent(fetchedRecordZoneChanges event)
+    binding = requireExactActiveEngineBinding()
+    ACQUIRE binding-scoped fetched-event owner and store execution fence
+    priorState = engineStateStore.requireActiveOpaqueSerialization(binding)
+    eventChain = cloudPullStaging.resumeOrCreateFetchedEventChain(
+      binding,
+      priorStateRevisionAndDigest = priorState,
+      exact modified/deleted record IDs, record bytes/system fields/change tags,
+      bounded staging bytes and record count
+    )
+    TRY
+      REQUIRE replication permission remains enabled
+      REQUIRE binding still names the active store/account/generations
+      VALIDATE every record type, codec version, stable ID, EventScope, origin,
+        immutable payload identity, and relationship dependency without allowing
+        canonicalLocal or deviceOperational data into CloudKit
+      IF relationship closure is incomplete or any record is invalid
+        TRANSACTION
+          persist exact event-chain bytes/digest, prior engine-state digest,
+            invalid dependent-set evidence, and one fenced review owner
+          mark chain awaitingReviewedResolution
+        COMMIT
+        engine.cancelOperations()
+        RETURN without persisting a newer active engine serialization
       TRANSACTION
-        REQUIRE storeCoordinator.activeBinding() == binding
-        REQUIRE cloudBinding.activeWriteGeneration
-          == expectedCloudWriteGeneration
-        REQUIRE cloudCursor.committedToken(expectedBindingTuple, resource)
-          == attempt.committedBaseToken
-        REQUIRE attempt validates complete dependency closure and immutable
-          page-digest chain through provisionalFetchToken
-        controlAckIntents = []
-        controlAckDeliveryTasks = []
-        remoteEraseCompletionTasks = []
-        localControlDispositions = []
-        FOR target IN attempt.observedDestructivePurgeEraseControlTargets
-          targetAckSnapshot = attempt.requireValidatedStagedAckSnapshot(
-              target account-control namespace/control zone/binding/policy/
-                kind/digest/publication fence
-          )
-          localRegistrationHistory = attempt
-            .requireValidatedStagedRegistrationHistoryForInstallation(
-              accountControlNamespace,
-              deviceState.stableInstallationControlID
-            )
-          ownedRequiredGenerations = targetAckSnapshot
-            .requiredRegistrationGenerations intersect
-              localRegistrationHistory.exactOwnedIDGenerationVerifierSet
-          IF target.kind == purgeBarrier
-            atomically install the exact item-scoped purge control-epoch fence;
-            later restore requires online atomic server supersession before any
-              local recovery generation becomes active
-          ELSE IF target.kind == eraseBarrier
-            atomically install remoteEraseFrozen write-admission state for this
-              exact account/store/cloud generation and quarantine every older
-              source outbox/pull/job before acknowledging the target
-            remoteEraseCompletionTasks += BackgroundTask(
-              stable ID = hash(
-                "reconcile-remote-erase-completion",
-                target account control namespace/deletion generation/digest,
-                deviceState.stableInstallationControlID
-              ),
-              kind = reconcileRemoteEraseVerified,
-              bindingScope = deviceGlobal(
-                whitelistedRemoteEraseCompletionForExactFrozenBinding
-              ),
-              state = pending,
-              survives source freeze/reset only as noncontent control work
-            )
-          FOR requiredGeneration IN ownedRequiredGenerations
-            history = localRegistrationHistory.requireExact(requiredGeneration)
-            IF history has effective retirement after target publication
-              localControlDispositions += target-specific authenticated
-                retirement disposition for this exact required generation
-            ELSE
-              REQUIRE history proves activation at/before publication and has
-                locally preserved key OR adoptable activation/key reservation;
-                current later generation never substitutes
-              controlAckIntents += ControlAckIntent(
-                stable ID = hash(
-                  target account-control namespace/control zone/exact binding
-                    scope,
-                  target registry policy/kind/digest/publication fence,
-                  requiredGeneration exact ID/generation/verifier,
-                  exact account/store/cloud/deletion binding tuple
-                ),
-                exact requiredGeneration/account-control namespace/control zone
-                  and account/store/cloud/deletion target binding,
-                immutable registry policy version and AckSnapshot digest,
-                target publication/observed server fences,
-                target-specific candidate-disposition dependencies
-              )
-              controlAckDeliveryTasks += BackgroundTask(
-                stable ID = hash("deliver-control-ack", controlAckIntents.last.id),
-                kind = deliverControlAckIntent,
-                dependency = controlAckIntents.last.id,
-                exact account/store/cloud/required-generation binding,
-                state = pending
-              )
-          IF ownedRequiredGenerations is empty AND target.kind == eraseBarrier
-            REQUIRE localRegistrationHistory completely proves no generation for
-              this installation was active at publication, or every owned
-              generation retired effectively before publication
-            localControlDispositions += RemoteEraseNotRequired(
-              target exact scope/digest/fence,
-              authenticated never-active/prepublication-retirement history digest
-            )
-            QUARANTINE every pending tuple's old-binding outbox under the remote
-              freeze; never promote it after the erase epoch closes admission
-        FOR remote IN attempt.allStagedRecords.stableDependencyOrder
-          REQUIRE remote event scope, when an event, is canonicalSyncable
-          mergeRemoteChange(
-            remote,
-            localProjection.for(remote),
-            remoteBaseStore.for(remote, expectedBindingTuple),
-            syncContext = expectedBindingTuple
-          )
-        SAVE conflicts, events, projections, remote bases, remote erase-freeze
-          receipt when applicable, controlAckIntents, controlAckDeliveryTasks,
-          remoteEraseCompletionTasks, and localControlDispositions
-        ADVANCE only this exact committed cursor to provisionalFetchToken
-        MARK exact staged attempt consumed by its digest chain
+        REQUIRE exact binding and prior engine-state digest remain current
+        MERGE valid remote facts in stable dependency order
+        SAVE canonical events, projections, conflicts, provider-independent cloud
+          shadows/system fields, destructive-target fences, and every required
+          deterministic ControlAckIntent/completion task
+        MARK exact fetched-event chain applied by digest, idempotently
       COMMIT
-      cursor.committedToken = provisionalFetchToken
-      WAKE scheduler for controlAckDeliveryTasks and remoteEraseCompletionTasks
-        // optimization only
-      // Launch/periodic reconciliation scans every pending ControlAckIntent and
-      // recreates a missing deterministic delivery task before any target can
-      // remain blocked; correctness never depends on the post-commit wakeup.
-      // The same reconciliation scans every remoteEraseFrozen receipt and
-      // recreates its whitelisted device-global completion task.
-      IF page.moreComing == false RETURN reconciled exact counts
-      attempt = cloudPullStaging.startNextWindow(
-        committedBaseToken = cursor.committedToken,
-        expectedBindingTuple,
-        resource
-      )
-  CATCH binding or generation changed
-    QUARANTINE staged pages for the prior binding; never advance or transplant
-      their token
-  CATCH expired server token
-    START a separate bounded rehydration generation while keeping currently
-      visible canonical data; never clear the library as a retry mechanism
-  CATCH corrupt event identity or invalid page
-    QUARANTINE evidence, keep committed token fixed, and expose repair
-  FINALLY
-    RELEASE store execution fence
-    RELEASE pull lease
+        // Crash here may cause refetch from prior serialization. Record application
+        // must therefore deduplicate by stable record ID, revision/change tag, and
+        // immutable event identity.
+    FINALLY
+      RELEASE store execution fence and event owner if still current
+
+  ON handleEvent(stateUpdate event)
+    binding = requireExactActiveEngineBinding()
+    encodedState = encode event.stateSerialization as opaque versioned bytes
+    stateDigest = digest(encodedState)
+    IF an earlier fetched event for this binding is applying or unresolved
+      persist encodedState only as deferred nonactive staging bound to the exact
+        prior-state and fetched-event-chain digests
+      RETURN without replacing the active restart checkpoint
+    TRANSACTION
+      REQUIRE every fetched event preceding this state update has one durable,
+        relationship-complete apply or reviewed-quarantine receipt
+      REQUIRE exact account/store/cloud/codec binding remains active
+      persist encodedState, revision, and digest as active engine restart state
+      attach a receipt binding it to all preceding applied event-chain digests
+      release only staging whose durable merge/evidence and state receipt exist
+    COMMIT
+      // State.Serialization stays opaque. No app-owned CloudKit change token,
+      // pagination cursor, or inferred server revision exists.
+
+  ON handleEvent(sentRecordZoneChanges event)
+    binding = requireExactActiveEngineBinding()
+    TRANSACTION
+      FOR each saved result
+        persist returned system fields/change tag
+        acknowledge only matching outbox ID and immutable payload digest
+      FOR each deleted result
+        acknowledge only matching tombstone/control operation
+      FOR each failure
+        transientEngineManaged:
+          keep durable outbox entry pending; add no timer/backoff loop
+        serverRecordChanged:
+          persist exact conflict evidence and block only affected entry
+        quotaExceeded:
+          persist blockedQuota status; local mutation remains committed
+        zoneNotFound:
+          persist required zone-recreation state before later record delivery
+        permanentUnknown:
+          persist inspectable blocked failure
+    COMMIT
+    IF eligible untracked outbox work remains
+      engine.state.hasPendingUntrackedChanges = true
+
+  ON handleEvent(accountChange event)
+    // CKSyncEngine already reset its internal state and cleared its pending work.
+    // Durable app outbox and local canonical data remain outside engine state.
+    delegate to PS-CLOUD-003 account fencing/quarantine using exact sign-in,
+      sign-out, or switch-account CKRecord.ID values
+    never submit old-account outbox work under the new account
+
+  ON retry after process exit
+    reconstruct one engine from only the active binding's last persisted opaque
+      State.Serialization
+    reconcile applied/deferred event-chain receipts before enabling delivery
+    IF unresolved event staging exists
+      keep engine fenced until reviewed repair or quarantine completes
+    IF eligible durable outbox work exists
+      engine.state.hasPendingUntrackedChanges = true
 END
 ```
 
-Relationship quarantine is not resolved by editing a flag or manually moving a
-cursor. The reviewed action is a signed, expiring command over the exact staged
-attempt. It either retries repair with the committed token unchanged, or
-quarantines the deterministic minimal exact invalid dependent closure while
-atomically consuming that attempt and advancing its token once.
+Apple's state-update event is the restart-checkpoint boundary. Fetched changes
+and app persistence are not one framework transaction. DownTimed therefore
+commits each fetched event idempotently first and persists the later opaque
+serialization only after every preceding fetched event has a durable outcome.
+A crash before state persistence can refetch an already applied record; a crash
+after active state persistence must not expose an unapplied preceding event.
+
+The delegate may stage exact fetched bytes for bounded repair, but it does not
+implement CloudKit pagination, reachability, push scheduling, or transient
+retry. Non-CloudKit providers retain their separate `SyncCursor` and documented
+retry hints.
+
+Relationship quarantine does not edit a framework token. It resolves ownership
+of one exact fetched-event chain while the prior opaque serialization remains
+the active restart checkpoint:
 
 ```text
 FUNCTION previewRelationshipQuarantineResolution(quarantineID, binding)
   quarantine = relationshipQuarantineStore.requireCurrent(quarantineID)
-  attempt = cloudPullStaging.requireExactAttempt(quarantine.attemptID)
+  attempt = cloudPullStaging.requireExactFetchedEventChain(quarantine.attemptID)
   REQUIRE quarantine.state == awaitingReviewedResolution
-  invalidSet = cloudRelationshipRepair.deterministicMinimalInvalidDependentSet(
-    attempt,
-    quarantine.authoritativelyMissingOrCorruptParentEdges
-  )
-  REQUIRE invalidSet contains every staged record directly or transitively
-    dependent on those invalid edges and no record whose required relationships
-    can close without them
-  REQUIRE excluding invalidSet leaves a complete relationship-closed remainder
-  REQUIRE quarantine exact invalid-set members, each stable ID/immutable payload
-    digest/record revision/server fence plus missing-parent edges, attempted
-    repair evidence digest, and quarantine revision match attempt
-  REQUIRE attempt binding/account/store/cloud/resource tuple == binding
-  REQUIRE cloudCursor.committedToken(binding, attempt.resource)
-    == attempt.committedBaseToken
-  REQUIRE attempt has an immutable valid page-digest chain from
-    committedBaseToken through provisionalFetchToken
+  REQUIRE attempt exact account/store/cloud/resource binding == binding
+  REQUIRE engineStateStore.activeRevisionAndDigest(binding)
+    == attempt.priorEngineStateRevisionAndDigest
+  REQUIRE attempt exact event-chain digest, record bytes/revisions/change tags,
+    invalid dependent-set digest, dependency edges, repair evidence, and any
+    deferred state-update digest remain unchanged
   preview = signOperationalPreview(
     kind = relationshipQuarantineResolution,
-    quarantineID/revision/state,
-    attempt ID/digest,
-    exact invalid-set digest and every member stable ID/payload digest/record
-      revision/server fence plus dependency edge,
-    exact missing-parent IDs and repair-evidence digest,
-    committedBaseToken = attempt.committedBaseToken,
-    provisionalFetchToken = attempt.lastStagedNextToken,
-    exact account/store/cloud/resource binding and generations,
-    choices = [retryAuthoritativeRepair, quarantineExactInvalidDependentSet],
-    issuedAt = clock.now,
-    expiresAt = issuedAt + repairReviewTTL
+    quarantine ID/revision,
+    attempt ID/event-chain digest,
+    exact invalid-set members and dependency edges,
+    prior engine-state revision/digest,
+    deferred state-update digest when delivered,
+    choices = [retryAuthoritativeRepair, quarantineExactInvalidDependentSet]
   )
-  relationshipQuarantineStore.persistPreview(preview)
+  persist preview
   RETURN preview
 END
 
-FUNCTION commitRelationshipQuarantineResolution(
-  previewID,
-  reviewedChoice,
-  envelope
-)
+FUNCTION commitRelationshipQuarantineResolution(previewID, reviewedChoice, envelope)
   reservation = cloudRepairLedger.reserveOrLoad(
-    operationID = envelope.operationID,
-    idempotencyKey = envelope.idempotencyKey,
-    commandDigest = envelope.commandDigest,
+    envelope operation/idempotency/command digest,
     previewID
   )
   IF reservation is terminal RETURN reservation.exactOutcome
-  preview = relationshipQuarantineStore.requireFreshSignedPreview(previewID)
-  REQUIRE envelope and reviewedChoice match preview exact command digest/choice
+  preview = requireFreshSignedPreview(previewID)
+  REQUIRE envelope and reviewedChoice match preview
 
   IF reviewedChoice == retryAuthoritativeRepair
     TRANSACTION
-      COMPARE-AND-SET exact current quarantine ID/revision/state, attempt
-        ID/digest, binding/generations, committed base token, and provisional
-        token to the signed preview
-      MARK only this quarantine retryRequested and retain every staged page,
-        child payload, token, and evidence unchanged
-      CREATE deterministic bounded repair task carrying quarantine ID and
-        expected revision, attempt ID/digest, exact account/store/cloud/resource
-        binding and generations, committed base/provisional tokens, page-chain
-        digest, missing-parent set, repair-evidence base, and strategy cursor
-      HANDOFF exact attempt resource ownership from this quarantine revision to
-        stable task ID. Worker lease fencing tokens are separate and may rotate;
-        no pull/review worker remains an owner
-      MARK reservation committed with RetryScheduled receipt
+      COMPARE-AND-SET exact binding, prior engine-state digest, quarantine
+        revision, event-chain digest, invalid set, and repair-evidence digest
+      transfer exact staging ownership to one deterministic bounded repair task
+      retain every byte and deferred state update as nonactive
+      mark reservation committed with RetryScheduled receipt
     COMMIT
-    WAKE repair scheduler
+    // No app backoff timer. A repaired task either supplies verified relationship
+    // evidence or returns a new review revision. Engine recreation still starts
+    // from prior active serialization.
     RETURN RetryScheduled
 
   REQUIRE reviewedChoice == quarantineExactInvalidDependentSet
   TRANSACTION
-    REQUIRE active account/store/cloud/resource binding and generations exactly
-      match preview; a replaced account or store makes the review stale
-    REQUIRE cloudCursor.committedToken(preview binding/resource)
-      == preview.committedBaseToken
-    REQUIRE cloudPullStaging exact attempt ID/digest, page-digest chain,
-      committed base token, and provisional token match preview and remain
-      unconsumed
-    COMPARE-AND-SET relationship quarantine exact ID/revision/state, invalid-set
-      digest and every member stable ID/payload digest/record revision/server
-      fence/dependency edge, missing-parent set, and repair-evidence digest to
-      preview
-    REQUIRE recomputed deterministic minimal invalid dependent set equals the
-      signed set exactly and excluding it leaves complete relationship closure
-      for every remaining staged record; otherwise fail stale/review-again
-
-    MERGE every remaining staged record in stable dependency order under normal
-      origin-proof, control-epoch, conflict, and binding rules
-    PERSIST one `DATA-RELATIONSHIP-QUARANTINE-001` canonical-local immutable
-      evidence owner containing the exact set
-      digest plus every member's bytes/digest/provenance/dependency edge, review
-      operation, reason, and repair evidence; this is preservation for
-      export/review, not a canonical delete
-    CREATE every ControlAckIntent, delivery task, remote-erase freeze, and
-      erase-completion poll required by the consumed nonquarantined records,
-      using the same atomic rules as the normal pull commit
-    ADVANCE only this resource cursor from preview.committedBaseToken to
-      preview.provisionalFetchToken exactly once
-    MARK exact staged attempt consumed and quarantine reviewedResolved
-    MARK reservation committed with a receipt binding the old/new tokens,
-      attempt digest, invalid-set digest/member fences, and resulting transaction
-      revision
-    RELEASE transient `DATA-CLOUD-PULL-STAGING-001` pages only after the durable
-      evidence owner and merge/token receipt are both part of this commit
+    REQUIRE exact binding and prior engine-state digest remain active
+    REQUIRE exact fetched-event chain and signed invalid set remain unchanged
+    REQUIRE excluding invalid set leaves a relationship-closed remainder
+    MERGE every remaining record idempotently in dependency order
+    PERSIST one immutable DATA-RELATIONSHIP-QUARANTINE-001 evidence owner
+    CREATE every required conflict, ControlAckIntent, and completion task
+    MARK exact fetched-event chain reviewedResolved
+    IF matching deferred state-update serialization exists AND no earlier
+      fetched event remains unresolved
+      persist that opaque serialization as active with one receipt binding all
+        preceding applied/quarantined event-chain digests
+    MARK reservation committed with exact outcome receipt
   COMMIT
-  // A record written after provisionalFetchToken was not consumed by this
-  // review and remains fetchable from the newly committed token. Any changed
-  // local quarantine, attempt, set member, binding, or token makes the entire
-  // command fail stale with no merge, quarantine-state change, or cursor advance.
-  WAKE deterministic ACK/completion tasks created by the transaction
+  WAKE deterministic local post-commit tasks
   RETURN reservation.exactOutcome
 END
-
-FUNCTION runRelationshipRepairTask(taskID)
-  task = backgroundTaskStore.acquireOrTakeOverExpiredFencedLease(taskID)
-  quarantine = relationshipQuarantineStore.requireExact(
-    task.quarantineID,
-    state = retryRequested,
-    revision = task.expectedQuarantineRevision
-  )
-  attempt = cloudPullStaging.requireExactOwnedAttempt(
-    task.attemptID/task.currentAttemptDigest,
-    stableResourceOwner = task.id
-  )
-  REQUIRE every mutation/checkpoint carries the current worker lease fencing
-    token; expiry F1 to takeover F2 changes worker authority but not attempt owner
-  REQUIRE active binding/generations/resource, attempt committed base/provisional
-    tokens, page chain, missing-parent set, and repair-evidence base exactly match
-    task; otherwise TRANSACTIONALLY mark task stale and, when the same binding/
-    token is still current, recompute/replace the complete invalid-set/evidence
-    snapshot, hand the attempt back to a new `awaitingReviewedResolution`
-    quarantine revision, invalidate the old preview, and clear `retryRequested`.
-    After account/store replacement, hand it to `oldBindingQuarantine` with
-    explicit export/retain/delete review because that old cursor is no longer a
-    current hydration blocker. Never leave an ownerless task/state
-  REQUIRE cloudCursor.committedToken(task binding/resource)
-    == attempt.committedBaseToken
-
-  repair = cloudRelationshipRepair.resumeBounded(
-    attempt,
-    exact checkpoint cursor and missing-parent IDs from task,
-    strategyOrder = [
-      boundedFetchByStableIDAcrossAllowedResourceTypes,
-      boundedAuthoritativeZoneSnapshotWhenDirectFetchIsUnsupported
-    ]
-  )
-  MATCH repair
-    budgetExhaustedOrRetryable:
-      COMPARE-AND-SET exact task lease/quarantine revision/attempt/token;
-      checkpoint exact strategy cursor, evidence digest, and missing IDs;
-      reschedule the same deterministic task; committed token stays fixed
-    authoritativelyAbsentOrCorrupt:
-      TRANSACTION
-        REQUIRE all exact task/attempt/binding/token fences still match
-        COMPUTE deterministic minimal invalid dependent set and exact member
-          stable IDs/payload digests/revisions/server fences/dependency edges
-        REPLACE the quarantine's complete invalid-set digest/member/edge snapshot,
-          missing-parent set, repair evidence/checkpoint, and attempt digest;
-          advance its revision and return state to awaitingReviewedResolution
-        HANDOFF exact attempt ownership from stable task ID back to that new
-          quarantine revision
-        INVALIDATE every prior signed review preview for the older revision
-        MARK task completedNeedsReview; keep staged pages and committed token fixed
-      COMMIT
-    foundVerifiedParents:
-      VALIDATE fetched parent records into an immutable task-owned candidate
-        buffer keyed by task operation ID; this does not yet mutate the attempt
-      TRANSACTION
-        REQUIRE stable task owner plus current worker lease fence and all exact
-          attempt/binding/token/quarantine fences match
-        DEDUPE and attach the exact verified parent buffer to the attempt;
-          recompute its augmented page/evidence chain and attempt digest
-        IF relationship closure remains incomplete
-          atomically update task.currentAttemptDigest, strategy cursor, remaining
-            IDs, and evidence checkpoint to that augmented attempt; keep task as
-            sole owner and reschedule
-        ELSE
-          APPLY the normal pull commit in this same transaction: merge every
-            staged record in dependency order; persist facts/projections/
-            conflicts/control-epoch mirrors; create every exact ACK/completion
-            task; advance only this cursor from base to provisional token;
-            consume the exact attempt
-          MARK quarantine repairedResolved and task completed with a receipt
-            binding augmented attempt/page digest, old/new token, and transaction
-            revision; release transient pages after the receipt commits
-      COMMIT
-      WAKE deterministic post-commit tasks only when the commit completed merge
-  // On crash/retry, an exact consumed-attempt/cursor transaction receipt makes
-  // the task adopt completion. Otherwise the fenced checkpoint resumes. It can
-  // never repeat the token advance or apply a stale repair to a changed binding.
-END
 ```
+
+A changed account, store generation, cloud binding, prior state digest, event
+chain, deferred-state digest, record revision, or review revision makes the
+whole command stale. No merge, quarantine mutation, active-state replacement,
+or cleanup occurs. Cleanup requires both durable merge/evidence ownership and
+the matching opaque-state receipt.
 
 ### `PS-CLOUD-002` — Merge remote facts
 
@@ -9347,7 +9117,8 @@ FUNCTION mergeRemoteChange(remote, local, base, syncContext)
           horizon fields with no per-device proof, and save remote base revision
         RETURN payloadCompacted
       otherwise:
-        QUARANTINE unknown or illegal tombstone state; keep token fixed
+        QUARANTINE unknown or illegal tombstone state
+        KEEP prior opaque engine serialization active
 
   IF entity is append-only DomainEvent
     existing = eventLedger.find(remote.eventID)
@@ -10747,7 +10518,8 @@ FUNCTION previewBoundedDeviceEraseQuarantineRecovery(
     action, current active binding/revision/readiness,
     destination safe stable identity/protection digest when exporting,
     disclosure that restore creates a new local-only generation with no source
-      cloud token, device registration, ACK authority, or automatic cloud merge,
+      opaque engine serialization, device registration, ACK authority, or
+      automatic cloud merge,
     disclosure that export does not restore or complete device erasure,
     required typed phrase, issuedAt, expiresAt
   )
@@ -11033,8 +10805,9 @@ FUNCTION commitBoundedDeviceEraseQuarantineRecovery(
         targetPlan exact reservation-owned binding/generation,
         progress.currentBuildRevision and persisted bounded checkpoints,
         preserve canonical-local RelationshipQuarantineEvidence exactly,
-        strip every source cloud token/epoch/outbox/device registration/ACK receipt/
-          coordinator key and set all external delivery to explicitly disconnected
+        strip every source opaque engine serialization/epoch/outbox/device
+          registration/ACK receipt/coordinator key and set all external delivery
+          to explicitly disconnected
       )
       target = storeOperationLedger.attachVerifiedQuarantineRecoveryTargetIfAbsent(
         targetPlan,
@@ -11239,7 +11012,8 @@ JOB reconcileEraseCoordinatorOwnerTerminal(ownerID)
     owner exact account-control namespace/control zone/barrier/deletion generation
   )
   IF terminalPointer is absent
-    RESCHEDULE under bounded backoff/retention horizon; RETURN pending
+    KEEP task pending and rely on `CKSyncEngine` push/scheduling or an explicit
+      foreground/manual fetch; add no app polling/backoff loop; RETURN pending
   terminal = privateCloudControlPlane.fetchTransitionReceiptByDeterministicID(
     owner.accountControlNamespace,
     owner.controlZoneID,
@@ -14079,6 +13853,7 @@ FUNCTION runJob(jobID, workerID)
       checkpoint, or report success; close handles and rely on the last durable
       checkpoint plus lease expiry/on-availability wake
   CATCH retryable error
+    REQUIRE job is not `CKSyncEngine`-owned CloudKit work
     attempts += 1
     schedule exponential backoff with jitter and provider retry-after
   CATCH terminal error

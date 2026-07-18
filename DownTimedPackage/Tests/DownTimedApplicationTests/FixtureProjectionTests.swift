@@ -16,6 +16,20 @@ import Testing
   #expect(enjoying.continueItem?.mode == .simpleCounter)
 }
 
+@Test func inMemoryRootSnapshotReturnsOneActorIsolatedGeneration() async throws {
+  let fixture = PreviewFixture.canonical
+  let service = InMemoryTrackerService(fixture: fixture)
+
+  #expect(
+    try await service.rootSnapshot()
+      == TrackerRootSnapshot(
+        library: fixture.libraryHome,
+        enjoying: fixture.enjoying,
+        logbook: fixture.logbook
+      )
+  )
+}
+
 @Test func canonicalFixtureIsCompleteAndDeterministic() async throws {
   let fixture = PreviewFixture.canonical
   #expect(fixture == PreviewFixture.canonical)

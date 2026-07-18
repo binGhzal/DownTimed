@@ -92,7 +92,8 @@ public struct InMemoryPileQueryService: PileQuerying, Sendable {
   ) -> [PileEntryProjection] {
     let searchTokens = Self.searchTokens(query.searchText)
     let filtered = entries.filter { entry in
-      let matchesKind = query.contentKinds.isEmpty
+      let matchesKind =
+        query.contentKinds.isEmpty
         || query.contentKinds.contains(entry.media.kind)
       guard matchesKind else { return false }
       guard !searchTokens.isEmpty else { return true }

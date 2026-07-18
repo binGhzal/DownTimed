@@ -129,6 +129,29 @@ import Testing
   #expect(router.libraryDetailPath == [.item(id: itemID)])
 }
 
+@MainActor
+@Test func splitHomeSelectionProjectsAndClearsTheCanonicalHomeDetail() {
+  let itemID = LibraryItemID(
+    rawValue: UUID(uuidString: "00000000-0000-0000-0000-000000000101")!)
+  let router = SceneRouter()
+
+  router.setLibraryHomeSelection(.item(id: itemID))
+
+  #expect(router.libraryHomeSelection == .item(id: itemID))
+  #expect(router.libraryPath == [.item(id: itemID)])
+
+  router.setLibraryHomeSelection(nil)
+
+  #expect(router.libraryHomeSelection == nil)
+  #expect(router.libraryPath.isEmpty)
+
+  router.selectLibrarySource(.pile)
+  router.setLibraryHomeSelection(.settings)
+
+  #expect(router.libraryHomeSelection == nil)
+  #expect(router.libraryPath == [.pile])
+}
+
 @Test(arguments: [
   (width: 744.0, regular: true, accessibility: false, expected: AdaptiveLibraryComposition.compact),
   (width: 820.0, regular: true, accessibility: false, expected: .split),

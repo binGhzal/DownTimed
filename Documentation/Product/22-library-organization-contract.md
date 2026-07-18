@@ -2,7 +2,9 @@
 
 <!-- markdownlint-disable MD013 MD060 -->
 
-Status: approved Section L design clarification; storage-implementation neutral
+Status: approved Section L product clarification; storage-implementation
+neutral. Figma is downstream representation, never implementation or release
+authority.
 
 Decision date: 2026-07-15 (Asia/Dubai)  
 Applies to: release-one Library organization on iPhone and iPad  
@@ -240,6 +242,10 @@ flowchart TD
 ```
 
 ## Figma-specific acceptance
+
+This section governs only downstream workbench alignment. Product/domain
+contracts, Apple platform behavior, and verified SwiftUI runtime/tests determine
+native conformance and release truth.
 
 - Release-one routes remain inside Library and preserve the invoking list/item,
   filters, scroll position, and focus on cancel, error, receipt, and return.

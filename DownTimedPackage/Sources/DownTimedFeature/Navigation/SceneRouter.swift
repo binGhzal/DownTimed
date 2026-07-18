@@ -47,6 +47,11 @@ public final class SceneRouter {
     }
   }
 
+  var libraryHomeSelection: AppRoute? {
+    guard librarySource == .home else { return nil }
+    return libraryDetailPath.first
+  }
+
   public func selectLibrarySource(_ source: LibrarySourceSelection) {
     selectedTab = .library
     libraryPath = source.route.map { [$0] } ?? []
@@ -61,6 +66,18 @@ public final class SceneRouter {
     expectedSource: LibrarySourceSelection
   ) {
     guard librarySource == expectedSource else { return }
+    if expectedSource == .home, let firstRoute = path.first {
+      switch firstRoute {
+      case .pile:
+        selectLibrarySource(.pile)
+        return
+      case .list(let id):
+        selectLibrarySource(.list(id: id))
+        return
+      case .item, .trackingSession, .logEvent, .dataManagement, .settings:
+        break
+      }
+    }
     let base = expectedSource.route.map { [$0] } ?? []
     libraryPath =
       base
@@ -68,6 +85,11 @@ public final class SceneRouter {
         path,
         for: expectedSource
       )
+  }
+
+  func setLibraryHomeSelection(_ route: AppRoute?) {
+    guard librarySource == .home else { return }
+    setLibraryDetailPath(route.map { [$0] } ?? [], expectedSource: .home)
   }
 
   public func path(for tab: AppTab) -> [AppRoute] {

@@ -1,6 +1,7 @@
 import DownTimedApplication
 import Foundation
 import Testing
+
 @testable import DownTimedCoreDataStore
 
 @Suite(.serialized)
@@ -499,7 +500,7 @@ private struct LegacyFamilySnapshot: Equatable {
   }
 }
 
-private final class LegacyFamilyFixture {
+final class LegacyFamilyFixture {
   let directory: URL
   let leaseFileName = ".downtimed-store.lock"
 
@@ -521,7 +522,7 @@ private final class LegacyFamilyFixture {
     )
   }
 
-  func snapshot() throws -> LegacyFamilySnapshot {
+  fileprivate func snapshot() throws -> LegacyFamilySnapshot {
     let urls = try FileManager.default.contentsOfDirectory(
       at: directory,
       includingPropertiesForKeys: [.isRegularFileKey],
@@ -545,11 +546,11 @@ private final class LegacyFamilyFixture {
     return LegacyFamilySnapshot(files: files)
   }
 
-  func legacyMemberBytes(_ member: LegacyFamilyMember) throws -> Data {
+  fileprivate func legacyMemberBytes(_ member: LegacyFamilyMember) throws -> Data {
     try Data(contentsOf: directory.appending(path: member.fileName))
   }
 
-  func replaceLegacyMember(
+  fileprivate func replaceLegacyMember(
     _ member: LegacyFamilyMember,
     with bytes: Data
   ) throws {

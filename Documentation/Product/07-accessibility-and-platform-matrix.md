@@ -2,10 +2,12 @@
 
 Status: normative destination specification with partial executable coverage
 Reference date: 2026-07-13 (Asia/Dubai)
-Native implementation status: six deterministic iPhone simulator journeys and
-selected Dynamic Type/adaptive-navigation cases exist. No production store,
-sync adapter, iOS 26 runtime, physical-device matrix, or release evidence is
-verified. See the canonical [agent handoff](../../docs/agent-handoff.md).
+Native implementation status: Core Data is selected and production-composed.
+Fourteen fixture journeys pass on each device family, the fixture-free shipping
+journey passes on iPhone and iPad, and selected Dynamic Type/adaptive-navigation
+cases exist. No sync adapter, iOS 26 runtime, physical-device matrix, or complete
+release evidence is verified. See the canonical
+[agent handoff](../../docs/agent-handoff.md).
 
 This document defines how DownTimed must remain understandable, operable, and
 private across Apple device classes and assistive technologies. It is read with

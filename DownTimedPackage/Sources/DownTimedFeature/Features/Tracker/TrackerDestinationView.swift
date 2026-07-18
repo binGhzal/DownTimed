@@ -24,17 +24,36 @@ enum TrackerDestinationRootPresentation: Equatable {
   }
 }
 
+enum TrackerLibraryAddActionPresentation: Equatable {
+  case hidden
+  case toolbar
+
+  init(
+    tab: AppTab,
+    phase: TrackerFeaturePhase,
+    snapshotIsEmpty: Bool?
+  ) {
+    guard
+      tab == .library,
+      phase == .ready,
+      snapshotIsEmpty == false
+    else {
+      self = .hidden
+      return
+    }
+    self = .toolbar
+  }
+}
+
 @MainActor
 struct TrackerDestinationView: View {
   let tab: AppTab
   let rootPhase: RootPhase
   let store: TrackerFeatureStore?
+  let libraryHomePresentation: LibraryHomePresentationModel?
   let selectedRoute: Binding<AppRoute?>?
   let presentSheet: (SheetDestination) -> Void
   let openRoute: (AppRoute) -> Void
-
-  @State private var librarySearchQuery = ""
-  @State private var isLibrarySearchPresented = false
 
   var body: some View {
     destinationContent
@@ -61,7 +80,10 @@ struct TrackerDestinationView: View {
           Button {
             presentSheet(.capture)
           } label: {
-            Label("Add Item", systemImage: "plus")
+            Label(
+              DownTimedLocalization.localized(.libraryActionAddItem),
+              systemImage: "plus"
+            )
           }
           .accessibilityIdentifier("dt.action.add-item.toolbar")
         }
@@ -71,16 +93,21 @@ struct TrackerDestinationView: View {
   }
 
   private var showsLibraryToolbarAction: Bool {
-    guard tab == .library, let store else { return false }
-    guard case .ready = store.phase, let snapshot = store.snapshot else { return true }
-    return !isEmpty(snapshot)
+    guard let store else { return false }
+    return TrackerLibraryAddActionPresentation(
+      tab: tab,
+      phase: store.phase,
+      snapshotIsEmpty: store.snapshot?.library.isVisuallyEmpty
+    ) == .toolbar
   }
 
   @ViewBuilder
   private func storeContent(_ store: TrackerFeatureStore) -> some View {
     switch store.phase {
     case .idle, .loading:
-      ProgressView("Loading \(tab.title)")
+      ProgressView(
+        DownTimedLocalization.localized(.trackerDestinationLoading(tab.title))
+      )
 
     case .failed:
       failureState(store)
@@ -101,15 +128,7 @@ struct TrackerDestinationView: View {
           }
           .downTimedInsetGroupedListStyle()
         } else if tab == .library {
-          LibraryHomeView(
-            library: snapshot.library,
-            store: store,
-            searchQuery: $librarySearchQuery,
-            isSearchPresented: $isLibrarySearchPresented,
-            selectedRoute: selectedRoute,
-            openRoute: openRoute,
-            now: store.presentationDate
-          )
+          libraryHome(snapshot, store: store)
         } else if let selectedRoute {
           List(selection: selectedRoute) {
             readySections(snapshot, store: store, usesNavigationLinks: false)
@@ -123,6 +142,23 @@ struct TrackerDestinationView: View {
         failureState(store)
       }
     }
+  }
+
+  private func libraryHome(
+    _ snapshot: TrackerFeatureSnapshot,
+    store: TrackerFeatureStore
+  ) -> some View {
+    guard let libraryHomePresentation else {
+      preconditionFailure("The Library destination requires scene-local presentation state")
+    }
+    return LibraryHomeView(
+      library: snapshot.library,
+      store: store,
+      presentation: libraryHomePresentation,
+      selectedRoute: selectedRoute,
+      openRoute: openRoute,
+      now: store.presentationDate
+    )
   }
 
   @ViewBuilder
@@ -160,7 +196,9 @@ struct TrackerDestinationView: View {
           TrackerMediaRow(item: upNext)
         }
       } header: {
-        TrackerSectionHeader("Up Next")
+        TrackerSectionHeader(
+          DownTimedLocalization.localized(.trackerLibrarySectionUpNext)
+        )
       }
     }
     if !library.lists.isEmpty {
@@ -175,7 +213,9 @@ struct TrackerDestinationView: View {
           }
         }
       } header: {
-        TrackerSectionHeader("Lists")
+        TrackerSectionHeader(
+          DownTimedLocalization.localized(.trackerLibrarySectionLists)
+        )
       }
     }
     if !library.recentlyActive.isEmpty {
@@ -186,7 +226,9 @@ struct TrackerDestinationView: View {
           }
         }
       } header: {
-        TrackerSectionHeader("Recently Active")
+        TrackerSectionHeader(
+          DownTimedLocalization.localized(.trackerLibrarySectionRecentlyActive)
+        )
       }
     }
   }
@@ -205,7 +247,9 @@ struct TrackerDestinationView: View {
           TrackerSessionRow(session: continueItem)
         }
       } header: {
-        TrackerSectionHeader("Continue")
+        TrackerSectionHeader(
+          DownTimedLocalization.localized(.trackerEnjoyingSectionContinue)
+        )
       }
     }
     if !enjoying.inProgress.isEmpty {
@@ -219,7 +263,9 @@ struct TrackerDestinationView: View {
           }
         }
       } header: {
-        TrackerSectionHeader("In Progress")
+        TrackerSectionHeader(
+          DownTimedLocalization.localized(.trackerEnjoyingSectionInProgress)
+        )
       }
     }
     if !enjoying.paused.isEmpty {
@@ -233,7 +279,9 @@ struct TrackerDestinationView: View {
           }
         }
       } header: {
-        TrackerSectionHeader("Paused")
+        TrackerSectionHeader(
+          DownTimedLocalization.localized(.trackerEnjoyingSectionPaused)
+        )
       }
     }
   }
@@ -244,10 +292,18 @@ struct TrackerDestinationView: View {
     usesNavigationLinks: Bool
   ) -> some View {
     Section {
-      LabeledContent("This Month", value: logbook.monthSummary)
-      LabeledContent("This Year", value: logbook.yearSummary)
+      LabeledContent(
+        DownTimedLocalization.localized(.trackerLogbookSummaryThisMonth),
+        value: logbook.monthSummary
+      )
+      LabeledContent(
+        DownTimedLocalization.localized(.trackerLogbookSummaryThisYear),
+        value: logbook.yearSummary
+      )
     } header: {
-      TrackerSectionHeader("Summary")
+      TrackerSectionHeader(
+        DownTimedLocalization.localized(.trackerLogbookSectionSummary)
+      )
     }
     ForEach(logbook.sections) { section in
       Section {
@@ -308,7 +364,10 @@ struct TrackerDestinationView: View {
       } description: {
         Text(readyEmptyDescription)
       } actions: {
-        Button("Add Item", systemImage: "plus") {
+        Button(
+          DownTimedLocalization.localized(.libraryActionAddItem),
+          systemImage: "plus"
+        ) {
           presentSheet(.capture)
         }
         .buttonStyle(.borderedProminent)
@@ -327,11 +386,16 @@ struct TrackerDestinationView: View {
 
   private func failureState(_ store: TrackerFeatureStore) -> some View {
     ContentUnavailableView {
-      Label("\(tab.title) Unavailable", systemImage: "exclamationmark.triangle")
+      Label(
+        DownTimedLocalization.localized(.trackerDestinationUnavailable(tab.title)),
+        systemImage: "exclamationmark.triangle"
+      )
     } description: {
       Text((store.issue ?? .loadingFailed).message)
     } actions: {
-      Button("Try Again") {
+      Button(
+        DownTimedLocalization.localized(.commonActionTryAgain)
+      ) {
         Task { await store.load() }
       }
       .accessibilityIdentifier("dt.action.reload.\(tab.rawValue)")
@@ -340,25 +404,34 @@ struct TrackerDestinationView: View {
 
   private var emptyTitle: String {
     switch tab {
-    case .library: "Welcome to DownTimed"
-    case .enjoying: "Nothing in Progress"
-    case .logbook: "No Activity Yet"
+    case .library:
+      DownTimedLocalization.localized(.trackerLibraryEmptyTitle)
+    case .enjoying:
+      DownTimedLocalization.localized(.trackerEnjoyingEmptyTitle)
+    case .logbook:
+      DownTimedLocalization.localized(.trackerLogbookEmptyTitle)
     }
   }
 
   private var emptyDescription: String {
     switch tab {
-    case .library: "Your local library will appear here after setup."
-    case .enjoying: "Items you start will appear here."
-    case .logbook: "Your locally saved activity will appear here."
+    case .library:
+      DownTimedLocalization.localized(.trackerLibraryOnboardingEmptyDescription)
+    case .enjoying:
+      DownTimedLocalization.localized(.trackerEnjoyingOnboardingEmptyDescription)
+    case .logbook:
+      DownTimedLocalization.localized(.trackerLogbookOnboardingEmptyDescription)
     }
   }
 
   private var readyEmptyDescription: String {
     switch tab {
-    case .library: "Items you add will appear here."
-    case .enjoying: "Start an item from its details to see it here."
-    case .logbook: "Use Log Now or Choose Date on an item to record an occurrence."
+    case .library:
+      DownTimedLocalization.localized(.trackerLibraryReadyEmptyDescription)
+    case .enjoying:
+      DownTimedLocalization.localized(.trackerEnjoyingReadyEmptyDescription)
+    case .logbook:
+      DownTimedLocalization.localized(.trackerLogbookReadyEmptyDescription)
     }
   }
 }

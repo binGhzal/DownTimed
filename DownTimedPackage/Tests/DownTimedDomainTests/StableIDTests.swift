@@ -37,5 +37,6 @@ import Testing
   let raw = UUID(uuidString: "00000000-0000-0000-0000-000000000105")!
   let original = ListGroupID(rawValue: raw)
 
-  #expect(try JSONDecoder().decode(ListGroupID.self, from: JSONEncoder().encode(original)) == original)
+  #expect(
+    try JSONDecoder().decode(ListGroupID.self, from: JSONEncoder().encode(original)) == original)
 }

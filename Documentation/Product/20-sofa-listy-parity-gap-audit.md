@@ -63,7 +63,7 @@ Listy sources used to reconcile the installed apps:
 | Label | Meaning |
 |---|---|
 | `contradiction` | The prototype conflicts with an approved DownTimed invariant or decision. Correct before adding more coverage. |
-| `specified-not-prototyped` | The normative product requires the outcome, but no complete connected Figma path proves it. |
+| `specified-not-prototyped` | The normative product requires the outcome, but the downstream Figma workbench does not yet represent a complete connected path. This status says nothing about native conformance. |
 | `partial` | A surface exists, but important branches, states, results, or organization are absent. |
 | `candidate-decision` | The comparator outcome is real and potentially useful, but DownTimed has not adopted it. |
 | `decision-gated` | An open `DEC-*` choice must be resolved before final UI or implementation. |

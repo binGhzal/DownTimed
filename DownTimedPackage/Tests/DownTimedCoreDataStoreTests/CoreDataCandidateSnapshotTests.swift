@@ -198,6 +198,8 @@ struct CoreDataCandidateSnapshotTests {
 private enum CandidateSnapshotFixtureError: Error {
   case operationNotFound
   case payloadMissing
+  case unsupportedAttributeType(entityName: String, attributeName: String)
+  case unsupportedAttributeValue(entityName: String, attributeName: String)
 }
 
 private final class CandidateSnapshotFixture: @unchecked Sendable {
@@ -327,6 +329,9 @@ private final class CandidateSnapshotFixture: @unchecked Sendable {
     reversingRows: Bool
   ) throws {
     let model = try CoreDataTrackerModelAudit.loadCheckedInModel()
+    let entitySchemas = try model.entities.compactMap {
+      try CandidateSnapshotEntitySchema(entity: $0)
+    }
     let sourceStack = try CoreDataStoreStack.open(
       model: model,
       url: source.storeURL,
@@ -338,27 +343,26 @@ private final class CandidateSnapshotFixture: @unchecked Sendable {
       readOnly: false
     )
     do {
-      try sourceStack.context.performAndWait {
-        for entity in model.entities {
-          guard let entityName = entity.name else { continue }
-          let attributeNames = entity.attributesByName.keys.sorted()
-          let request = NSFetchRequest<NSDictionary>(entityName: entityName)
+      for schema in entitySchemas {
+        let fetchedRows = try sourceStack.context.performAndWait {
+          let request = NSFetchRequest<NSDictionary>(entityName: schema.entityName)
           request.resultType = .dictionaryResultType
-          request.propertiesToFetch = attributeNames
+          request.propertiesToFetch = schema.attributeNames
           request.sortDescriptors = [NSSortDescriptor(key: "id", ascending: true)]
-          let fetchedRows = try sourceStack.context.fetch(request)
-          let rows = reversingRows ? Array(fetchedRows.reversed()) : fetchedRows
+          return try sourceStack.context.fetch(request).map { row in
+            try CandidateSnapshotCopiedRow(schema: schema, values: row)
+          }
+        }
+        let rows = reversingRows ? Array(fetchedRows.reversed()) : fetchedRows
 
-          try destinationStack.context.performAndWait {
-            for row in rows {
-              let object = NSEntityDescription.insertNewObject(
-                forEntityName: entityName,
-                into: destinationStack.context
-              )
-              for attributeName in attributeNames {
-                let value = row[attributeName]
-                object.setValue(value is NSNull ? nil : value, forKey: attributeName)
-              }
+        destinationStack.context.performAndWait {
+          for row in rows {
+            let object = NSEntityDescription.insertNewObject(
+              forEntityName: schema.entityName,
+              into: destinationStack.context
+            )
+            for value in row.values {
+              object.setValue(value.value.managedObjectValue, forKey: value.attributeName)
             }
           }
         }
@@ -387,6 +391,155 @@ private final class CandidateSnapshotFixture: @unchecked Sendable {
         recoveryGeneration: nil
       )
     )
+  }
+}
+
+private struct CandidateSnapshotEntitySchema: Sendable {
+  let entityName: String
+  let attributes: [CandidateSnapshotAttributeSchema]
+
+  init?(entity: NSEntityDescription) throws {
+    guard let entityName = entity.name else { return nil }
+    self.entityName = entityName
+    attributes = try entity.attributesByName.keys.sorted().map { attributeName in
+      guard let attribute = entity.attributesByName[attributeName] else {
+        throw CandidateSnapshotFixtureError.unsupportedAttributeType(
+          entityName: entityName,
+          attributeName: attributeName
+        )
+      }
+      return try CandidateSnapshotAttributeSchema(
+        entityName: entityName,
+        attribute: attribute
+      )
+    }
+  }
+
+  var attributeNames: [String] {
+    attributes.map(\.name)
+  }
+}
+
+private struct CandidateSnapshotAttributeSchema: Sendable {
+  enum ValueKind: Sendable {
+    case binary
+    case date
+    case double
+    case integer64
+    case string
+    case uuid
+  }
+
+  let name: String
+  let valueKind: ValueKind
+
+  init(entityName: String, attribute: NSAttributeDescription) throws {
+    name = attribute.name
+    switch attribute.attributeType {
+    case .binaryDataAttributeType:
+      valueKind = .binary
+    case .dateAttributeType:
+      valueKind = .date
+    case .doubleAttributeType:
+      valueKind = .double
+    case .integer64AttributeType:
+      valueKind = .integer64
+    case .stringAttributeType:
+      valueKind = .string
+    case .UUIDAttributeType:
+      valueKind = .uuid
+    default:
+      throw CandidateSnapshotFixtureError.unsupportedAttributeType(
+        entityName: entityName,
+        attributeName: attribute.name
+      )
+    }
+  }
+}
+
+private struct CandidateSnapshotCopiedRow: Sendable {
+  struct Value: Sendable {
+    let attributeName: String
+    let value: CandidateSnapshotCopiedValue
+  }
+
+  let values: [Value]
+
+  init(
+    schema: CandidateSnapshotEntitySchema,
+    values rawValues: NSDictionary
+  ) throws {
+    values = try schema.attributes.map { attribute in
+      let rawValue = rawValues[attribute.name]
+      return try Value(
+        attributeName: attribute.name,
+        value: CandidateSnapshotCopiedValue(
+          entityName: schema.entityName,
+          attribute: attribute,
+          rawValue: rawValue
+        )
+      )
+    }
+  }
+}
+
+private enum CandidateSnapshotCopiedValue: Sendable {
+  case binary(Data)
+  case date(Date)
+  case double(Double)
+  case integer64(Int64)
+  case none
+  case string(String)
+  case uuid(UUID)
+
+  init(
+    entityName: String,
+    attribute: CandidateSnapshotAttributeSchema,
+    rawValue: Any?
+  ) throws {
+    if rawValue == nil || rawValue is NSNull {
+      self = .none
+      return
+    }
+
+    switch (attribute.valueKind, rawValue) {
+    case (.binary, let value as Data):
+      self = .binary(value)
+    case (.date, let value as Date):
+      self = .date(value)
+    case (.double, let value as NSNumber):
+      self = .double(value.doubleValue)
+    case (.integer64, let value as NSNumber):
+      self = .integer64(value.int64Value)
+    case (.string, let value as String):
+      self = .string(value)
+    case (.uuid, let value as UUID):
+      self = .uuid(value)
+    default:
+      throw CandidateSnapshotFixtureError.unsupportedAttributeValue(
+        entityName: entityName,
+        attributeName: attribute.name
+      )
+    }
+  }
+
+  var managedObjectValue: Any? {
+    switch self {
+    case .binary(let value):
+      value
+    case .date(let value):
+      value
+    case .double(let value):
+      value
+    case .integer64(let value):
+      value
+    case .none:
+      nil
+    case .string(let value):
+      value
+    case .uuid(let value):
+      value
+    }
   }
 }
 

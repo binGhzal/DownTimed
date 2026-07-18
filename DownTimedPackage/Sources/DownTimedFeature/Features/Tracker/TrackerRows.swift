@@ -1,12 +1,41 @@
 import DownTimedApplication
 import DownTimedDomain
+import Foundation
 import SwiftUI
+
+struct TrackerSessionRowPresentation: Equatable {
+  let stateBadgeTitle: String?
+  let accessibilityValue: String
+
+  init(
+    session: TrackingSessionSummary,
+    locale: Locale = .current
+  ) {
+    let stateTitle = session.state.trackerTitle(locale: locale)
+    switch session.state {
+    case .active:
+      stateBadgeTitle = nil
+    case .planned, .paused, .completed, .abandoned, .cancelled:
+      stateBadgeTitle = stateTitle.uppercased(with: locale)
+    }
+    accessibilityValue = DownTimedLocalization.localized(
+      .trackerRowSessionAccessibilityValue(stateTitle, session.media.detail),
+      locale: locale
+    )
+  }
+}
 
 struct TrackerMediaRow: View {
   let item: MediaSummary
 
+  @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+
   var body: some View {
-    HStack(alignment: .top, spacing: 12) {
+    DownTimedAdaptiveStack(
+      horizontalAlignment: .top,
+      horizontalSpacing: 12,
+      verticalSpacing: 12
+    ) {
       TrackerArtwork(
         assetName: item.assetName,
         fallbackSystemImage: item.kind.trackerSystemImage,
@@ -17,15 +46,17 @@ struct TrackerMediaRow: View {
       VStack(alignment: .leading, spacing: 4) {
         Text(item.title)
           .font(.headline)
-          .lineLimit(2)
+          .lineLimit(DownTimedDynamicTypeLayout.lineLimit(2, at: dynamicTypeSize))
         Text(item.subtitle)
           .font(.subheadline)
           .foregroundStyle(DownTimedInterfacePalette.supportingText)
-          .lineLimit(2)
+          .lineLimit(DownTimedDynamicTypeLayout.lineLimit(2, at: dynamicTypeSize))
         if let progressFraction = item.progressFraction {
           ProgressView(value: progressFraction)
             .tint(DownTimedInterfacePalette.lime)
-            .accessibilityLabel("Progress")
+            .accessibilityLabel(
+              DownTimedLocalization.localized(.trackerAccessibilityProgress)
+            )
             .accessibilityValue(item.detail)
         } else {
           Text(item.detail)
@@ -36,7 +67,10 @@ struct TrackerMediaRow: View {
       .frame(maxWidth: .infinity, alignment: .leading)
     }
     .accessibilityElement(children: .combine)
-    .accessibilityLabel("\(item.title), \(item.kind.trackerTitle), \(item.subtitle)")
+    .accessibilityLabel(
+      DownTimedLocalization.localized(
+        .trackerRowItemAccessibilityLabel(item.title, item.kind.trackerTitle, item.subtitle))
+    )
     .accessibilityValue(item.detail)
     .accessibilityIdentifier("dt.row.item.\(item.itemID.accessibilitySuffix)")
   }
@@ -45,8 +79,20 @@ struct TrackerMediaRow: View {
 struct TrackerSessionRow: View {
   let session: TrackingSessionSummary
 
+  @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+  @Environment(\.locale) private var locale
+
   var body: some View {
-    HStack(alignment: .top, spacing: 12) {
+    let presentation = TrackerSessionRowPresentation(
+      session: session,
+      locale: locale
+    )
+
+    DownTimedAdaptiveStack(
+      horizontalAlignment: .top,
+      horizontalSpacing: 12,
+      verticalSpacing: 12
+    ) {
       TrackerArtwork(
         assetName: session.media.assetName,
         fallbackSystemImage: session.media.kind.trackerSystemImage,
@@ -55,20 +101,23 @@ struct TrackerSessionRow: View {
       )
 
       VStack(alignment: .leading, spacing: 5) {
-        Text(session.state.trackerTitle.uppercased())
-          .font(.caption2.weight(.semibold))
-          .foregroundStyle(.black)
-          .padding(.horizontal, 10)
-          .padding(.vertical, 5)
-          .background(DownTimedInterfacePalette.lime, in: Capsule())
+        if let stateBadgeTitle = presentation.stateBadgeTitle {
+          Text(stateBadgeTitle)
+            .font(.caption2.weight(.semibold))
+            .foregroundStyle(.black)
+            .padding(.horizontal, 10)
+            .padding(.vertical, 5)
+            .background(DownTimedInterfacePalette.lime, in: Capsule())
+            .accessibilityHidden(true)
+        }
 
         Text(session.media.title)
           .font(.headline)
-          .lineLimit(2)
+          .lineLimit(DownTimedDynamicTypeLayout.lineLimit(2, at: dynamicTypeSize))
         Text(session.media.subtitle)
           .font(.subheadline)
           .foregroundStyle(DownTimedInterfacePalette.supportingText)
-          .lineLimit(2)
+          .lineLimit(DownTimedDynamicTypeLayout.lineLimit(2, at: dynamicTypeSize))
         Text(session.mode.trackerTitle)
           .font(.caption)
           .foregroundStyle(DownTimedInterfacePalette.supportingText)
@@ -76,13 +125,16 @@ struct TrackerSessionRow: View {
         if let progressFraction = session.media.progressFraction {
           ProgressView(value: progressFraction)
             .tint(DownTimedInterfacePalette.lime)
-            .accessibilityLabel("Progress")
+            .accessibilityLabel(
+              DownTimedLocalization.localized(.trackerAccessibilityProgress)
+            )
             .accessibilityValue(session.media.detail)
         }
       }
       .frame(maxWidth: .infinity, alignment: .leading)
     }
     .accessibilityElement(children: .combine)
+    .accessibilityValue(presentation.accessibilityValue)
     .accessibilityIdentifier("dt.row.session.\(session.sessionID.accessibilitySuffix)")
   }
 }
@@ -90,8 +142,14 @@ struct TrackerSessionRow: View {
 struct TrackerLogbookRow: View {
   let entry: LogbookEntry
 
+  @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+
   var body: some View {
-    HStack(alignment: .top, spacing: 12) {
+    DownTimedAdaptiveStack(
+      horizontalAlignment: .top,
+      horizontalSpacing: 12,
+      verticalSpacing: 12
+    ) {
       TrackerArtwork(
         assetName: entry.assetName,
         fallbackSystemImage: entry.kind.trackerSystemImage,
@@ -101,11 +159,11 @@ struct TrackerLogbookRow: View {
       VStack(alignment: .leading, spacing: 4) {
         Text(entry.title)
           .font(.headline)
-          .lineLimit(2)
+          .lineLimit(DownTimedDynamicTypeLayout.lineLimit(2, at: dynamicTypeSize))
         Text(entry.eventDescription)
           .font(.subheadline)
           .foregroundStyle(DownTimedInterfacePalette.supportingText)
-          .lineLimit(2)
+          .lineLimit(DownTimedDynamicTypeLayout.lineLimit(2, at: dynamicTypeSize))
         TrackerLogOccurrenceText(occurrence: entry.occurrence, detailed: false)
           .font(.caption)
           .foregroundStyle(DownTimedInterfacePalette.supportingText)
@@ -155,14 +213,25 @@ extension ContentKind {
   }
 
   var trackerTitle: String {
+    trackerTitle(locale: .current)
+  }
+
+  func trackerTitle(locale: Locale) -> String {
     switch self {
-    case .book: "Book"
-    case .audiobook: "Audiobook"
-    case .movie: "Movie"
-    case .television: "TV Show"
-    case .game: "Game"
-    case .album: "Album"
-    case .podcast: "Podcast"
+    case .book:
+      DownTimedLocalization.localized(.contentKindBook, locale: locale)
+    case .audiobook:
+      DownTimedLocalization.localized(.contentKindAudiobook, locale: locale)
+    case .movie:
+      DownTimedLocalization.localized(.contentKindMovie, locale: locale)
+    case .television:
+      DownTimedLocalization.localized(.contentKindTelevision, locale: locale)
+    case .game:
+      DownTimedLocalization.localized(.contentKindGame, locale: locale)
+    case .album:
+      DownTimedLocalization.localized(.contentKindAlbum, locale: locale)
+    case .podcast:
+      DownTimedLocalization.localized(.contentKindPodcast, locale: locale)
     }
   }
 }
@@ -170,24 +239,43 @@ extension ContentKind {
 extension TrackingMode {
   var trackerTitle: String {
     switch self {
-    case .justEnjoying: "Just Enjoying"
-    case .quickLog: "Quick Log"
-    case .simpleCounter: "Simple Counter"
-    case .keepAJournal: "Keep a Journal"
-    case .checkThingsOff: "Check Things Off"
+    case .justEnjoying:
+      DownTimedLocalization.localized(.trackingModeJustEnjoying)
+    case .quickLog:
+      DownTimedLocalization.localized(.trackingModeQuickLog)
+    case .simpleCounter:
+      DownTimedLocalization.localized(.trackingModeSimpleCounter)
+    case .keepAJournal:
+      DownTimedLocalization.localized(.trackingModeKeepAJournal)
+    case .checkThingsOff:
+      DownTimedLocalization.localized(.trackingModeCheckThingsOff)
     }
   }
 }
 
 extension TrackingSessionState {
   var trackerTitle: String {
+    trackerTitle(locale: .current)
+  }
+
+  func trackerTitle(locale: Locale) -> String {
     switch self {
-    case .planned: "Planned"
-    case .active: "Active"
-    case .paused: "Paused"
-    case .completed: "Completed"
-    case .abandoned: "Abandoned"
-    case .cancelled: "Cancelled"
+    case .planned:
+      DownTimedLocalization.localized(.trackingStatePlanned, locale: locale)
+    case .active:
+      DownTimedLocalization.localized(.trackingStateActive, locale: locale)
+    case .paused:
+      DownTimedLocalization.localized(.trackingStatePaused, locale: locale)
+    case .completed:
+      DownTimedLocalization.localized(.trackingStateCompleted, locale: locale)
+    case .abandoned:
+      DownTimedLocalization.localized(.trackingStateAbandoned, locale: locale)
+    case .cancelled:
+      DownTimedLocalization.localized(.trackingStateCancelled, locale: locale)
     }
+  }
+
+  func trackerBadgeTitle(locale: Locale = .current) -> String {
+    trackerTitle(locale: locale).uppercased(with: locale)
   }
 }

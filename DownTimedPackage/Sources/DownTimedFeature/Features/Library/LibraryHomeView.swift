@@ -6,8 +6,7 @@ import SwiftUI
 struct LibraryHomeView: View {
   let library: LibraryHomeSnapshot
   let store: TrackerFeatureStore
-  @Binding var searchQuery: String
-  @Binding var isSearchPresented: Bool
+  @Bindable var presentation: LibraryHomePresentationModel
   let selectedRoute: Binding<AppRoute?>?
   let openRoute: (AppRoute) -> Void
   let now: Date
@@ -15,20 +14,19 @@ struct LibraryHomeView: View {
   @State private var collapsedGroupIDs: Set<ListGroupID> = []
   @Environment(\.dynamicTypeSize) private var dynamicTypeSize
   @Environment(\.horizontalSizeClass) private var horizontalSizeClass
+  @Environment(\.locale) private var locale
 
   init(
     library: LibraryHomeSnapshot,
     store: TrackerFeatureStore,
-    searchQuery: Binding<String>,
-    isSearchPresented: Binding<Bool>,
+    presentation: LibraryHomePresentationModel,
     selectedRoute: Binding<AppRoute?>?,
     openRoute: @escaping (AppRoute) -> Void,
     now: Date = .now
   ) {
     self.library = library
     self.store = store
-    _searchQuery = searchQuery
-    _isSearchPresented = isSearchPresented
+    self.presentation = presentation
     self.selectedRoute = selectedRoute
     self.openRoute = openRoute
     self.now = now
@@ -45,9 +43,10 @@ struct LibraryHomeView: View {
       }
     }
     .searchable(
-      text: $searchQuery,
-      isPresented: $isSearchPresented,
-      prompt: Text("Search Library")
+      text: $presentation.searchQuery,
+      isPresented: $presentation.isSearchPresented,
+      placement: searchFieldPlacement,
+      prompt: Text(LibraryHomeCopy.searchPrompt)
     )
     .downTimedInsetGroupedListStyle()
     .downTimedCompactListSectionSpacing()
@@ -57,6 +56,14 @@ struct LibraryHomeView: View {
     .frame(maxWidth: .infinity)
     .background(DownTimedInterfacePalette.groupedBackground)
     .accessibilityIdentifier("dt.library.loaded")
+  }
+
+  private var searchFieldPlacement: SearchFieldPlacement {
+    #if os(iOS)
+      .navigationBarDrawer(displayMode: .always)
+    #else
+      .automatic
+    #endif
   }
 
   @ViewBuilder
@@ -84,15 +91,18 @@ struct LibraryHomeView: View {
 
   @ViewBuilder
   private var searchSections: some View {
-    let results = LibraryHomeSearchIndex(library: library)
-      .results(matching: trimmedSearchQuery)
+    let results = presentation.searchResults(
+      in: library,
+      locale: locale,
+      matching: trimmedSearchQuery
+    )
 
     if results.isEmpty {
       Section {
         ContentUnavailableView {
-          Label("No Results", systemImage: "magnifyingglass")
+          Label(LibraryHomeCopy.noResultsTitle, systemImage: "magnifyingglass")
         } description: {
-          Text("No loaded Library items or lists match “\(trimmedSearchQuery)”.")
+          Text(LibraryHomeCopy.noResultsDescription(query: trimmedSearchQuery))
         }
         .listRowBackground(Color.clear)
       }
@@ -109,8 +119,8 @@ struct LibraryHomeView: View {
         }
       } header: {
         LibrarySectionHeader(
-          title: "Results",
-          detail: "\(results.count) \(results.count == 1 ? "match" : "matches")"
+          title: LibraryHomeCopy.resultsTitle,
+          detail: LibraryHomeCopy.resultCount(results.count)
         )
       }
     }
@@ -135,7 +145,7 @@ struct LibraryHomeView: View {
       .accessibilityIdentifier("dt.library.pick-up-gently")
     } header: {
       LibrarySectionHeader(
-        title: "Pick up gently",
+        title: LibraryHomeCopy.pickUpGentlyTitle,
         detail: timing.headerText
       )
     }
@@ -143,16 +153,13 @@ struct LibraryHomeView: View {
 
   private func pileSection(_ pile: PileSummary) -> some View {
     Section {
-      Button {
-        activate(.pile)
-      } label: {
+      NavigationLink(value: AppRoute.pile) {
         LibrarySectionHeader(
-          title: "The Pile",
+          title: LibraryHomeCopy.pileTitle,
           detail: LibraryHomeText.pileSummary(
             totalCount: pile.totalCount,
             order: pile.order
-          ),
-          showsDisclosureIndicator: true
+          )
         )
       }
       .buttonStyle(.plain)
@@ -160,7 +167,7 @@ struct LibraryHomeView: View {
       .contentShape(Rectangle())
       .listRowBackground(Color.clear)
       .listRowSeparator(.hidden)
-      .accessibilityLabel("Open The Pile")
+      .accessibilityLabel(LibraryHomeCopy.openPileAccessibilityLabel)
       .accessibilityValue(
         LibraryHomeText.pileSummary(totalCount: pile.totalCount, order: pile.order)
       )
@@ -213,9 +220,7 @@ struct LibraryHomeView: View {
       DisclosureGroup(isExpanded: groupExpansionBinding(group.id)) {
         VStack(spacing: 2) {
           ForEach(group.lists) { list in
-            Button {
-              activate(.list(id: list.id))
-            } label: {
+            NavigationLink(value: AppRoute.list(id: list.id)) {
               LibraryListCard(list: list)
             }
             .buttonStyle(.plain)
@@ -242,7 +247,7 @@ struct LibraryHomeView: View {
       }
       .buttonStyle(.plain)
     } header: {
-      LibrarySectionHeader(title: "Up Next")
+      LibrarySectionHeader(title: LibraryHomeCopy.upNextTitle)
     }
   }
 
@@ -259,7 +264,7 @@ struct LibraryHomeView: View {
         .buttonStyle(.plain)
       }
     } header: {
-      LibrarySectionHeader(title: "Recently Active")
+      LibrarySectionHeader(title: LibraryHomeCopy.recentlyActiveTitle)
     }
   }
 
@@ -267,9 +272,7 @@ struct LibraryHomeView: View {
     Section {
       VStack(spacing: 2) {
         ForEach(lists) { list in
-          Button {
-            activate(.list(id: list.id))
-          } label: {
+          NavigationLink(value: AppRoute.list(id: list.id)) {
             LibraryListCard(list: list)
           }
           .buttonStyle(.plain)
@@ -278,14 +281,14 @@ struct LibraryHomeView: View {
       }
     } header: {
       LibrarySectionHeader(
-        title: "Lists",
+        title: LibraryHomeCopy.listsTitle,
         detail: LibraryHomeText.groupCount(lists.count)
       )
     }
   }
 
   private var trimmedSearchQuery: String {
-    searchQuery.trimmingCharacters(in: .whitespacesAndNewlines)
+    presentation.searchQuery.trimmingCharacters(in: .whitespacesAndNewlines)
   }
 
   private func groupExpansionBinding(_ id: ListGroupID) -> Binding<Bool> {
@@ -302,7 +305,7 @@ struct LibraryHomeView: View {
   }
 
   private func activate(_ route: AppRoute) {
-    if let selectedRoute {
+    if route.usesLibraryHomeDetailSelection, let selectedRoute {
       selectedRoute.wrappedValue = route
     } else {
       openRoute(route)
@@ -402,12 +405,16 @@ private struct LibraryGentleCard: View {
     }
     .contentShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
     .accessibilityElement(children: .ignore)
-    .accessibilityLabel("Continue \(summary.media.title)")
+    .accessibilityLabel(LibraryHomeCopy.continueItemAccessibilityLabel(summary.media.title))
     .accessibilityValue(
-      "\(timing.headerText), \(summary.nextCheckpointMetadata), "
-        + "\(summary.progressContext), \(summary.media.detail)"
+      LibraryHomeCopy.continueItemAccessibilityValue(
+        timing: timing.headerText,
+        checkpoint: summary.nextCheckpointMetadata,
+        progress: summary.progressContext,
+        detail: summary.media.detail
+      )
     )
-    .accessibilityHint("Opens the tracking session")
+    .accessibilityHint(LibraryHomeCopy.openTrackingSessionAccessibilityHint)
   }
 
   private var artwork: some View {
@@ -481,13 +488,13 @@ private struct LibraryGentleCard: View {
     if let fraction = summary.media.progressFraction {
       ProgressView(value: fraction)
         .tint(DownTimedInterfacePalette.lime)
-        .accessibilityLabel("Progress")
+        .accessibilityLabel(LibraryHomeCopy.progressAccessibilityLabel)
         .accessibilityValue(summary.media.detail)
     }
   }
 
   private var continueLabel: some View {
-    Text("Continue")
+    Text(LibraryHomeCopy.continueAction)
       .font(.caption)
       .foregroundStyle(.black)
       .frame(minWidth: 100, minHeight: 32)
@@ -520,7 +527,7 @@ private struct LibraryPilePoster: View {
     .accessibilityElement(children: .ignore)
     .accessibilityLabel(entry.media.title)
     .accessibilityValue(entry.secondaryMetadata)
-    .accessibilityHint("Opens the item")
+    .accessibilityHint(LibraryHomeCopy.openItemAccessibilityHint)
   }
 }
 
@@ -552,23 +559,31 @@ private struct LibraryPileAccessibilityRow: View {
     .accessibilityElement(children: .ignore)
     .accessibilityLabel(entry.media.title)
     .accessibilityValue(entry.secondaryMetadata)
-    .accessibilityHint("Opens the item")
+    .accessibilityHint(LibraryHomeCopy.openItemAccessibilityHint)
   }
 }
 
 private struct LibraryGroupLabel: View {
   let group: LibraryListGroupSummary
 
+  @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+
   var body: some View {
-    HStack(alignment: .firstTextBaseline, spacing: 8) {
+    DownTimedAdaptiveStack(
+      horizontalAlignment: .firstTextBaseline,
+      horizontalSpacing: 8,
+      verticalSpacing: 4
+    ) {
       Text(group.title)
         .font(.title3.weight(.semibold))
         .foregroundStyle(.primary)
-      Spacer(minLength: 8)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .fixedSize(horizontal: false, vertical: true)
       Text(LibraryHomeText.groupCount(group.totalListCount))
         .font(.caption)
         .foregroundStyle(.secondary)
-        .multilineTextAlignment(.trailing)
+        .multilineTextAlignment(dynamicTypeSize.isAccessibilitySize ? .leading : .trailing)
+        .fixedSize(horizontal: false, vertical: true)
     }
     .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
     .accessibilityElement(children: .combine)
@@ -578,8 +593,15 @@ private struct LibraryGroupLabel: View {
 private struct LibraryListCard: View {
   let list: ListSummary
 
+  @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+  @Environment(\.locale) private var locale
+
   var body: some View {
-    HStack(spacing: 12) {
+    DownTimedAdaptiveStack(
+      horizontalAlignment: .center,
+      horizontalSpacing: 12,
+      verticalSpacing: 8
+    ) {
       Image(systemName: list.systemImage)
         .font(.body)
         .foregroundStyle(.primary)
@@ -589,23 +611,20 @@ private struct LibraryListCard: View {
         Text(list.title)
           .font(.headline)
           .foregroundStyle(.primary)
-          .lineLimit(2)
-        Text(LibraryHomeText.metrics(list.counts))
+          .lineLimit(DownTimedDynamicTypeLayout.lineLimit(2, at: dynamicTypeSize))
+        Text(LibraryHomeText.metrics(list.counts, locale: locale))
           .font(.caption)
           .foregroundStyle(.secondary)
-          .lineLimit(2)
+          .lineLimit(DownTimedDynamicTypeLayout.lineLimit(2, at: dynamicTypeSize))
       }
       .frame(maxWidth: .infinity, alignment: .leading)
-      Text(LibraryHomeText.kind(list.kind).uppercased())
+      Text(LibraryHomeText.uppercaseKind(list.kind, locale: locale))
         .font(.caption2)
         .foregroundStyle(.tertiary)
-        .lineLimit(1)
-      Image(systemName: "chevron.right")
-        .font(.caption.weight(.semibold))
-        .foregroundStyle(.tertiary)
-        .accessibilityHidden(true)
+        .lineLimit(DownTimedDynamicTypeLayout.lineLimit(1, at: dynamicTypeSize))
     }
     .padding(.horizontal, 14)
+    .padding(.vertical, dynamicTypeSize.isAccessibilitySize ? 12 : 0)
     .frame(maxWidth: .infinity, minHeight: 58, alignment: .leading)
     .background(.background, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
     .overlay {
@@ -614,9 +633,14 @@ private struct LibraryListCard: View {
     }
     .contentShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
     .accessibilityElement(children: .ignore)
-    .accessibilityLabel("\(list.title), \(LibraryHomeText.kind(list.kind)) list")
-    .accessibilityValue(LibraryHomeText.metrics(list.counts))
-    .accessibilityHint("Opens the list")
+    .accessibilityLabel(
+      LibraryHomeCopy.listAccessibilityLabel(
+        title: list.title,
+        kind: LibraryHomeText.kind(list.kind, locale: locale)
+      )
+    )
+    .accessibilityValue(LibraryHomeText.metrics(list.counts, locale: locale))
+    .accessibilityHint(LibraryHomeCopy.openListAccessibilityHint)
   }
 }
 
@@ -653,7 +677,77 @@ private struct LibrarySearchResultRow: View {
   }
 }
 
+private enum LibraryHomeCopy {
+  static let searchPrompt = DownTimedLocalization.localized(.librarySearchPrompt)
+
+  static let noResultsTitle = DownTimedLocalization.localized(.librarySearchEmptyTitle)
+
+  static func noResultsDescription(query: String) -> String {
+    DownTimedLocalization.localized(.librarySearchEmptyDescription(query))
+  }
+
+  static let resultsTitle = DownTimedLocalization.localized(.librarySearchResultsTitle)
+
+  static func resultCount(_ count: Int) -> String {
+    DownTimedLocalization.localized(.librarySearchResultsCount(count))
+  }
+
+  static let pickUpGentlyTitle = DownTimedLocalization.localized(.librarySectionPickUpGently)
+
+  static let pileTitle = DownTimedLocalization.localized(.librarySectionPile)
+
+  static let openPileAccessibilityLabel = DownTimedLocalization.localized(
+    .libraryPileOpenAccessibilityLabel)
+
+  static let upNextTitle = DownTimedLocalization.localized(.librarySectionUpNext)
+
+  static let recentlyActiveTitle = DownTimedLocalization.localized(.librarySectionRecentlyActive)
+
+  static let listsTitle = DownTimedLocalization.localized(.librarySectionLists)
+
+  static func continueItemAccessibilityLabel(_ title: String) -> String {
+    DownTimedLocalization.localized(.libraryResumeOpenAccessibilityLabel(title))
+  }
+
+  static func continueItemAccessibilityValue(
+    timing: String,
+    checkpoint: String,
+    progress: String,
+    detail: String
+  ) -> String {
+    DownTimedLocalization.localized(
+      .libraryResumeOpenAccessibilityValue(timing, checkpoint, progress, detail))
+  }
+
+  static let openTrackingSessionAccessibilityHint = DownTimedLocalization.localized(
+    .libraryResumeOpenAccessibilityHint)
+
+  static let progressAccessibilityLabel = DownTimedLocalization.localized(
+    .libraryProgressAccessibilityLabel)
+
+  static let continueAction = DownTimedLocalization.localized(.actionContinue)
+
+  static let openItemAccessibilityHint = DownTimedLocalization.localized(
+    .libraryItemOpenAccessibilityHint)
+
+  static func listAccessibilityLabel(title: String, kind: String) -> String {
+    DownTimedLocalization.localized(.libraryListAccessibilityLabel(title, kind))
+  }
+
+  static let openListAccessibilityHint = DownTimedLocalization.localized(
+    .libraryListOpenAccessibilityHint)
+}
+
 extension AppRoute {
+  var usesLibraryHomeDetailSelection: Bool {
+    switch self {
+    case .item, .dataManagement, .settings:
+      true
+    case .pile, .list, .trackingSession, .logEvent:
+      false
+    }
+  }
+
   fileprivate var accessibilitySuffix: String {
     switch self {
     case .pile:

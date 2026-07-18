@@ -19,8 +19,10 @@ enum TrackerSessionLifecycleControl: Equatable {
 
   var title: String {
     switch self {
-    case .pause: "Pause Session"
-    case .resume: "Resume Session"
+    case .pause:
+      DownTimedLocalization.localized(.trackerSessionActionPause)
+    case .resume:
+      DownTimedLocalization.localized(.trackerSessionActionResume)
     }
   }
 
@@ -33,8 +35,10 @@ enum TrackerSessionLifecycleControl: Equatable {
 
   var progressTitle: String {
     switch self {
-    case .pause: "Pausing…"
-    case .resume: "Resuming…"
+    case .pause:
+      DownTimedLocalization.localized(.trackerSessionProgressPausing)
+    case .resume:
+      DownTimedLocalization.localized(.trackerSessionProgressResuming)
     }
   }
 
@@ -58,13 +62,13 @@ struct TrackerSessionCancellationControl: Equatable {
     }
   }
 
-  let title = "Cancel Session"
+  let title = DownTimedLocalization.localized(.trackerSessionActionCancel)
   let systemImage = "xmark.circle"
-  let progressTitle = "Cancelling…"
-  let confirmationTitle = "Cancel Session?"
-  let confirmationMessage =
-    "The item stays in your Library. This empty session will be marked cancelled and removed from Enjoying."
-  let dismissTitle = "Keep Session"
+  let progressTitle = DownTimedLocalization.localized(.trackerSessionProgressCancelling)
+  let confirmationTitle = DownTimedLocalization.localized(.trackerSessionCancelConfirmationTitle)
+  let confirmationMessage = DownTimedLocalization.localized(
+    .trackerSessionCancelConfirmationMessage)
+  let dismissTitle = DownTimedLocalization.localized(.trackerSessionCancelKeepAction)
 }
 
 @MainActor
@@ -96,21 +100,30 @@ struct TrackerResolvedRouteView: View {
       if let store {
         TrackerItemRouteView(id: id, store: store, openRoute: openRoute)
       } else {
-        unavailable(title: "Item Unavailable", systemImage: "rectangle.portrait")
+        unavailable(
+          title: DownTimedLocalization.localized(.trackerItemUnavailableTitle),
+          systemImage: "rectangle.portrait"
+        )
       }
 
     case .trackingSession(let id):
       if let store {
         TrackerSessionRouteView(id: id, store: store)
       } else {
-        unavailable(title: "Session Unavailable", systemImage: "play.circle")
+        unavailable(
+          title: DownTimedLocalization.localized(.trackerSessionUnavailableTitle),
+          systemImage: "play.circle"
+        )
       }
 
     case .logEvent(let id):
       if let store {
         TrackerLogEventRouteView(id: id, store: store)
       } else {
-        unavailable(title: "Log Entry Unavailable", systemImage: "clock.arrow.circlepath")
+        unavailable(
+          title: DownTimedLocalization.localized(.trackerLogEntryUnavailableTitle),
+          systemImage: "clock.arrow.circlepath"
+        )
       }
 
     case .pile:
@@ -127,7 +140,10 @@ struct TrackerResolvedRouteView: View {
           presentCapture: { presentSheet(.capture) }
         )
       } else {
-        unavailable(title: "Pile Unavailable", systemImage: "square.stack.3d.up")
+        unavailable(
+          title: DownTimedLocalization.localized(.trackerPileUnavailableTitle),
+          systemImage: "square.stack.3d.up"
+        )
       }
 
     case .list, .dataManagement, .settings:
@@ -139,7 +155,9 @@ struct TrackerResolvedRouteView: View {
     ContentUnavailableView {
       Label(title, systemImage: systemImage)
     } description: {
-      Text("Finish loading or recovery, then open this destination again.")
+      Text(
+        DownTimedLocalization.localized(.trackerRouteUnavailableDescription)
+      )
     }
   }
 }
@@ -166,25 +184,29 @@ private struct TrackerItemRouteView: View {
   private var content: some View {
     switch store.itemDetailState(id: id) {
     case .idle, .loading:
-      ProgressView("Loading Item")
-        .navigationTitle("Item")
-        .accessibilityIdentifier("dt.progress.item-detail.\(id.accessibilitySuffix)")
+      ProgressView(
+        DownTimedLocalization.localized(.trackerItemProgressLoading)
+      )
+      .navigationTitle(
+        DownTimedLocalization.localized(.trackerItemNavigationTitle)
+      )
+      .accessibilityIdentifier("dt.progress.item-detail.\(id.accessibilitySuffix)")
 
     case .loaded(let item):
       TrackerItemDetailView(item: item, store: store, openRoute: openRoute)
 
     case .unavailable:
       unavailable(
-        title: "Item Unavailable",
+        title: DownTimedLocalization.localized(.trackerItemUnavailableTitle),
         state: .unavailable,
-        actionTitle: "Refresh"
+        actionTitle: DownTimedLocalization.localized(.commonActionRefresh)
       )
 
     case .failed:
       unavailable(
-        title: "Item Details Unavailable",
+        title: DownTimedLocalization.localized(.trackerItemDetailsUnavailableTitle),
         state: .failed,
-        actionTitle: "Try Again"
+        actionTitle: DownTimedLocalization.localized(.commonActionTryAgain)
       )
     }
   }
@@ -204,7 +226,9 @@ private struct TrackerItemRouteView: View {
       }
       .accessibilityIdentifier("dt.action.retry-item-detail.\(id.accessibilitySuffix)")
     }
-    .navigationTitle("Item")
+    .navigationTitle(
+      DownTimedLocalization.localized(.trackerItemNavigationTitle)
+    )
     .accessibilityIdentifier("dt.state.item-detail.\(id.accessibilitySuffix)")
   }
 }
@@ -233,21 +257,29 @@ private struct TrackerItemDetailView: View {
           Button {
             openRoute(.trackingSession(id: session.sessionID))
           } label: {
-            LabeledContent("Current Session", value: session.state.trackerTitle)
+            LabeledContent(
+              DownTimedLocalization.localized(.trackerItemCurrentSessionLabel),
+              value: session.state.trackerTitle
+            )
           }
           .accessibilityIdentifier(
             "dt.action.open-session.\(session.sessionID.accessibilitySuffix)"
           )
         } else if isSubmitting(.startJustEnjoying(itemID: item.itemID)) {
-          ProgressView("Starting…")
-            .accessibilityIdentifier(
-              "dt.progress.start.\(item.itemID.accessibilitySuffix)"
-            )
+          ProgressView(
+            DownTimedLocalization.localized(.trackerItemProgressStarting)
+          )
+          .accessibilityIdentifier(
+            "dt.progress.start.\(item.itemID.accessibilitySuffix)"
+          )
         } else {
           Button {
             Task { await store.startJustEnjoying(itemID: item.itemID) }
           } label: {
-            Label("Start Just Enjoying", systemImage: "play")
+            Label(
+              DownTimedLocalization.localized(.trackerItemActionStartJustEnjoying),
+              systemImage: "play"
+            )
           }
           .disabled(
             !store.isActionAvailable(.startJustEnjoying(itemID: item.itemID))
@@ -257,8 +289,10 @@ private struct TrackerItemDetailView: View {
 
         TrackerQuickLogControls(itemID: item.itemID, store: store)
       } header: {
-        Text("Tracking")
-          .font(.title3.weight(.semibold))
+        Text(
+          DownTimedLocalization.localized(.trackerItemSectionTracking)
+        )
+        .font(.title3.weight(.semibold))
       }
     }
     .navigationTitle(item.title)
@@ -295,25 +329,29 @@ private struct TrackerSessionRouteView: View {
   private var content: some View {
     switch store.sessionDetailState(id: id) {
     case .idle, .loading:
-      ProgressView("Loading Session")
-        .navigationTitle("Session")
-        .accessibilityIdentifier("dt.progress.session-detail.\(id.accessibilitySuffix)")
+      ProgressView(
+        DownTimedLocalization.localized(.trackerSessionProgressLoading)
+      )
+      .navigationTitle(
+        DownTimedLocalization.localized(.trackerSessionNavigationTitle)
+      )
+      .accessibilityIdentifier("dt.progress.session-detail.\(id.accessibilitySuffix)")
 
     case .loaded(let session):
       TrackerSessionDetailView(session: session, store: store)
 
     case .unavailable:
       unavailable(
-        title: "Session Unavailable",
+        title: DownTimedLocalization.localized(.trackerSessionUnavailableTitle),
         state: .unavailable,
-        actionTitle: "Refresh"
+        actionTitle: DownTimedLocalization.localized(.commonActionRefresh)
       )
 
     case .failed:
       unavailable(
-        title: "Session Details Unavailable",
+        title: DownTimedLocalization.localized(.trackerSessionDetailsUnavailableTitle),
         state: .failed,
-        actionTitle: "Try Again"
+        actionTitle: DownTimedLocalization.localized(.commonActionTryAgain)
       )
     }
   }
@@ -333,7 +371,9 @@ private struct TrackerSessionRouteView: View {
       }
       .accessibilityIdentifier("dt.action.retry-session-detail.\(id.accessibilitySuffix)")
     }
-    .navigationTitle("Session")
+    .navigationTitle(
+      DownTimedLocalization.localized(.trackerSessionNavigationTitle)
+    )
     .accessibilityIdentifier("dt.state.session-detail.\(id.accessibilitySuffix)")
   }
 }
@@ -348,14 +388,26 @@ private struct TrackerSessionDetailView: View {
       Section {
         TrackerMediaRow(item: session.media)
       }
-      Section("Session") {
-        LabeledContent("Mode", value: session.mode.trackerTitle)
-        LabeledContent("State", value: session.state.trackerTitle)
-        LabeledContent("Started") {
+      Section(
+        DownTimedLocalization.localized(.trackerSessionSectionSession)
+      ) {
+        LabeledContent(
+          DownTimedLocalization.localized(.trackerSessionFieldMode),
+          value: session.mode.trackerTitle
+        )
+        LabeledContent(
+          DownTimedLocalization.localized(.trackerSessionFieldState),
+          value: session.state.trackerTitle
+        )
+        LabeledContent(
+          DownTimedLocalization.localized(.trackerSessionFieldStarted)
+        ) {
           Text(session.startDate, format: .dateTime.day().month().year().hour().minute())
         }
       }
-      Section("Actions") {
+      Section(
+        DownTimedLocalization.localized(.trackerSessionSectionActions)
+      ) {
         if let lifecycleControl {
           let action = lifecycleControl.action(for: session)
           if isSubmitting(action) {
@@ -502,15 +554,28 @@ private struct TrackerLogEventDetailView: View {
   var body: some View {
     List {
       Section {
-        LabeledContent("Title", value: entry.title)
-        LabeledContent("Category", value: entry.kind.trackerTitle)
-        LabeledContent("Activity", value: entry.eventDescription)
-        LabeledContent("Occurred") {
+        LabeledContent(
+          DownTimedLocalization.localized(.trackerLogEntryFieldTitle),
+          value: entry.title
+        )
+        LabeledContent(
+          DownTimedLocalization.localized(.trackerLogEntryFieldCategory),
+          value: entry.kind.trackerTitle
+        )
+        LabeledContent(
+          DownTimedLocalization.localized(.trackerLogEntryFieldActivity),
+          value: entry.eventDescription
+        )
+        LabeledContent(
+          DownTimedLocalization.localized(.trackerLogEntryFieldOccurred)
+        ) {
           TrackerLogOccurrenceText(occurrence: entry.occurrence, detailed: true)
         }
       }
     }
-    .navigationTitle("Log Entry")
+    .navigationTitle(
+      DownTimedLocalization.localized(.trackerLogEntryNavigationTitle)
+    )
     .accessibilityIdentifier("dt.detail.log-event.\(entry.id.accessibilitySuffix)")
   }
 }
@@ -536,25 +601,29 @@ private struct TrackerLogEventRouteView: View {
   private var content: some View {
     switch store.logEventDetailState(id: id) {
     case .idle, .loading:
-      ProgressView("Loading Log Entry")
-        .navigationTitle("Log Entry")
-        .accessibilityIdentifier("dt.progress.log-event-detail.\(id.accessibilitySuffix)")
+      ProgressView(
+        DownTimedLocalization.localized(.trackerLogEntryProgressLoading)
+      )
+      .navigationTitle(
+        DownTimedLocalization.localized(.trackerLogEntryNavigationTitle)
+      )
+      .accessibilityIdentifier("dt.progress.log-event-detail.\(id.accessibilitySuffix)")
 
     case .loaded(let entry):
       TrackerLogEventDetailView(entry: entry)
 
     case .unavailable:
       unavailable(
-        title: "Log Entry Unavailable",
+        title: DownTimedLocalization.localized(.trackerLogEntryUnavailableTitle),
         state: .unavailable,
-        actionTitle: "Refresh"
+        actionTitle: DownTimedLocalization.localized(.commonActionRefresh)
       )
 
     case .failed:
       unavailable(
-        title: "Log Entry Details Unavailable",
+        title: DownTimedLocalization.localized(.trackerLogEntryDetailsUnavailableTitle),
         state: .failed,
-        actionTitle: "Try Again"
+        actionTitle: DownTimedLocalization.localized(.commonActionTryAgain)
       )
     }
   }
@@ -574,7 +643,9 @@ private struct TrackerLogEventRouteView: View {
       }
       .accessibilityIdentifier("dt.action.retry-log-event-detail.\(id.accessibilitySuffix)")
     }
-    .navigationTitle("Log Entry")
+    .navigationTitle(
+      DownTimedLocalization.localized(.trackerLogEntryNavigationTitle)
+    )
     .accessibilityIdentifier("dt.state.log-event-detail.\(id.accessibilitySuffix)")
   }
 }

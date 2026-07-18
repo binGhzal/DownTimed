@@ -10,29 +10,39 @@ import Testing
   let fixture = try RepresentativeCoreDataLoadFixture(rowCount: 10_000)
   defer { fixture.remove() }
   try fixture.populate()
+  let audit = CoreDataTrackerProjectionQueryAudit()
 
   let repository = try CoreDataTrackerProjectionRepository.open(
     storeURL: fixture.storeURL,
-    projectionLimit: 9,
-    fetchBatchSize: 4,
+    projectionLimit: 500,
+    fetchBatchSize: 50,
     referenceDate: fixture.referenceDate,
-    timeZone: fixture.timeZone
+    timeZone: fixture.timeZone,
+    queryAudit: audit
   )
   defer { try? repository.close() }
 
-  let library = try await repository.libraryHome()
-  let enjoying = try await repository.enjoying()
-  let logbook = try await repository.logbook()
+  let root = try await repository.rootSnapshot()
+  let rootFetches = audit.fetches
+  let library = root.library
+  let enjoying = root.enjoying
+  let logbook = root.logbook
 
-  #expect(library.recentlyActive.count == 9)
-  #expect(enjoying.inProgress.count + enjoying.paused.count == 9)
-  #expect(logbook.sections.flatMap(\.entries).count == 9)
+  #expect(library.recentlyActive.count == 500)
+  #expect(enjoying.inProgress.count + enjoying.paused.count == 500)
+  #expect(logbook.sections.flatMap(\.entries).count == 500)
   #expect(logbook.monthSummary == "10000 entries in July")
   #expect(logbook.yearSummary == "10000 entries in 2026")
-
-  #expect(library.recentlyActive.map(\.id) == fixture.latestLibraryWindow(limit: 9))
+  #expect(rootFetches.count == 4)
   #expect(
-    logbook.sections.flatMap(\.entries).map(\.id) == fixture.latestLogbookWindow(limit: 9)
+    rootFetches.map(\.entityName)
+      == ["LibraryItem", "TrackingSession", "LogEvent", "LogEvent"]
+  )
+  #expect(rootFetches.allSatisfy { $0.fetchLimit == 500 })
+
+  #expect(library.recentlyActive.map(\.id) == fixture.latestLibraryWindow(limit: 500))
+  #expect(
+    logbook.sections.flatMap(\.entries).map(\.id) == fixture.latestLogbookWindow(limit: 500)
   )
 
   #expect(

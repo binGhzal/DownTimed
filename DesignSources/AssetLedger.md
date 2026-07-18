@@ -2,18 +2,22 @@
 
 <!-- markdownlint-disable MD013 MD024 -->
 
-Status: ship-ready raster provenance recorded and locally verified
+Status: production icon provenance verified; deterministic cover provenance
+retained for the nonshipping UI-test host
 
-Verification date: 2026-07-16
+Verification date: 2026-07-18
 
 ## Evidence boundary
 
-This ledger covers every non-system raster currently shipped by the native app.
-The repository retains the final raster, generation prompt, dimensions, digest,
-rights review, and consumer record. Private generation caches are supporting
-workbench evidence only; they are not repository dependencies or release
-inputs. The files recorded below were verified directly from the current asset
-catalog with SHA-256 and image metadata inspection.
+This ledger covers the production app-icon family and deterministic cover
+rasters used by the nonshipping UI-test host. The four covers are stored only in
+`DownTimed/UITestAssets.xcassets`; the production target excludes that catalog,
+and archive inspection confirms none ships in `DownTimed.app`. The repository
+retains each raster, generation prompt, dimensions, digest, rights review, and
+consumer record. Private generation caches are supporting workbench evidence
+only; they are not repository dependencies or release inputs. Files were
+verified directly from the current catalogs with SHA-256 and image metadata
+inspection.
 
 All named works are fictional DownTimed fixtures. No comparator screenshot,
 legacy-repository asset, real title, actor, character, franchise mark, font,
@@ -23,7 +27,7 @@ logo, jacket, or app trade dress was used as source material.
 
 ### Northbound Static
 
-- Current file: `DownTimed/Assets.xcassets/northbound-static.imageset/artwork.png`
+- Current file: `DownTimed/UITestAssets.xcassets/northbound-static.imageset/artwork.png`
 - Fixture title: Northbound Static
 - Tool: OpenAI image generation
 - Generated: 2026-07-14T22:20:02+04:00
@@ -31,8 +35,8 @@ logo, jacket, or app trade dress was used as source material.
 - SHA-256: `0fee9af016e70871aedef460d3918a075adc7b217529802edb7c020796aacb8c`
 - Exact-source verification: current raster is byte-identical to the retained
   generation output at verification time
-- Consumers: `TrackerArtwork`, Library gentle-pick cards, Pile list and grid,
-  canonical preview and UI-test fixtures
+- Consumers: canonical preview/UI-test fixtures rendered by the nonshipping
+  `DownTimedUITestHost`
 - Rights review: approved. Original fictional arctic radio-tower scene; no
   people, text, title, logo, watermark, recognizable franchise, or comparator
   trade dress was observed.
@@ -57,7 +61,7 @@ Prompt:
 
 ### Harbor of Paper Suns
 
-- Current file: `DownTimed/Assets.xcassets/harbor-of-paper-suns.imageset/artwork.png`
+- Current file: `DownTimed/UITestAssets.xcassets/harbor-of-paper-suns.imageset/artwork.png`
 - Fixture title: Harbor of Paper Suns
 - Tool: OpenAI image generation
 - Generated: 2026-07-14T22:20:50+04:00
@@ -65,8 +69,8 @@ Prompt:
 - SHA-256: `4059f45c67e97f06597e738e15e79fb4898a3586f0df4533799d753402b84e8b`
 - Exact-source verification: current raster is byte-identical to the retained
   generation output at verification time
-- Consumers: `TrackerArtwork`, Library gentle-pick cards, Pile list and grid,
-  canonical preview and UI-test fixtures
+- Consumers: canonical preview/UI-test fixtures rendered by the nonshipping
+  `DownTimedUITestHost`
 - Rights review: approved. Original fictional research vessel and paper-sun
   scene; the small human silhouette is generic and unidentifiable. No text,
   title, logo, watermark, recognizable franchise, or comparator trade dress was
@@ -92,7 +96,7 @@ Prompt:
 
 ### Copper Sky
 
-- Current file: `DownTimed/Assets.xcassets/copper-sky.imageset/artwork.png`
+- Current file: `DownTimed/UITestAssets.xcassets/copper-sky.imageset/artwork.png`
 - Fixture title: Copper Sky
 - Tool: OpenAI image generation
 - Generated: 2026-07-14T22:21:46+04:00
@@ -100,13 +104,14 @@ Prompt:
 - SHA-256: `204e443747dcd558f3a7f8e24bae923fa44f52b388ac6c24884b0e83177a9dc5`
 - Exact-source verification: current raster is byte-identical to the retained
   generation output at verification time
-- Consumers: `TrackerArtwork`, Library gentle-pick cards, Pile list and grid,
-  canonical preview and UI-test fixtures
+- Consumers: canonical preview/UI-test fixtures rendered by the nonshipping
+  `DownTimedUITestHost`
 - Rights review: **owner re-review required**. The foreground glider visibly
   contains a helmeted human pilot in its cockpit. No text, title, logo, watermark,
   recognizable franchise, or comparator trade dress was observed in the current
   raster. Do not represent this asset as “no people” or final-rights-approved
-  until the corrected review is explicitly accepted.
+  until the corrected review is explicitly accepted. This does not block the
+  current production archive because the raster is excluded from it.
 
 Prompt:
 
@@ -128,7 +133,7 @@ Prompt:
 
 ### Mosslight Circuit
 
-- Current file: `DownTimed/Assets.xcassets/mosslight-circuit.imageset/artwork.png`
+- Current file: `DownTimed/UITestAssets.xcassets/mosslight-circuit.imageset/artwork.png`
 - Fixture title: Mosslight Circuit
 - Tool: OpenAI image generation
 - Generated: 2026-07-14T22:23:55+04:00
@@ -136,8 +141,8 @@ Prompt:
 - SHA-256: `bb438fb19c8c2aa1deae7234e1f0e0d818d2f9ab3a2598e70442a496e0706c5e`
 - Exact-source verification: current raster is byte-identical to the retained
   generation output at verification time
-- Consumers: `TrackerArtwork`, Library gentle-pick cards, Pile list and grid,
-  canonical preview and UI-test fixtures
+- Consumers: canonical preview/UI-test fixtures rendered by the nonshipping
+  `DownTimedUITestHost`
 - Rights review: approved. Original fictional botanical circuit-city scene; no
   people, text, title, logo, watermark, recognizable franchise, or comparator
   trade dress was observed.

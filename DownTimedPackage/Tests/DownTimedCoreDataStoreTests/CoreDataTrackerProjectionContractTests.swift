@@ -99,6 +99,68 @@ import Testing
   #expect(audit.fetches.allSatisfy { !$0.executedOnMainThread })
 }
 
+@Test func rootSnapshotExecutesAsOneLifecycleHeldRead() async throws {
+  let fixture = try CoreDataTrackerProjectionFixture()
+  defer { fixture.remove() }
+  try fixture.insertCanonicalRows()
+  let recorder = ProjectionReadRecorder()
+  let audit = CoreDataTrackerProjectionQueryAudit(
+    onReadReady: { recorder.record($0) }
+  )
+  let repository = try CoreDataTrackerProjectionRepository.open(
+    storeURL: fixture.storeURL,
+    projectionLimit: 20,
+    fetchBatchSize: 8,
+    referenceDate: fixture.referenceDate,
+    timeZone: fixture.timeZone,
+    queryAudit: audit
+  )
+  defer { try? repository.close() }
+
+  #expect(
+    try await repository.rootSnapshot()
+      == TrackerRootSnapshot(
+        library: fixture.expectedLibrary,
+        enjoying: fixture.expectedEnjoying,
+        logbook: fixture.expectedLogbook
+      )
+  )
+  #expect(recorder.reads == [.root])
+}
+
+@Test func rootSnapshotFetchesOnlyMediaMissingFromTheVisibleLibraryWindow() async throws {
+  let fixture = try CoreDataTrackerProjectionFixture()
+  defer { fixture.remove() }
+  try fixture.insertCanonicalRows()
+  try fixture.insertNewerRows()
+  try fixture.archiveCanonicalItem()
+  let audit = CoreDataTrackerProjectionQueryAudit()
+
+  let repository = try CoreDataTrackerProjectionRepository.open(
+    storeURL: fixture.storeURL,
+    projectionLimit: 20,
+    fetchBatchSize: 8,
+    referenceDate: fixture.referenceDate,
+    timeZone: fixture.timeZone,
+    queryAudit: audit
+  )
+  defer { try? repository.close() }
+
+  let root = try await repository.rootSnapshot()
+  let fetches = audit.fetches
+
+  #expect(root.library.recentlyActive.count == 1)
+  #expect(root.enjoying.inProgress.count == 2)
+  #expect(root.enjoying.inProgress.contains { $0.id == fixture.session.id })
+  #expect(
+    fetches.map(\.entityName)
+      == ["LibraryItem", "TrackingSession", "LibraryItem", "LogEvent", "LogEvent"]
+  )
+  #expect(fetches[2].fetchLimit == 2)
+  #expect(fetches[2].predicateFormat.contains("id IN"))
+  #expect(fetches[2].predicateFormat.contains(fixture.item.id.rawValue.uuidString))
+}
+
 @Test func mixedLogOccurrencesUseStoreNeutralOrderingInsideTheBoundedWindow() async throws {
   let fixture = try CoreDataTrackerProjectionFixture()
   defer { fixture.remove() }
@@ -252,6 +314,54 @@ import Testing
   #expect(try await fresh.libraryHome() != libraryBeforeCommit)
   #expect(try await fresh.enjoying() != enjoyingBeforeCommit)
   #expect(try await fresh.logbook() != logbookBeforeCommit)
+}
+
+@Test func rootSnapshotRemainsPreCommitWhenCommitLandsAfterFirstFetch() async throws {
+  let fixture = try CoreDataTrackerProjectionFixture()
+  defer { fixture.remove() }
+  try fixture.insertCanonicalRows()
+  let barrier = RootProjectionFetchCompletionBarrier()
+  let audit = CoreDataTrackerProjectionQueryAudit(
+    onFetchCompleted: { barrier.observeCompleted(fetch: $0) }
+  )
+  let repository = try CoreDataTrackerProjectionRepository.open(
+    storeURL: fixture.storeURL,
+    projectionLimit: 20,
+    fetchBatchSize: 4,
+    referenceDate: fixture.referenceDate,
+    timeZone: fixture.timeZone,
+    queryAudit: audit
+  )
+  defer { try? repository.close() }
+
+  let rootRead = Task.detached {
+    try await repository.rootSnapshot()
+  }
+  defer { barrier.allowFollowingFetches.signal() }
+  #expect(await projectionSignalArrives(barrier.firstFetchCompleted))
+  #expect(audit.fetches.map(\.entityName) == ["LibraryItem"])
+  try fixture.insertNewerRows()
+
+  let postCommitRepository = try CoreDataTrackerProjectionRepository.open(
+    storeURL: fixture.storeURL,
+    projectionLimit: 20,
+    fetchBatchSize: 4,
+    referenceDate: fixture.referenceDate,
+    timeZone: fixture.timeZone
+  )
+  defer { try? postCommitRepository.close() }
+  let postCommitRoot = try await postCommitRepository.rootSnapshot()
+  barrier.allowFollowingFetches.signal()
+
+  let root = try await rootRead.value
+  let preCommitRoot = TrackerRootSnapshot(
+    library: fixture.expectedLibrary,
+    enjoying: fixture.expectedEnjoying,
+    logbook: fixture.expectedLogbook
+  )
+  #expect(postCommitRoot != preCommitRoot)
+  #expect(root == preCommitRoot)
+  #expect(audit.fetches.map(\.entityName).starts(with: ["LibraryItem", "TrackingSession"]))
 }
 
 @Test func preCancelledProjectionReadThrowsWithoutPoisoningTheRepository() async throws {
@@ -597,6 +707,32 @@ private final class CoreDataTrackerProjectionFixture: @unchecked Sendable {
     }
   }
 
+  func archiveCanonicalItem() throws {
+    let model = try CoreDataTrackerModelAudit.loadCheckedInModel()
+    let stack = try CoreDataStoreStack.open(model: model, url: storeURL, readOnly: false)
+    do {
+      let context = stack.context
+      try context.performAndWait {
+        let request = NSFetchRequest<NSManagedObject>(entityName: "LibraryItem")
+        request.predicate = NSPredicate(format: "id == %@", item.id.rawValue as CVarArg)
+        request.fetchLimit = 2
+        let rows = try context.fetch(request)
+        guard rows.count == 1, let storedItem = rows.first else {
+          throw CoreDataTrackerProjectionRepositoryError.corruptStore
+        }
+        storedItem.setValue(
+          LibraryVisibility.archived.rawValue,
+          forKey: "libraryVisibilityRawValue"
+        )
+        try context.save()
+      }
+      try stack.close()
+    } catch {
+      try? stack.close()
+      throw error
+    }
+  }
+
   func insertMixedOccurrenceRows() throws {
     let model = try CoreDataTrackerModelAudit.loadCheckedInModel()
     let stack = try CoreDataStoreStack.open(model: model, url: storeURL, readOnly: false)
@@ -675,6 +811,40 @@ private final class ProjectionReadBarrier: @unchecked Sendable {
   func observe(read: CoreDataTrackerProjectionRead) {
     if read == .enjoying {
       enjoyingReadReady.signal()
+    }
+  }
+}
+
+private final class RootProjectionFetchCompletionBarrier: @unchecked Sendable {
+  let firstFetchCompleted = DispatchSemaphore(value: 0)
+  let allowFollowingFetches = DispatchSemaphore(value: 0)
+
+  private let lock = NSLock()
+  private var blockedFirstFetch = false
+
+  func observeCompleted(fetch: CoreDataTrackerProjectionFetchAudit) {
+    let shouldBlock = lock.withLock {
+      guard fetch.entityName == "LibraryItem", !blockedFirstFetch else { return false }
+      blockedFirstFetch = true
+      return true
+    }
+    guard shouldBlock else { return }
+    firstFetchCompleted.signal()
+    allowFollowingFetches.wait()
+  }
+}
+
+private final class ProjectionReadRecorder: @unchecked Sendable {
+  private let lock = NSLock()
+  private var recordedReads: [CoreDataTrackerProjectionRead] = []
+
+  var reads: [CoreDataTrackerProjectionRead] {
+    lock.withLock { recordedReads }
+  }
+
+  func record(_ read: CoreDataTrackerProjectionRead) {
+    lock.withLock {
+      recordedReads.append(read)
     }
   }
 }

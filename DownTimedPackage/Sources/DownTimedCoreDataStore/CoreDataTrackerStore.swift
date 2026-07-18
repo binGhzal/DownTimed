@@ -126,6 +126,16 @@ public actor CoreDataTrackerStore: TrackerServicing {
     }
   }
 
+  public func rootSnapshot() async throws -> TrackerRootSnapshot {
+    let repository = try makeProjectionRepository()
+    defer { try? repository.close() }
+    do {
+      return try await repository.rootSnapshot()
+    } catch {
+      throw Self.mapProjectionError(error)
+    }
+  }
+
   public func enjoying() async throws -> EnjoyingSnapshot {
     let repository = try makeProjectionRepository()
     defer { try? repository.close() }
@@ -535,6 +545,7 @@ public actor CoreDataTrackerStore: TrackerServicing {
   }
 
   private static func mapProjectionError(_ error: any Error) -> any Error {
+    if error is CancellationError { return CancellationError() }
     if let storeError = error as? CoreDataTrackerStoreError { return storeError }
     guard let projectionError = error as? CoreDataTrackerProjectionRepositoryError else {
       return CoreDataTrackerStoreError.readFailed

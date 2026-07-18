@@ -1,6 +1,7 @@
 import DownTimedApplication
 import DownTimedDomain
 import Foundation
+import Observation
 
 extension LibraryHomeSnapshot {
   var isVisuallyEmpty: Bool {
@@ -32,19 +33,23 @@ struct LibraryHomeResumePresentation: Equatable, Sendable {
   init(
     state: PickUpGentlyState,
     now: Date,
-    calendar: Calendar
+    calendar: Calendar,
+    locale: Locale = .current
   ) {
     let eventDate: Date
-    let verb: String
+    let isActive: Bool
     switch state {
     case .active(let lastActivityAt):
       eventDate = lastActivityAt
-      verb = "Active"
+      isActive = true
     case .paused(let since):
       eventDate = since
-      verb = "Paused"
+      isActive = false
     }
-    compactBadgeText = verb.uppercased()
+    compactBadgeText =
+      isActive
+      ? DownTimedLocalization.localized(.libraryResumeActiveBadgeCompact, locale: locale)
+      : DownTimedLocalization.localized(.libraryResumePausedBadgeCompact, locale: locale)
 
     let elapsedDays = max(
       0,
@@ -54,16 +59,33 @@ struct LibraryHomeResumePresentation: Equatable, Sendable {
         to: calendar.startOfDay(for: now)
       ).day ?? 0
     )
-    switch elapsedDays {
-    case 0:
-      headerText = "\(verb) today"
-      badgeText = "\(verb.uppercased()) TODAY"
-    case 1:
-      headerText = "\(verb) yesterday"
-      badgeText = "\(verb.uppercased()) 1 DAY"
-    default:
-      headerText = "\(verb) \(elapsedDays) days ago"
-      badgeText = "\(verb.uppercased()) \(elapsedDays) DAYS"
+    switch (isActive, elapsedDays) {
+    case (true, 0):
+      headerText = DownTimedLocalization.localized(.libraryResumeActiveToday, locale: locale)
+      badgeText = DownTimedLocalization.localized(.libraryResumeActiveBadgeToday, locale: locale)
+    case (true, 1):
+      headerText = DownTimedLocalization.localized(.libraryResumeActiveYesterday, locale: locale)
+      badgeText = DownTimedLocalization.localized(
+        .libraryResumeActiveBadgeDaysAgo(elapsedDays), locale: locale)
+    case (true, _):
+      headerText = DownTimedLocalization.localized(
+        .libraryResumeActiveDaysAgo(elapsedDays), locale: locale)
+      badgeText = DownTimedLocalization.localized(
+        .libraryResumeActiveBadgeDaysAgo(elapsedDays), locale: locale)
+    case (false, 0):
+      headerText = DownTimedLocalization.localized(.libraryResumePausedToday, locale: locale)
+      badgeText = DownTimedLocalization.localized(.libraryResumePausedBadgeToday, locale: locale)
+    case (false, 1):
+      headerText = DownTimedLocalization.localized(.libraryResumePausedYesterday, locale: locale)
+      badgeText = DownTimedLocalization.localized(
+        .libraryResumePausedBadgeDaysAgo(elapsedDays),
+        locale: locale
+      )
+    case (false, _):
+      headerText = DownTimedLocalization.localized(
+        .libraryResumePausedDaysAgo(elapsedDays), locale: locale)
+      badgeText = DownTimedLocalization.localized(
+        .libraryResumePausedBadgeDaysAgo(elapsedDays), locale: locale)
     }
   }
 }
@@ -71,53 +93,77 @@ struct LibraryHomeResumePresentation: Equatable, Sendable {
 enum LibraryHomeText {
   static func pileSummary(
     totalCount: Int,
-    order: LibraryPileOrder
+    order: LibraryPileOrder,
+    locale: Locale = .current
   ) -> String {
-    "\(totalCount) unfiled · \(orderTitle(order)) order"
+    let localizedOrder = orderTitle(order, locale: locale)
+    return DownTimedLocalization.localized(
+      .libraryPileSummary(totalCount, localizedOrder), locale: locale)
   }
 
-  static func groupCount(_ count: Int) -> String {
-    "\(count) \(count == 1 ? "list" : "lists")"
+  static func groupCount(_ count: Int, locale: Locale = .current) -> String {
+    DownTimedLocalization.localized(.libraryListCount(count), locale: locale)
   }
 
-  static func metrics(_ counts: LibraryListCountSummary) -> String {
-    [counts.primary, counts.secondary]
+  static func metrics(
+    _ counts: LibraryListCountSummary,
+    locale: Locale = .current
+  ) -> String {
+    let localizedMetrics = [counts.primary, counts.secondary]
       .compactMap { $0 }
-      .map(metric)
-      .joined(separator: " · ")
+      .map { metric($0, locale: locale) }
+    guard let first = localizedMetrics.first else { return "" }
+    guard localizedMetrics.count > 1 else { return first }
+    return DownTimedLocalization.localized(
+      .libraryMetricsPair(first, localizedMetrics[1]), locale: locale)
   }
 
-  static func kind(_ kind: DowntimeListKind) -> String {
+  static func kind(_ kind: DowntimeListKind, locale: Locale = .current) -> String {
     switch kind {
-    case .todo: "Todo"
-    case .collection: "Collection"
-    case .smart: "Smart"
+    case .todo:
+      DownTimedLocalization.localized(.libraryListKindTodo, locale: locale)
+    case .collection:
+      DownTimedLocalization.localized(.libraryListKindCollection, locale: locale)
+    case .smart:
+      DownTimedLocalization.localized(.libraryListKindSmart, locale: locale)
     }
   }
 
-  private static func orderTitle(_ order: LibraryPileOrder) -> String {
+  static func uppercaseKind(
+    _ kind: DowntimeListKind,
+    locale: Locale = .current
+  ) -> String {
+    self.kind(kind, locale: locale).uppercased(with: locale)
+  }
+
+  private static func orderTitle(
+    _ order: LibraryPileOrder,
+    locale: Locale
+  ) -> String {
     switch order {
-    case .manual: "manual"
+    case .manual:
+      DownTimedLocalization.localized(.libraryPileOrderManualLowercase, locale: locale)
     }
   }
 
-  private static func metric(_ count: LibraryListMetricCount) -> String {
-    let label: String
+  private static func metric(
+    _ count: LibraryListMetricCount,
+    locale: Locale
+  ) -> String {
     switch count.metric {
     case .active:
-      label = "active"
+      DownTimedLocalization.localized(.libraryMetricActive(count.value), locale: locale)
     case .completed:
-      label = "completed"
+      DownTimedLocalization.localized(.libraryMetricCompleted(count.value), locale: locale)
     case .items:
-      label = count.value == 1 ? "item" : "items"
+      DownTimedLocalization.localized(.libraryMetricItems(count.value), locale: locale)
     case .enjoyed:
-      label = "enjoyed"
+      DownTimedLocalization.localized(.libraryMetricEnjoyed(count.value), locale: locale)
     case .derivedMatches:
-      label = count.value == 1 ? "derived match" : "derived matches"
+      DownTimedLocalization.localized(.libraryMetricDerivedMatches(count.value), locale: locale)
     case .rules:
-      label = count.value == 1 ? "rule" : "rules"
+      DownTimedLocalization.localized(.libraryMetricRules(count.value), locale: locale)
     }
-    return "\(count.value) \(label)"
   }
 }
 
@@ -126,15 +172,16 @@ struct LibraryHomeSearchResult: Identifiable, Equatable, Sendable {
   let title: String
   let subtitle: String
   let systemImage: String
-  fileprivate let searchableText: String
+  fileprivate let normalizedSearchableText: String
 
   var id: AppRoute { route }
 }
 
 struct LibraryHomeSearchIndex: Equatable, Sendable {
   let entries: [LibraryHomeSearchResult]
+  let locale: Locale
 
-  init(library: LibraryHomeSnapshot) {
+  init(library: LibraryHomeSnapshot, locale: Locale = .current) {
     var results: [LibraryHomeSearchResult] = []
     var seenRoutes: Set<AppRoute> = []
 
@@ -152,7 +199,10 @@ struct LibraryHomeSearchIndex: Equatable, Sendable {
           title: title,
           subtitle: subtitle,
           systemImage: systemImage,
-          searchableText: ([title, subtitle] + keywords).joined(separator: " ")
+          normalizedSearchableText: Self.normalized(
+            ([title, subtitle] + keywords).joined(separator: " "),
+            locale: locale
+          )
         )
       )
     }
@@ -167,7 +217,7 @@ struct LibraryHomeSearchIndex: Equatable, Sendable {
         title: media.title,
         subtitle: subtitle ?? media.subtitle,
         systemImage: media.kind.trackerSystemImage,
-        keywords: [media.detail, media.kind.trackerTitle] + keywords
+        keywords: [media.detail, media.kind.trackerTitle(locale: locale)] + keywords
       )
     }
 
@@ -182,28 +232,45 @@ struct LibraryHomeSearchIndex: Equatable, Sendable {
     if library.pile.totalCount > 0 || !library.pile.preview.isEmpty {
       append(
         route: .pile,
-        title: "The Pile",
+        title: DownTimedLocalization.localized(.libraryPileTitleWithArticle, locale: locale),
         subtitle: LibraryHomeText.pileSummary(
           totalCount: library.pile.totalCount,
-          order: library.pile.order
+          order: library.pile.order,
+          locale: locale
         ),
         systemImage: "tray.full",
-        keywords: ["inbox", "unfiled"]
+        keywords: [
+          DownTimedLocalization.localized(.librarySearchKeywordInbox, locale: locale),
+          DownTimedLocalization.localized(.librarySearchKeywordUnfiled, locale: locale),
+        ]
       )
     }
     for entry in library.pile.preview {
       appendMedia(
         entry.media,
         subtitle: entry.secondaryMetadata,
-        keywords: ["pile", "unfiled"]
+        keywords: [
+          DownTimedLocalization.localized(.librarySearchKeywordPile, locale: locale),
+          DownTimedLocalization.localized(.librarySearchKeywordUnfiled, locale: locale),
+        ]
       )
     }
 
     if let upNext = library.upNext {
-      appendMedia(upNext, keywords: ["up next"])
+      appendMedia(
+        upNext,
+        keywords: [
+          DownTimedLocalization.localized(.librarySearchKeywordUpNext, locale: locale)
+        ]
+      )
     }
     for media in library.recentlyActive {
-      appendMedia(media, keywords: ["recently active"])
+      appendMedia(
+        media,
+        keywords: [
+          DownTimedLocalization.localized(.librarySearchKeywordRecentlyActive, locale: locale)
+        ]
+      )
     }
 
     for group in library.listGroups {
@@ -211,9 +278,9 @@ struct LibraryHomeSearchIndex: Equatable, Sendable {
         append(
           route: .list(id: list.id),
           title: list.title,
-          subtitle: LibraryHomeText.metrics(list.counts),
+          subtitle: LibraryHomeText.metrics(list.counts, locale: locale),
           systemImage: list.systemImage,
-          keywords: [group.title, LibraryHomeText.kind(list.kind)]
+          keywords: [group.title, LibraryHomeText.kind(list.kind, locale: locale)]
         )
       }
     }
@@ -221,31 +288,92 @@ struct LibraryHomeSearchIndex: Equatable, Sendable {
       append(
         route: .list(id: list.id),
         title: list.title,
-        subtitle: LibraryHomeText.metrics(list.counts),
+        subtitle: LibraryHomeText.metrics(list.counts, locale: locale),
         systemImage: list.systemImage,
-        keywords: [LibraryHomeText.kind(list.kind)]
+        keywords: [LibraryHomeText.kind(list.kind, locale: locale)]
       )
     }
 
     entries = results
+    self.locale = locale
   }
 
   func results(matching query: String) -> [LibraryHomeSearchResult] {
-    let tokens = Self.normalized(query)
+    let tokens = Self.normalized(query, locale: locale)
       .split(whereSeparator: \.isWhitespace)
       .map(String.init)
     guard !tokens.isEmpty else { return [] }
 
     return entries.filter { result in
-      let haystack = Self.normalized(result.searchableText)
-      return tokens.allSatisfy(haystack.contains)
+      tokens.allSatisfy(result.normalizedSearchableText.contains)
     }
   }
 
-  private static func normalized(_ value: String) -> String {
-    value.folding(
+  private static func normalized(_ value: String, locale: Locale) -> String {
+    value.lowercased(with: locale).folding(
       options: [.caseInsensitive, .diacriticInsensitive, .widthInsensitive],
-      locale: Locale(identifier: "en_US_POSIX")
+      locale: locale
     )
+  }
+}
+
+@MainActor
+final class LibraryHomeSearchIndexCache {
+  typealias Builder = (LibraryHomeSnapshot, Locale) -> LibraryHomeSearchIndex
+
+  private struct Input: Equatable {
+    let library: LibraryHomeSnapshot
+    let locale: Locale
+  }
+
+  private struct Projection {
+    let input: Input
+    let index: LibraryHomeSearchIndex
+  }
+
+  private let build: Builder
+  private var projection: Projection?
+
+  init(
+    build: @escaping Builder = { library, locale in
+      LibraryHomeSearchIndex(library: library, locale: locale)
+    }
+  ) {
+    self.build = build
+  }
+
+  func index(
+    for library: LibraryHomeSnapshot,
+    locale: Locale
+  ) -> LibraryHomeSearchIndex {
+    let input = Input(library: library, locale: locale)
+    if let projection, projection.input == input {
+      return projection.index
+    }
+
+    let index = build(library, locale)
+    projection = Projection(input: input, index: index)
+    return index
+  }
+}
+
+@MainActor
+@Observable
+final class LibraryHomePresentationModel {
+  var searchQuery = ""
+  var isSearchPresented = false
+
+  @ObservationIgnored private let searchIndexCache: LibraryHomeSearchIndexCache
+
+  init(searchIndexCache: LibraryHomeSearchIndexCache = LibraryHomeSearchIndexCache()) {
+    self.searchIndexCache = searchIndexCache
+  }
+
+  func searchResults(
+    in library: LibraryHomeSnapshot,
+    locale: Locale,
+    matching query: String
+  ) -> [LibraryHomeSearchResult] {
+    searchIndexCache.index(for: library, locale: locale).results(matching: query)
   }
 }

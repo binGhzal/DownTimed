@@ -2,8 +2,9 @@
 
 <!-- markdownlint-disable MD013 MD029 MD060 -->
 
-Status: approved product-design direction; authorized for Figma implementation
-before SwiftUI construction
+Status: approved product decisions; Figma is authorized only as downstream
+brainstorming/alignment and is not a prerequisite or authority for SwiftUI
+implementation or release
 
 Decision date: 2026-07-15 (Asia/Dubai)  
 Prototype: [DownTimed Product Prototype](https://www.figma.com/design/Y5KzcyAvFffRRKexBgps2b?node-id=126-85)  
@@ -20,6 +21,10 @@ approved policy package. Runtime-only outcomes become explicit validation
 fixtures and remain runtime claims rather than Figma claims. Per-list Face ID
 is the only comparator feature candidate explicitly rejected by the user.
 
+Figma and SwiftUI may both consume these locked product decisions. Figma never
+becomes an intermediate approval gate: Apple HIG/SDK behavior and verified
+native runtime/tests control platform implementation and release evidence.
+
 This approval does not collapse release sequencing. Release one remains the
 tracker-first iPhone and iPad product with exactly Library, Enjoying, and
 Logbook as root destinations. Later modules remain visible in documentation
@@ -35,8 +40,11 @@ precedence when its wording conflicts with the normative product suite.
 1. Explicit user decisions, including this approval and the Face ID rejection.
 2. Locked decisions and invariants in [00 Scope and decisions](00-scope-and-decisions.md).
 3. Normative requirements in [03 Information architecture](03-downtimed-information-architecture.md), [04 Domain and sync](04-downtimed-domain-and-sync.md), and [05 Pseudocode](05-downtimed-pseudocode.md).
-4. Verified outcomes in the comparator evidence and parity ledgers.
-5. The brainstorming attachment, where compatible with the sources above.
+4. Apple's current HIG and installed SDK behavior for platform semantics, plus
+   verified SwiftUI runtime/tests for implementation and release truth.
+5. Verified outcomes in the comparator evidence and parity ledgers.
+6. Figma and the brainstorming attachment, where compatible with the sources
+   above and only as downstream alignment evidence.
 
 Comparator trade dress, business models, and platform-specific layout are not
 copied. Sofa and Listy evidence informs jobs, states, and workflow completeness;
@@ -571,8 +579,9 @@ does not repair missing comparator evidence by itself.
    viewports.
 8. Reconcile the coverage ledger and architecture gates.
 
-Historical gate, now satisfied: Swift implementation did not begin from these
-additions until the user approved the product direction. The authorization is
-recorded in `19-figma-prototype-coverage-ledger.md` under “Prototype approval and
-continuing evidence gate.” Remaining Figma, runtime, accessibility, persistence,
-and release evidence is still mandatory and must not be inferred from approval.
+Historical product decision, now satisfied: Swift implementation did not begin
+from these additions until the user approved their product direction. Owning
+normative documents record that authorization. Product 19 records only
+downstream Figma alignment; Figma is optional and never a gate. Applicable
+runtime, accessibility, persistence, and release evidence remains mandatory and
+must not be inferred from product or prototype approval.

@@ -20,6 +20,11 @@ enum CoreDataTrackerProjectionDestination: Hashable, Sendable {
 }
 
 public final class CoreDataTrackerProjectionRepository: TrackerQuerying, @unchecked Sendable {
+  private struct LibraryHomeProjection {
+    let snapshot: LibraryHomeSnapshot
+    let mediaByID: [UUID: MediaSummary]
+  }
+
   private struct StoredTrackingSession {
     let id: TrackingSessionID
     let itemID: LibraryItemID
@@ -111,12 +116,45 @@ public final class CoreDataTrackerProjectionRepository: TrackerQuerying, @unchec
       }
     }
 
+    public func rootSnapshot() async throws -> TrackerRootSnapshot {
+      try await read(.root) {
+        [projectionLimit, fetchBatchSize, referenceDate, timeZone, queryAudit] context in
+        let library = try CoreDataTrackerProjectionRepository.libraryHomeProjection(
+          context: context,
+          projectionLimit: projectionLimit,
+          fetchBatchSize: fetchBatchSize,
+          queryAudit: queryAudit
+        )
+        let enjoying = try CoreDataTrackerProjectionRepository.enjoying(
+          context: context,
+          projectionLimit: projectionLimit,
+          fetchBatchSize: fetchBatchSize,
+          prefetchedMediaByID: library.mediaByID,
+          queryAudit: queryAudit
+        )
+        let logbook = try CoreDataTrackerProjectionRepository.logbook(
+          context: context,
+          projectionLimit: projectionLimit,
+          fetchBatchSize: fetchBatchSize,
+          referenceDate: referenceDate,
+          timeZone: timeZone,
+          queryAudit: queryAudit
+        )
+        return TrackerRootSnapshot(
+          library: library.snapshot,
+          enjoying: enjoying,
+          logbook: logbook
+        )
+      }
+    }
+
     public func enjoying() async throws -> EnjoyingSnapshot {
       try await read(.enjoying) { [projectionLimit, fetchBatchSize, queryAudit] context in
         try CoreDataTrackerProjectionRepository.enjoying(
           context: context,
           projectionLimit: projectionLimit,
           fetchBatchSize: fetchBatchSize,
+          prefetchedMediaByID: [:],
           queryAudit: queryAudit
         )
       }
@@ -391,6 +429,12 @@ public final class CoreDataTrackerProjectionRepository: TrackerQuerying, @unchec
     return try await snapshot.libraryHome()
   }
 
+  public func rootSnapshot() async throws -> TrackerRootSnapshot {
+    let snapshot = try makeProjectionSnapshot()
+    defer { try? snapshot.close() }
+    return try await snapshot.rootSnapshot()
+  }
+
   public func enjoying() async throws -> EnjoyingSnapshot {
     let snapshot = try makeProjectionSnapshot()
     defer { try? snapshot.close() }
@@ -433,6 +477,20 @@ public final class CoreDataTrackerProjectionRepository: TrackerQuerying, @unchec
     fetchBatchSize: Int,
     queryAudit: CoreDataTrackerProjectionQueryAudit?
   ) throws -> LibraryHomeSnapshot {
+    try libraryHomeProjection(
+      context: context,
+      projectionLimit: projectionLimit,
+      fetchBatchSize: fetchBatchSize,
+      queryAudit: queryAudit
+    ).snapshot
+  }
+
+  private static func libraryHomeProjection(
+    context: NSManagedObjectContext,
+    projectionLimit: Int,
+    fetchBatchSize: Int,
+    queryAudit: CoreDataTrackerProjectionQueryAudit?
+  ) throws -> LibraryHomeProjection {
     let requests = destinationFetchRequests(
       projectionLimit: projectionLimit,
       fetchBatchSize: fetchBatchSize
@@ -442,13 +500,23 @@ public final class CoreDataTrackerProjectionRepository: TrackerQuerying, @unchec
     }
     let rows = try fetch(request, context: context, queryAudit: queryAudit)
     let items = try rows.reversed().map(libraryItem(row:))
-    return LibraryHomeSnapshot(upNext: nil, lists: [], recentlyActive: items)
+    var mediaByID: [UUID: MediaSummary] = [:]
+    for item in items {
+      guard mediaByID.updateValue(item, forKey: item.id.rawValue) == nil else {
+        throw CoreDataTrackerProjectionRepositoryError.corruptStore
+      }
+    }
+    return LibraryHomeProjection(
+      snapshot: LibraryHomeSnapshot(upNext: nil, lists: [], recentlyActive: items),
+      mediaByID: mediaByID
+    )
   }
 
   private static func enjoying(
     context: NSManagedObjectContext,
     projectionLimit: Int,
     fetchBatchSize: Int,
+    prefetchedMediaByID: [UUID: MediaSummary],
     queryAudit: CoreDataTrackerProjectionQueryAudit?
   ) throws -> EnjoyingSnapshot {
     let requests = destinationFetchRequests(
@@ -466,22 +534,36 @@ public final class CoreDataTrackerProjectionRepository: TrackerQuerying, @unchec
         throw CoreDataTrackerProjectionRepositoryError.corruptStore
       }
     }
-    let mediaByID: [UUID: MediaSummary]
-    if itemIDs.isEmpty {
-      mediaByID = [:]
-    } else {
+    var mediaByID: [UUID: MediaSummary] = [:]
+    for itemID in itemIDs {
+      guard let prefetchedMedia = prefetchedMediaByID[itemID] else { continue }
+      guard prefetchedMedia.id.rawValue == itemID else {
+        throw CoreDataTrackerProjectionRepositoryError.corruptStore
+      }
+      mediaByID[itemID] = prefetchedMedia
+    }
+    let missingItemIDs = itemIDs.subtracting(mediaByID.keys)
+    if !missingItemIDs.isEmpty {
       let itemRequest = dictionaryRequest(
         entityName: "LibraryItem",
         properties: libraryItemProperties,
-        predicate: NSPredicate(format: "id IN %@", Array(itemIDs)),
+        predicate: NSPredicate(format: "id IN %@", Array(missingItemIDs)),
         sortDescriptors: [NSSortDescriptor(key: "id", ascending: true)],
-        fetchLimit: itemIDs.count + 1,
+        fetchLimit: missingItemIDs.count + 1,
         fetchBatchSize: fetchBatchSize
       )
-      mediaByID = try libraryItemsByID(
+      let fetchedMediaByID = try libraryItemsByID(
         rows: fetch(itemRequest, context: context, queryAudit: queryAudit),
-        expectedIDs: itemIDs
+        expectedIDs: missingItemIDs
       )
+      for (itemID, media) in fetchedMediaByID {
+        guard mediaByID.updateValue(media, forKey: itemID) == nil else {
+          throw CoreDataTrackerProjectionRepositoryError.corruptStore
+        }
+      }
+    }
+    guard Set(mediaByID.keys) == itemIDs else {
+      throw CoreDataTrackerProjectionRepositoryError.corruptStore
     }
     var inProgress: [TrackingSessionSummary] = []
     var paused: [TrackingSessionSummary] = []
@@ -975,8 +1057,12 @@ public final class CoreDataTrackerProjectionRepository: TrackerQuerying, @unchec
     context: NSManagedObjectContext,
     queryAudit: CoreDataTrackerProjectionQueryAudit?
   ) throws -> [NSDictionary] {
-    queryAudit?.record(request)
-    return try context.fetch(request)
+    let fetchAudit = queryAudit?.record(request)
+    let rows = try context.fetch(request)
+    if let fetchAudit {
+      queryAudit?.recordCompleted(fetchAudit)
+    }
+    return rows
   }
 
   private static func dictionaryRequest(

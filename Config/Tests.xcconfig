@@ -1,5 +1,5 @@
 #include "Shared.xcconfig"
 
 PRODUCT_BUNDLE_IDENTIFIER = app.bizarre.downtimed.uitests
-TEST_TARGET_NAME = DownTimed
+TEST_TARGET_NAME = DownTimedUITestHost
 PRODUCT_MODULE_NAME = $(PRODUCT_NAME)UITests

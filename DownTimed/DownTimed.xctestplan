@@ -11,8 +11,8 @@
   "defaultOptions" : {
     "targetForVariableExpansion" : {
       "containerPath" : "container:DownTimed.xcodeproj",
-      "identifier" : "8B41F6442DEDD0D5001A66F9",
-      "name" : "DownTimed"
+      "identifier" : "8B41F6902E000009001A66F9",
+      "name" : "DownTimedUITestHost"
     }
   },
   "testTargets" : [

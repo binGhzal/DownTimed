@@ -1,0 +1,3870 @@
+{
+  "sourceLanguage": "en",
+  "strings": {
+    "action.continue": {
+      "comment": "Button that continues the current item or flow.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Continue"
+          }
+        }
+      }
+    },
+    "action.done": {
+      "comment": "Button that closes the current informational view.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Done"
+          }
+        }
+      }
+    },
+    "action.refresh": {
+      "comment": "Button that refreshes the current content.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Refresh"
+          }
+        }
+      }
+    },
+    "action.tryAgain": {
+      "comment": "Button that retries the current operation.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Try Again"
+          }
+        }
+      }
+    },
+    "bootstrap.action.keepLibraryClosed": {
+      "comment": "Button that declines a recovery or deletion action and leaves the library closed.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Keep Library Closed"
+          }
+        }
+      }
+    },
+    "bootstrap.failure.libraryCouldNotOpen.message": {
+      "comment": "Reassures the person that a failed library open did not reset data.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Your local library couldn’t be opened. Your data was not reset."
+          }
+        }
+      }
+    },
+    "bootstrap.failure.libraryCouldNotOpen.title": {
+      "comment": "Title shown when the local library requires attention before opening.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Library Couldn’t Open"
+          }
+        }
+      }
+    },
+    "bootstrap.failure.privacyChoiceChanged.message": {
+      "comment": "Explains a privacy-choice conflict between DownTimed windows.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Another DownTimed window saved a different privacy choice. Your local library was not opened or reset."
+          }
+        }
+      }
+    },
+    "bootstrap.failure.privacyChoiceChanged.title": {
+      "comment": "Title shown when another window saved a conflicting privacy choice.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Privacy Choice Changed"
+          }
+        }
+      }
+    },
+    "bootstrap.failure.privacyChoiceNeedsAttention.message": {
+      "comment": "Explains that an unverifiable privacy receipt was preserved without opening data.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Your saved privacy choice couldn’t be verified. DownTimed did not open or reset your library, and this build will not overwrite that receipt."
+          }
+        }
+      }
+    },
+    "bootstrap.failure.privacyChoiceNeedsAttention.title": {
+      "comment": "Title shown when a saved privacy-choice receipt cannot be verified.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Privacy Choice Needs Attention"
+          }
+        }
+      }
+    },
+    "bootstrap.failure.temporarilyUnavailable.message": {
+      "comment": "Explains that a temporarily unavailable privacy choice caused no data changes.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Your saved privacy choice is temporarily unavailable. Nothing was opened, changed, or reset."
+          }
+        }
+      }
+    },
+    "bootstrap.failure.temporarilyUnavailable.title": {
+      "comment": "Title shown when the saved privacy choice is temporarily unavailable.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "DownTimed is Busy"
+          }
+        }
+      }
+    },
+    "bootstrap.generationRecovery.action.activate": {
+      "comment": "Button that activates a previously verified recovery generation.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Activate Recovery Copy"
+          }
+        }
+      }
+    },
+    "bootstrap.generationRecovery.behavior": {
+      "comment": "Explains the non-destructive behavior of activating a recovery generation.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Activating recovery switches to the verified copy and retains the currently unreadable generation for inspection. It does not create an empty replacement."
+          }
+        }
+      }
+    },
+    "bootstrap.generationRecovery.confirmation.message": {
+      "comment": "Explains what happens to the unreadable generation after recovery activation.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The unreadable generation is retained. DownTimed will open only the verified recovery generation."
+          }
+        }
+      }
+    },
+    "bootstrap.generationRecovery.confirmation.title": {
+      "comment": "Confirmation title before activating a verified recovery generation.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Activate the verified recovery copy?"
+          }
+        }
+      }
+    },
+    "bootstrap.generationRecovery.description": {
+      "comment": "Explains why a verified recovery generation is offered.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The active library generation could not be opened. A previously verified recovery generation is available."
+          }
+        }
+      }
+    },
+    "bootstrap.generationRecovery.title": {
+      "comment": "Title shown when a verified recovery generation can replace an unreadable generation.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Verified Recovery Available"
+          }
+        }
+      }
+    },
+    "bootstrap.legacy.keptClosed.description": {
+      "comment": "Explains the result of keeping a prerelease library closed.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The reviewed prerelease library remains unchanged. DownTimed will not open or replace it."
+          }
+        }
+      }
+    },
+    "bootstrap.legacy.keptClosed.file.accessibility": {
+      "comment": "Accessibility label for a retained library file. The value is a filename.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Unchanged library file, %@"
+          }
+        }
+      }
+    },
+    "bootstrap.legacy.keptClosed.files.heading": {
+      "comment": "Heading above files retained from a prerelease library.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Unchanged files"
+          }
+        }
+      }
+    },
+    "bootstrap.legacy.keptClosed.reviewAgain": {
+      "comment": "Button that returns to the prerelease-library review.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Review Again"
+          }
+        }
+      }
+    },
+    "bootstrap.legacy.keptClosed.title": {
+      "comment": "Title confirming that a reviewed prerelease library was left untouched.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Library Kept Closed"
+          }
+        }
+      }
+    },
+    "bootstrap.legacy.review.action.delete": {
+      "comment": "Destructive button that deletes only the reviewed prerelease test library.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Delete Reviewed Test Library"
+          }
+        }
+      }
+    },
+    "bootstrap.legacy.review.behavior": {
+      "comment": "Explains the consequences of keeping or deleting reviewed prerelease files.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Keeping these files leaves them unchanged and keeps DownTimed closed. Deleting them removes only the exact reviewed family, then creates a new local library as a separate operation."
+          }
+        }
+      }
+    },
+    "bootstrap.legacy.review.deleteConfirmation.message": {
+      "comment": "Describes the exact permanent deletion performed for a prerelease library.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This permanently deletes only the files listed on this screen. They will not be migrated."
+          }
+        }
+      }
+    },
+    "bootstrap.legacy.review.deleteConfirmation.title": {
+      "comment": "Confirmation title before deleting reviewed prerelease files.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Delete the reviewed prerelease library?"
+          }
+        }
+      }
+    },
+    "bootstrap.legacy.review.description": {
+      "comment": "Explains why reviewed prerelease test data cannot be migrated.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "DownTimed found test data from an earlier prerelease. It cannot be migrated into this release."
+          }
+        }
+      }
+    },
+    "bootstrap.legacy.review.file.accessibility": {
+      "comment": "Accessibility label for a reviewed library file. The value is a filename.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Reviewed library file, %@"
+          }
+        }
+      }
+    },
+    "bootstrap.legacy.review.files.heading": {
+      "comment": "Heading above the exact prerelease files under review.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Reviewed files"
+          }
+        }
+      }
+    },
+    "bootstrap.legacy.review.title": {
+      "comment": "Title shown when prerelease library files require review.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Prerelease Library Found"
+          }
+        }
+      }
+    },
+    "bootstrap.migration.recovery.action.adopt": {
+      "comment": "Button that activates a verified library update.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Use Verified Update"
+          }
+        }
+      }
+    },
+    "bootstrap.migration.recovery.action.discard": {
+      "comment": "Button that discards an authenticated interrupted update.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Discard Interrupted Update"
+          }
+        }
+      }
+    },
+    "bootstrap.migration.recovery.action.finishAdopting": {
+      "comment": "Button that resumes activation of a verified update.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Finish Using Verified Update"
+          }
+        }
+      }
+    },
+    "bootstrap.migration.recovery.action.finishDiscarding": {
+      "comment": "Button that resumes removal of an interrupted update.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Finish Discarding Update"
+          }
+        }
+      }
+    },
+    "bootstrap.migration.recovery.description": {
+      "comment": "Explains that an interrupted update requires an explicit recovery choice.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Your currently active library remains the recovery source. DownTimed will not guess whether to use or remove an interrupted update."
+          }
+        }
+      }
+    },
+    "bootstrap.migration.recovery.discardConfirmation.message": {
+      "comment": "Explains what is removed when an interrupted update is discarded.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This removes only the authenticated unbound update and keeps the current source library."
+          }
+        }
+      }
+    },
+    "bootstrap.migration.recovery.discardConfirmation.title": {
+      "comment": "Confirmation title before discarding an interrupted library update.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Discard the interrupted update?"
+          }
+        }
+      }
+    },
+    "bootstrap.migration.recovery.status.adopting": {
+      "comment": "Status for an interruption while activating a verified update.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "DownTimed stopped while making a verified update active."
+          }
+        }
+      }
+    },
+    "bootstrap.migration.recovery.status.discarding": {
+      "comment": "Status for an interruption while discarding an unbound update.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "DownTimed stopped while removing an unbound update."
+          }
+        }
+      }
+    },
+    "bootstrap.migration.recovery.status.preparing": {
+      "comment": "Status for an interrupted update that stopped before verification.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "An update stopped before its new generation was verified."
+          }
+        }
+      }
+    },
+    "bootstrap.migration.recovery.status.verified": {
+      "comment": "Status for a verified update that is not yet active.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A complete update was verified but not yet made active."
+          }
+        }
+      }
+    },
+    "bootstrap.migration.recovery.title": {
+      "comment": "Title shown when an interrupted library update needs a recovery decision.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Library Update Needs Attention"
+          }
+        }
+      }
+    },
+    "bootstrap.migration.required.action": {
+      "comment": "Button that begins a required local-library migration.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Update Library"
+          }
+        }
+      }
+    },
+    "bootstrap.migration.required.description": {
+      "comment": "Explains why an earlier local library must be migrated.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "DownTimed found a verified earlier library that must be updated before it can open."
+          }
+        }
+      }
+    },
+    "bootstrap.migration.required.footnote": {
+      "comment": "Explains the safe library-migration process.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The update is prepared in a separate generation. Your current library remains the recovery source until the update is verified."
+          }
+        }
+      }
+    },
+    "bootstrap.migration.required.title": {
+      "comment": "Title shown when a verified earlier library requires migration.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Library Update Required"
+          }
+        }
+      }
+    },
+    "bootstrap.protectedData.description": {
+      "comment": "Explains how to regain access when protected local data is unavailable.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Unlock this device to open your private library. Nothing has been erased, corrupted, or signed out."
+          }
+        }
+      }
+    },
+    "bootstrap.protectedData.footnote": {
+      "comment": "Reassurance shown while protected local data remains unavailable.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Your data remains encrypted and unavailable until the system reports protected data is ready."
+          }
+        }
+      }
+    },
+    "bootstrap.protectedData.title": {
+      "comment": "Title shown when protected local data is unavailable because the device is locked.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "DownTimed is Locked"
+          }
+        }
+      }
+    },
+    "capture.action.add": {
+      "comment": "Adds the manually entered item to the Library.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Add"
+          }
+        }
+      }
+    },
+    "capture.category.prompt": {
+      "comment": "Prompt shown before a content category is selected.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Choose a Category"
+          }
+        }
+      }
+    },
+    "capture.field.category": {
+      "comment": "Label for the content category picker when adding a Library item.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Category"
+          }
+        }
+      }
+    },
+    "capture.field.title": {
+      "comment": "Label for the title field when manually adding a Library item.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Title"
+          }
+        }
+      }
+    },
+    "capture.help.after-saving": {
+      "comment": "Explains what becomes available after a new Library item is saved.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "You can add details and start tracking after saving."
+          }
+        }
+      }
+    },
+    "capture.navigation.title": {
+      "comment": "Navigation title of the manual Library item capture sheet.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Add to Library"
+          }
+        }
+      }
+    },
+    "capture.section.item": {
+      "comment": "Heading for the basic item fields in the manual capture sheet.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Item"
+          }
+        }
+      }
+    },
+    "common.action.cancel": {
+      "comment": "Cancels and dismisses the current operation.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cancel"
+          }
+        }
+      }
+    },
+    "common.action.refresh": {
+      "comment": "Refreshes the current local view.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Refresh"
+          }
+        }
+      }
+    },
+    "common.action.try-again": {
+      "comment": "Retries a recoverable operation.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Try Again"
+          }
+        }
+      }
+    },
+    "common.needs-attention": {
+      "comment": "Heading for a recoverable issue that needs the person's attention.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Needs Attention"
+          }
+        }
+      }
+    },
+    "content-kind.album": {
+      "comment": "Name of the music-album content category.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Album"
+          }
+        }
+      }
+    },
+    "content-kind.audiobook": {
+      "comment": "Name of the audiobook content category.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Audiobook"
+          }
+        }
+      }
+    },
+    "content-kind.book": {
+      "comment": "Name of the book content category.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Book"
+          }
+        }
+      }
+    },
+    "content-kind.game": {
+      "comment": "Name of the game content category.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Game"
+          }
+        }
+      }
+    },
+    "content-kind.movie": {
+      "comment": "Name of the movie content category.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Movie"
+          }
+        }
+      }
+    },
+    "content-kind.podcast": {
+      "comment": "Name of the podcast content category.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Podcast"
+          }
+        }
+      }
+    },
+    "content-kind.television": {
+      "comment": "Name of the television-show content category.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "TV Show"
+          }
+        }
+      }
+    },
+    "library.action.add-item": {
+      "comment": "Adds a new item to the Library.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Add Item"
+          }
+        }
+      }
+    },
+    "library.item.open.accessibility-hint": {
+      "comment": "Accessibility hint for a control that opens a Library item.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Opens the item"
+          }
+        }
+      }
+    },
+    "library.list-kind.collection": {
+      "comment": "Name of a Collection list.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Collection"
+          }
+        }
+      }
+    },
+    "library.list-kind.smart": {
+      "comment": "Name of a rule-driven Smart list.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Smart"
+          }
+        }
+      }
+    },
+    "library.list-kind.todo": {
+      "comment": "Name of a Todo list.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Todo"
+          }
+        }
+      }
+    },
+    "library.list.accessibility-label": {
+      "comment": "Accessibility label for a Library list. The values are its title and kind.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@, %2$@ list"
+          }
+        }
+      }
+    },
+    "library.list.count": {
+      "comment": "Number of lists in a Library group.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld list"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld lists"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "library.list.open.accessibility-hint": {
+      "comment": "Accessibility hint for a control that opens a Library list.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Opens the list"
+          }
+        }
+      }
+    },
+    "library.metric.active": {
+      "comment": "Number of active items in a list.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld active"
+          }
+        }
+      }
+    },
+    "library.metric.completed": {
+      "comment": "Number of completed items in a list.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld completed"
+          }
+        }
+      }
+    },
+    "library.metric.derived-matches": {
+      "comment": "Number of derived matches in a Smart list.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld derived match"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld derived matches"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "library.metric.enjoyed": {
+      "comment": "Number of enjoyed items in a list.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld enjoyed"
+          }
+        }
+      }
+    },
+    "library.metric.items": {
+      "comment": "Number of items in a list.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld item"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld items"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "library.metric.rules": {
+      "comment": "Number of rules in a Smart list.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld rule"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld rules"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "library.metrics.pair": {
+      "comment": "Two Library list metrics separated by a centered dot.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ · %2$@"
+          }
+        }
+      }
+    },
+    "library.pile.open.accessibility-label": {
+      "comment": "Accessibility label for opening the unfiled-item Pile.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Open The Pile"
+          }
+        }
+      }
+    },
+    "library.pile.order.manual.lowercase": {
+      "comment": "Lowercase manual-order name embedded in a Pile summary.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "manual"
+          }
+        }
+      }
+    },
+    "library.pile.summary": {
+      "comment": "Pile item count followed by its ordering mode.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$lld unfiled · %2$@ order"
+          }
+        }
+      }
+    },
+    "library.pile.title.with-article": {
+      "comment": "Name of the Pile when used as a Library destination.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The Pile"
+          }
+        }
+      }
+    },
+    "library.progress.accessibility-label": {
+      "comment": "Accessibility label for an item's progress indicator.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Progress"
+          }
+        }
+      }
+    },
+    "library.resume.active.badge.compact": {
+      "comment": "Compact badge for an active Enjoying session.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ACTIVE"
+          }
+        }
+      }
+    },
+    "library.resume.active.badge.days-ago": {
+      "comment": "Uppercase day-count badge for an active Enjoying session.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "ACTIVE %lld DAY"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "ACTIVE %lld DAYS"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "library.resume.active.badge.today": {
+      "comment": "Badge for activity that occurred today.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ACTIVE TODAY"
+          }
+        }
+      }
+    },
+    "library.resume.active.days-ago": {
+      "comment": "Day-count relative date for an active Enjoying session.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Active %lld day ago"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Active %lld days ago"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "library.resume.active.today": {
+      "comment": "Relative date for activity that occurred today.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Active today"
+          }
+        }
+      }
+    },
+    "library.resume.active.yesterday": {
+      "comment": "Relative date for activity that occurred yesterday.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Active yesterday"
+          }
+        }
+      }
+    },
+    "library.resume.open.accessibility-hint": {
+      "comment": "Accessibility hint for the control that resumes a tracking session.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Opens the tracking session"
+          }
+        }
+      }
+    },
+    "library.resume.open.accessibility-label": {
+      "comment": "Accessibility label for resuming a Library item. The value is the item title.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Continue %@"
+          }
+        }
+      }
+    },
+    "library.resume.open.accessibility-value": {
+      "comment": "Accessibility value for resuming a Library item. The values describe timing, the next checkpoint, progress, and item detail.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@, %2$@, %3$@, %4$@"
+          }
+        }
+      }
+    },
+    "library.resume.paused.badge.compact": {
+      "comment": "Compact badge for a paused Enjoying session.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "PAUSED"
+          }
+        }
+      }
+    },
+    "library.resume.paused.badge.days-ago": {
+      "comment": "Uppercase day-count badge for a paused Enjoying session.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "PAUSED %lld DAY"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "PAUSED %lld DAYS"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "library.resume.paused.badge.today": {
+      "comment": "Badge for a session paused today.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "PAUSED TODAY"
+          }
+        }
+      }
+    },
+    "library.resume.paused.days-ago": {
+      "comment": "Day-count relative date for a paused Enjoying session.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Paused %lld day ago"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Paused %lld days ago"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "library.resume.paused.today": {
+      "comment": "Relative date for a session paused today.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Paused today"
+          }
+        }
+      }
+    },
+    "library.resume.paused.yesterday": {
+      "comment": "Relative date for a session paused yesterday.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Paused yesterday"
+          }
+        }
+      }
+    },
+    "library.search.empty.description": {
+      "comment": "Explains that a Library search found no matches. The value is the search query.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No loaded Library items or lists match “%@”."
+          }
+        }
+      }
+    },
+    "library.search.empty.title": {
+      "comment": "Title shown when a Library search has no matching items or lists.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No Results"
+          }
+        }
+      }
+    },
+    "library.search.keyword.inbox": {
+      "comment": "Hidden search synonym for the Pile.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "inbox"
+          }
+        }
+      }
+    },
+    "library.search.keyword.pile": {
+      "comment": "Hidden search term for items currently in the Pile.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "pile"
+          }
+        }
+      }
+    },
+    "library.search.keyword.recently-active": {
+      "comment": "Hidden search term for recently active Library items.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "recently active"
+          }
+        }
+      }
+    },
+    "library.search.keyword.unfiled": {
+      "comment": "Hidden search synonym for unorganized Pile items.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "unfiled"
+          }
+        }
+      }
+    },
+    "library.search.keyword.up-next": {
+      "comment": "Hidden search term for the next Library item.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "up next"
+          }
+        }
+      }
+    },
+    "library.search.prompt": {
+      "comment": "Prompt in the Library search field.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Search Library"
+          }
+        }
+      }
+    },
+    "library.search.results.count": {
+      "comment": "Library search result count. The value determines plural form.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld match"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld matches"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "library.search.results.title": {
+      "comment": "Heading above matching Library search results.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Results"
+          }
+        }
+      }
+    },
+    "library.section.lists": {
+      "comment": "Heading for Library lists.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lists"
+          }
+        }
+      }
+    },
+    "library.section.pick-up-gently": {
+      "comment": "Heading for the Library section that offers a gentle item to resume.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pick up gently"
+          }
+        }
+      }
+    },
+    "library.section.pile": {
+      "comment": "Heading for the unfiled-item Pile section on the Library screen.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The Pile"
+          }
+        }
+      }
+    },
+    "library.section.recently-active": {
+      "comment": "Heading for recently active Library items.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Recently Active"
+          }
+        }
+      }
+    },
+    "library.section.up-next": {
+      "comment": "Heading for the next Library item suggested to the user.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Up Next"
+          }
+        }
+      }
+    },
+    "library.source.home": {
+      "comment": "Title of the Library Home source in the sidebar.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Home"
+          }
+        }
+      }
+    },
+    "library.source.list.collection.subtitle": {
+      "comment": "Subtitle for a Collection list in the Library sidebar. The value is its item count.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Collection · %lld item"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Collection · %lld items"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "library.source.list.smart.subtitle": {
+      "comment": "Subtitle for a Smart list in the Library sidebar. The value is its match count.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Smart · %lld match"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Smart · %lld matches"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "library.source.list.todo.subtitle": {
+      "comment": "Subtitle for a Todo list in the Library sidebar. The value is its active count.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Todo · %lld active"
+          }
+        }
+      }
+    },
+    "library.source.lists": {
+      "comment": "Heading above ungrouped lists in the Library sidebar.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lists"
+          }
+        }
+      }
+    },
+    "library.source.loading": {
+      "comment": "Progress message shown while Library sources load.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Loading Library"
+          }
+        }
+      }
+    },
+    "library.source.pile": {
+      "comment": "Title of the Pile source in the Library sidebar.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pile"
+          }
+        }
+      }
+    },
+    "library.source.search.prompt": {
+      "comment": "Prompt in the Library source search field.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Search Sources"
+          }
+        }
+      }
+    },
+    "onboarding.action.continue": {
+      "comment": "Button that advances to the next onboarding step.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Continue"
+          }
+        }
+      }
+    },
+    "onboarding.cloud.action.deviceOnly": {
+      "comment": "Button that chooses a device-only library policy.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Use This Device Only"
+          }
+        }
+      }
+    },
+    "onboarding.cloud.action.rememberPreference": {
+      "comment": "Button that records the private iCloud preference without enabling sync.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Remember Private iCloud Preference"
+          }
+        }
+      }
+    },
+    "onboarding.cloud.currentBehavior": {
+      "comment": "Footnote summarizing the current device-only storage behavior.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Current behavior · This device only"
+          }
+        }
+      }
+    },
+    "onboarding.cloud.noUpload": {
+      "comment": "Status confirming that this build performs no upload or synchronization.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No data is uploaded or synchronized by this build."
+          }
+        }
+      }
+    },
+    "onboarding.cloud.preference.description": {
+      "comment": "Explains that the preference does not activate iCloud synchronization.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This choice records your preference. It does not enable sync. This build keeps your library on this device only."
+          }
+        }
+      }
+    },
+    "onboarding.cloud.status.preferenceOnly": {
+      "comment": "Status indicating that private iCloud is only a recorded preference.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Preference only"
+          }
+        }
+      }
+    },
+    "onboarding.cloud.status.title": {
+      "comment": "Heading for private iCloud preference status.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Private iCloud"
+          }
+        }
+      }
+    },
+    "onboarding.cloud.subtitle": {
+      "comment": "Instruction for choosing a remembered private iCloud policy.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Choose the policy you want DownTimed to remember."
+          }
+        }
+      }
+    },
+    "onboarding.cloud.title": {
+      "comment": "Title of the onboarding step that records the private iCloud preference.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Private iCloud preference"
+          }
+        }
+      }
+    },
+    "onboarding.ownership.group.title": {
+      "comment": "Heading for the onboarding explanation of library ownership.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Your library belongs to you"
+          }
+        }
+      }
+    },
+    "onboarding.ownership.keepOwnership.description": {
+      "comment": "Explains ownership of manual items and exportable data.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Manual items are first-class, provider data is replaceable, and your data remains exportable."
+          }
+        }
+      }
+    },
+    "onboarding.ownership.keepOwnership.title": {
+      "comment": "Heading for the onboarding data-ownership principle.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "You keep ownership"
+          }
+        }
+      }
+    },
+    "onboarding.ownership.localFirst.description": {
+      "comment": "Explains the account-free, local-first ownership model.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Everything works from your local library first. No DownTimed account, household space, public profile, or social feed is required."
+          }
+        }
+      }
+    },
+    "onboarding.ownership.noSignIn": {
+      "comment": "Footnote confirming that onboarding requires no account sign-in.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No sign-in is required."
+          }
+        }
+      }
+    },
+    "onboarding.ownership.privateByDefault.description": {
+      "comment": "Explains which personal library data stays private by default.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Notes, progress, ratings, people, and history stay private unless you deliberately export or share a copy."
+          }
+        }
+      }
+    },
+    "onboarding.ownership.privateByDefault.title": {
+      "comment": "Heading for the onboarding privacy principle.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Private by default"
+          }
+        }
+      }
+    },
+    "onboarding.ownership.subtitle": {
+      "comment": "Subtitle of the ownership onboarding step.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A private place for one person’s downtime."
+          }
+        }
+      }
+    },
+    "onboarding.ownership.title": {
+      "comment": "Title of the first onboarding step.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Welcome to DownTimed"
+          }
+        }
+      }
+    },
+    "onboarding.repair.notice.description": {
+      "comment": "Explains the exact-receipt guard used during reviewed onboarding repair.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "DownTimed replaces only the receipt shown by this repair flow. If those saved bytes changed, repair stops. Your library stays untouched until the new receipt is verified."
+          }
+        }
+      }
+    },
+    "onboarding.repair.notice.title": {
+      "comment": "Heading explaining that the local library remains closed during receipt repair.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Your Library Stays Closed"
+          }
+        }
+      }
+    },
+    "onboarding.repair.subtitle": {
+      "comment": "Subtitle shown when the saved onboarding choice must be reviewed and repaired.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Your saved choice could not be verified. Review the disclosure before replacing it."
+          }
+        }
+      }
+    },
+    "onboarding.repair.title": {
+      "comment": "Title shown when the onboarding disclosure is repeated for receipt repair.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Review Your Privacy Choice"
+          }
+        }
+      }
+    },
+    "pile.empty.clear-search-and-filters": {
+      "comment": "Button that removes the active Pile search and content filters.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Clear Search and Filters"
+          }
+        }
+      }
+    },
+    "pile.empty.clear.description": {
+      "comment": "Explains how the empty Pile will be used when new items are captured.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "New captures can wait here until you are ready to organize them."
+          }
+        }
+      }
+    },
+    "pile.empty.clear.title": {
+      "comment": "Title shown when the Pile contains no unfiled items.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The Pile Is Clear"
+          }
+        }
+      }
+    },
+    "pile.empty.filtered.description": {
+      "comment": "Explains that the active Pile search and filters match no unfiled items.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No unfiled items match the current search and filters."
+          }
+        }
+      }
+    },
+    "pile.empty.filtered.title": {
+      "comment": "Title shown when the active Pile search and filters match no items.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No Matching Items"
+          }
+        }
+      }
+    },
+    "pile.filing-behavior.description": {
+      "comment": "Explains what changes and what remains when an item is filed from the Pile.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Filing adds the item to the chosen list and removes only its Pile placement. The item, progress, sessions, notes, and Logbook history stay unchanged."
+          }
+        }
+      }
+    },
+    "pile.filing-behavior.note": {
+      "comment": "Short reassurance beside the Pile filing-behavior review action.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Moving a placement never changes progress or Logbook history."
+          }
+        }
+      }
+    },
+    "pile.filing-behavior.review": {
+      "comment": "Button that opens more information about Pile filing behavior.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Review"
+          }
+        }
+      }
+    },
+    "pile.filing-behavior.title": {
+      "comment": "Heading for information about filing an item from the Pile.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Filing behavior"
+          }
+        }
+      }
+    },
+    "pile.filter.all-content-types.accessibility-value": {
+      "comment": "Accessibility value when no Pile content-type filters are selected.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "All content types"
+          }
+        }
+      }
+    },
+    "pile.filter.clear-content-filters": {
+      "comment": "Button that removes every selected Pile content-type filter.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Clear Content Filters"
+          }
+        }
+      }
+    },
+    "pile.filter.label": {
+      "comment": "Label for the Pile content filter menu.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Filter"
+          }
+        }
+      }
+    },
+    "pile.header.context.filtered": {
+      "comment": "Pile status shown when a search or content filters are active.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Search or filters applied"
+          }
+        }
+      }
+    },
+    "pile.header.context.filtered-and-sorted": {
+      "comment": "Pile status shown when search or filters and a custom sort are active.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Search or filters applied · Custom sort"
+          }
+        }
+      }
+    },
+    "pile.header.context.sorted": {
+      "comment": "Pile status shown when a nondefault sort order is active.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Custom sort applied"
+          }
+        }
+      }
+    },
+    "pile.header.count": {
+      "comment": "Pile count. The value determines plural form.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld unfiled item"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld unfiled items"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "pile.header.description": {
+      "comment": "Description beneath the Pile heading.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A calm inbox for things you have not organized yet."
+          }
+        }
+      }
+    },
+    "pile.header.filtered-count": {
+      "comment": "Filtered Pile count. The value determines plural form.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld matching unfiled item"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld matching unfiled items"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "pile.issue.content-changed": {
+      "comment": "Explains that the Pile changed between pages and needs a safe refresh.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The Pile changed while you were viewing it. Refresh to continue safely."
+          }
+        }
+      }
+    },
+    "pile.issue.load-more-failed": {
+      "comment": "Explains that Pile pagination failed without losing the current place.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "More items couldn’t be loaded. Your current place is preserved."
+          }
+        }
+      }
+    },
+    "pile.issue.loading-failed": {
+      "comment": "Recovery message after the first Pile page fails to load.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The Pile couldn’t be loaded. Try again."
+          }
+        }
+      }
+    },
+    "pile.item.accessibility-label": {
+      "comment": "Accessibility label for a Pile item. The values are its title and content type.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@, %2$@"
+          }
+        }
+      }
+    },
+    "pile.item.accessibility-value": {
+      "comment": "Accessibility value for a Pile item. The values are its metadata and detail.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@, %2$@"
+          }
+        }
+      }
+    },
+    "pile.loading.title": {
+      "comment": "Progress message shown while the Pile loads.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Loading Pile"
+          }
+        }
+      }
+    },
+    "pile.navigation.title": {
+      "comment": "Navigation title for the Pile screen.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pile"
+          }
+        }
+      }
+    },
+    "pile.pagination.load-more": {
+      "comment": "Button that loads another page of Pile items.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Load More"
+          }
+        }
+      }
+    },
+    "pile.pagination.loading-more": {
+      "comment": "Progress message shown while another page of Pile items loads.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Loading More"
+          }
+        }
+      }
+    },
+    "pile.search.prompt": {
+      "comment": "Prompt in the Pile search field.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Search Pile"
+          }
+        }
+      }
+    },
+    "pile.section.unfiled": {
+      "comment": "Heading above unfiled items in the Pile.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Unfiled"
+          }
+        }
+      }
+    },
+    "pile.sort.label": {
+      "comment": "Label for the Pile sort menu.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sort"
+          }
+        }
+      }
+    },
+    "pile.sort.manual": {
+      "comment": "Pile sort option that preserves manual placement order.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Manual Order"
+          }
+        }
+      }
+    },
+    "pile.sort.picker-label": {
+      "comment": "Label for the picker that changes Pile sort order.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sort Pile"
+          }
+        }
+      }
+    },
+    "pile.sort.progress-ascending": {
+      "comment": "Pile sort option that orders item progress from low to high.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Progress, Low to High"
+          }
+        }
+      }
+    },
+    "pile.sort.progress-descending": {
+      "comment": "Pile sort option that orders item progress from high to low.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Progress, High to Low"
+          }
+        }
+      }
+    },
+    "pile.sort.title-ascending": {
+      "comment": "Pile sort option that orders item titles from A to Z.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Title, A to Z"
+          }
+        }
+      }
+    },
+    "pile.sort.title-descending": {
+      "comment": "Pile sort option that orders item titles from Z to A.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Title, Z to A"
+          }
+        }
+      }
+    },
+    "pile.unavailable.title": {
+      "comment": "Title shown when the Pile cannot be loaded.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pile Unavailable"
+          }
+        }
+      }
+    },
+    "quick-log.accessibility.log-date": {
+      "comment": "Accessibility label for selecting an occurrence date.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Log date"
+          }
+        }
+      }
+    },
+    "quick-log.action.choose-date": {
+      "comment": "Opens a date picker before recording an occurrence.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Choose Date…"
+          }
+        }
+      }
+    },
+    "quick-log.action.log": {
+      "comment": "Saves an occurrence on the selected date.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Log"
+          }
+        }
+      }
+    },
+    "quick-log.action.log-now": {
+      "comment": "Immediately records an occurrence for a Library item.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Log Now"
+          }
+        }
+      }
+    },
+    "quick-log.date-unavailable": {
+      "comment": "Fallback shown when a logged occurrence date cannot be displayed.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Date unavailable"
+          }
+        }
+      }
+    },
+    "quick-log.field.date": {
+      "comment": "Label for the occurrence date picker.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Date"
+          }
+        }
+      }
+    },
+    "quick-log.navigation.choose-date": {
+      "comment": "Navigation title of the quick-log date editor.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Choose Date"
+          }
+        }
+      }
+    },
+    "quick-log.progress.logging": {
+      "comment": "Progress label shown while an occurrence is being saved.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Logging…"
+          }
+        }
+      }
+    },
+    "quick-log.retry-date-locked": {
+      "comment": "Explains why the date cannot change when retrying an unconfirmed log.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This retry keeps the exact date from the unconfirmed log."
+          }
+        }
+      }
+    },
+    "root.launch.opening": {
+      "comment": "Progress message shown while DownTimed starts.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Opening DownTimed"
+          }
+        }
+      }
+    },
+    "root.launch.preparingLibrary": {
+      "comment": "Progress message shown while the local library is first prepared.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Preparing Your Library"
+          }
+        }
+      }
+    },
+    "shell.load-failure.message": {
+      "comment": "Explains that the local Library failed to load and can be retried.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Your local library couldn’t be loaded. Try again."
+          }
+        }
+      }
+    },
+    "shell.route.data-management.description": {
+      "comment": "Fallback description for the data-management route.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Manage local DownTimed data."
+          }
+        }
+      }
+    },
+    "shell.route.data-management.title": {
+      "comment": "Fallback title for the data-management route.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Data Management"
+          }
+        }
+      }
+    },
+    "shell.route.item.description": {
+      "comment": "Fallback description for a Library item route.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Details for this library item."
+          }
+        }
+      }
+    },
+    "shell.route.item.title": {
+      "comment": "Fallback title for a Library item route.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Item"
+          }
+        }
+      }
+    },
+    "shell.route.list.description": {
+      "comment": "Fallback description for a Library list route.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Items saved in this list."
+          }
+        }
+      }
+    },
+    "shell.route.list.title": {
+      "comment": "Fallback title for a Library list route.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "List"
+          }
+        }
+      }
+    },
+    "shell.route.log-entry.description": {
+      "comment": "Fallback description for a Logbook entry route.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Details for this activity."
+          }
+        }
+      }
+    },
+    "shell.route.log-entry.title": {
+      "comment": "Fallback title for a Logbook entry route.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Log Entry"
+          }
+        }
+      }
+    },
+    "shell.route.pile.description": {
+      "comment": "Fallback description for the Pile route.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Captured items waiting to be organized."
+          }
+        }
+      }
+    },
+    "shell.route.pile.title": {
+      "comment": "Fallback title for the Pile route.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pile"
+          }
+        }
+      }
+    },
+    "shell.route.settings.description": {
+      "comment": "Fallback description for the Settings route.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Adjust DownTimed settings."
+          }
+        }
+      }
+    },
+    "shell.route.settings.title": {
+      "comment": "Fallback title for the Settings route.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Settings"
+          }
+        }
+      }
+    },
+    "shell.route.tracking-session.description": {
+      "comment": "Fallback description for a tracking-session route.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Progress for this tracking session."
+          }
+        }
+      }
+    },
+    "shell.route.tracking-session.title": {
+      "comment": "Fallback title for a tracking-session route.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tracking Session"
+          }
+        }
+      }
+    },
+    "tab.enjoying": {
+      "comment": "Title of the Enjoying tab.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Enjoying"
+          }
+        }
+      }
+    },
+    "tab.library": {
+      "comment": "Title of the Library tab.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Library"
+          }
+        }
+      }
+    },
+    "tab.logbook": {
+      "comment": "Title of the Logbook tab.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Logbook"
+          }
+        }
+      }
+    },
+    "tracker.accessibility.progress": {
+      "comment": "Accessibility label for an item's progress indicator.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Progress"
+          }
+        }
+      }
+    },
+    "tracker.destination.loading": {
+      "comment": "Progress label containing the name of the destination being loaded.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Loading %@"
+          }
+        }
+      }
+    },
+    "tracker.destination.unavailable": {
+      "comment": "Failure title containing the name of an unavailable destination.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ Unavailable"
+          }
+        }
+      }
+    },
+    "tracker.enjoying.empty.title": {
+      "comment": "Title shown when there are no active or paused tracking sessions.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nothing in Progress"
+          }
+        }
+      }
+    },
+    "tracker.enjoying.onboarding-empty.description": {
+      "comment": "Explains where started items appear.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Items you start will appear here."
+          }
+        }
+      }
+    },
+    "tracker.enjoying.ready-empty.description": {
+      "comment": "Explains how to add an item to Enjoying.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Start an item from its details to see it here."
+          }
+        }
+      }
+    },
+    "tracker.enjoying.section.continue": {
+      "comment": "Heading for the tracking session to continue.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Continue"
+          }
+        }
+      }
+    },
+    "tracker.enjoying.section.in-progress": {
+      "comment": "Heading for active tracking sessions.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "In Progress"
+          }
+        }
+      }
+    },
+    "tracker.enjoying.section.paused": {
+      "comment": "Heading for paused tracking sessions.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Paused"
+          }
+        }
+      }
+    },
+    "tracker.issue.action-failed": {
+      "comment": "Recovery message after a tracker change fails to save.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "That change couldn’t be saved. Review the item and try again."
+          }
+        }
+      }
+    },
+    "tracker.issue.already-active": {
+      "comment": "Explains that an item already has an active Enjoying session.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This item is already in Enjoying."
+          }
+        }
+      }
+    },
+    "tracker.issue.future-quick-log-date": {
+      "comment": "Explains that a Logbook date is later than the latest allowed local date.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ is in the future. Choose %2$@ or earlier."
+          }
+        }
+      }
+    },
+    "tracker.issue.item-unavailable": {
+      "comment": "Explains that an action references an unavailable item.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "That item is no longer available. Refresh and try again."
+          }
+        }
+      }
+    },
+    "tracker.issue.loading-failed": {
+      "comment": "Recovery message after the local tracker library fails to load.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Your local library couldn’t be loaded. Try again."
+          }
+        }
+      }
+    },
+    "tracker.issue.outcome-unknown": {
+      "comment": "Explains that a save outcome is unknown and a safe retry is available.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "DownTimed couldn’t confirm whether that was saved. Try again to check safely."
+          }
+        }
+      }
+    },
+    "tracker.issue.refresh-failed": {
+      "comment": "Explains that a local save succeeded but refreshing the view failed.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "That was saved locally, but the latest view couldn’t be loaded. Try refreshing."
+          }
+        }
+      }
+    },
+    "tracker.issue.session-unavailable": {
+      "comment": "Explains that an action references an unavailable session.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "That session is no longer available. Refresh and try again."
+          }
+        }
+      }
+    },
+    "tracker.issue.stale-data": {
+      "comment": "Explains that an action must be retried against current item details.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This item changed. Review the latest details before trying again."
+          }
+        }
+      }
+    },
+    "tracker.item-detail.failed": {
+      "comment": "Explains that loading current item details failed.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The latest item details couldn’t be loaded. Try again."
+          }
+        }
+      }
+    },
+    "tracker.item-detail.unavailable": {
+      "comment": "Explains that an item detail can no longer be opened.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "That item is no longer available."
+          }
+        }
+      }
+    },
+    "tracker.item.action.start-just-enjoying": {
+      "comment": "Starts an unstructured tracking session for a Library item.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Start Just Enjoying"
+          }
+        }
+      }
+    },
+    "tracker.item.current-session-label": {
+      "comment": "Label for the Library item's current tracking session.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Current Session"
+          }
+        }
+      }
+    },
+    "tracker.item.details-unavailable.title": {
+      "comment": "Title shown when the latest Library item details cannot be loaded.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Item Details Unavailable"
+          }
+        }
+      }
+    },
+    "tracker.item.navigation.title": {
+      "comment": "Navigation title for a Library item destination.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Item"
+          }
+        }
+      }
+    },
+    "tracker.item.progress.loading": {
+      "comment": "Progress label shown while a Library item is loading.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Loading Item"
+          }
+        }
+      }
+    },
+    "tracker.item.progress.starting": {
+      "comment": "Progress label shown while a tracking session is starting.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Starting…"
+          }
+        }
+      }
+    },
+    "tracker.item.section.tracking": {
+      "comment": "Heading for tracking actions on a Library item.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tracking"
+          }
+        }
+      }
+    },
+    "tracker.item.unavailable.title": {
+      "comment": "Title shown when a Library item cannot be opened.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Item Unavailable"
+          }
+        }
+      }
+    },
+    "tracker.library.empty.title": {
+      "comment": "Title shown when the Library has no items yet.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Welcome to DownTimed"
+          }
+        }
+      }
+    },
+    "tracker.library.onboarding-empty.description": {
+      "comment": "Explains that the local Library appears after initial setup.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Your local library will appear here after setup."
+          }
+        }
+      }
+    },
+    "tracker.library.ready-empty.description": {
+      "comment": "Explains where newly added Library items appear.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Items you add will appear here."
+          }
+        }
+      }
+    },
+    "tracker.library.section.lists": {
+      "comment": "Heading for Library lists.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lists"
+          }
+        }
+      }
+    },
+    "tracker.library.section.recently-active": {
+      "comment": "Heading for recently active Library items.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Recently Active"
+          }
+        }
+      }
+    },
+    "tracker.library.section.up-next": {
+      "comment": "Heading for the next Library item to continue.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Up Next"
+          }
+        }
+      }
+    },
+    "tracker.log-detail.failed": {
+      "comment": "Explains that loading the current Logbook entry failed.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The latest log entry couldn’t be loaded. Try again."
+          }
+        }
+      }
+    },
+    "tracker.log-detail.unavailable": {
+      "comment": "Explains that a Logbook entry can no longer be opened.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "That log entry is no longer available."
+          }
+        }
+      }
+    },
+    "tracker.log-entry.details-unavailable.title": {
+      "comment": "Title shown when the latest Logbook entry details cannot be loaded.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Log Entry Details Unavailable"
+          }
+        }
+      }
+    },
+    "tracker.log-entry.field.activity": {
+      "comment": "Label for the recorded activity in a Logbook entry.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Activity"
+          }
+        }
+      }
+    },
+    "tracker.log-entry.field.category": {
+      "comment": "Label for the content category in a Logbook entry.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Category"
+          }
+        }
+      }
+    },
+    "tracker.log-entry.field.occurred": {
+      "comment": "Label for when a Logbook occurrence happened.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Occurred"
+          }
+        }
+      }
+    },
+    "tracker.log-entry.field.title": {
+      "comment": "Label for the Library item title in a Logbook entry.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Title"
+          }
+        }
+      }
+    },
+    "tracker.log-entry.navigation.title": {
+      "comment": "Navigation title for a Logbook entry destination.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Log Entry"
+          }
+        }
+      }
+    },
+    "tracker.log-entry.progress.loading": {
+      "comment": "Progress label shown while a Logbook entry is loading.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Loading Log Entry"
+          }
+        }
+      }
+    },
+    "tracker.log-entry.unavailable.title": {
+      "comment": "Title shown when a Logbook entry cannot be opened.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Log Entry Unavailable"
+          }
+        }
+      }
+    },
+    "tracker.logbook.empty.title": {
+      "comment": "Title shown when the Logbook has no recorded activity.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No Activity Yet"
+          }
+        }
+      }
+    },
+    "tracker.logbook.onboarding-empty.description": {
+      "comment": "Explains where locally saved activity appears.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Your locally saved activity will appear here."
+          }
+        }
+      }
+    },
+    "tracker.logbook.ready-empty.description": {
+      "comment": "Explains how to create the first Logbook occurrence.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Use Log Now or Choose Date on an item to record an occurrence."
+          }
+        }
+      }
+    },
+    "tracker.logbook.section.summary": {
+      "comment": "Heading for Logbook activity summaries.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Summary"
+          }
+        }
+      }
+    },
+    "tracker.logbook.summary.this-month": {
+      "comment": "Label for the current-month Logbook summary.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This Month"
+          }
+        }
+      }
+    },
+    "tracker.logbook.summary.this-year": {
+      "comment": "Label for the current-year Logbook summary.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This Year"
+          }
+        }
+      }
+    },
+    "tracker.pile.unavailable.title": {
+      "comment": "Title shown when the Pile cannot be opened.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pile Unavailable"
+          }
+        }
+      }
+    },
+    "tracker.recovery.pending-label": {
+      "comment": "Label for the operation waiting to be retried.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pending"
+          }
+        }
+      }
+    },
+    "tracker.recovery.pending.cancel-session": {
+      "comment": "Pending cancel-session description containing the Library item title.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cancel Session — %@"
+          }
+        }
+      }
+    },
+    "tracker.recovery.pending.capture": {
+      "comment": "Pending capture description containing the person's item title.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Add to Library — %@"
+          }
+        }
+      }
+    },
+    "tracker.recovery.pending.pause-session": {
+      "comment": "Pending pause-session description containing the Library item title.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pause Session — %@"
+          }
+        }
+      }
+    },
+    "tracker.recovery.pending.quick-log": {
+      "comment": "Pending quick-log description containing the Library item title.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Log Now — %@"
+          }
+        }
+      }
+    },
+    "tracker.recovery.pending.resume-session": {
+      "comment": "Pending resume-session description containing the Library item title.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Resume Session — %@"
+          }
+        }
+      }
+    },
+    "tracker.recovery.pending.start-just-enjoying": {
+      "comment": "Pending start-session description containing the Library item title.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Start Just Enjoying — %@"
+          }
+        }
+      }
+    },
+    "tracker.recovery.unavailable-item": {
+      "comment": "Fallback title when a pending operation's Library item is unavailable.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Unavailable Item"
+          }
+        }
+      }
+    },
+    "tracker.route.unavailable.description": {
+      "comment": "Explains when an unavailable destination can be opened again.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Finish loading or recovery, then open this destination again."
+          }
+        }
+      }
+    },
+    "tracker.row.item.accessibility-label": {
+      "comment": "Accessibility summary containing an item title, category, and subtitle.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@, %2$@, %3$@"
+          }
+        }
+      }
+    },
+    "tracker.row.session.accessibility-value": {
+      "comment": "Accessibility value containing a tracking session state and progress detail.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@, %2$@"
+          }
+        }
+      }
+    },
+    "tracker.session-detail.failed": {
+      "comment": "Explains that loading current session details failed.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The latest session details couldn’t be loaded. Try again."
+          }
+        }
+      }
+    },
+    "tracker.session-detail.unavailable": {
+      "comment": "Explains that a tracking session detail can no longer be opened.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "That session is no longer available."
+          }
+        }
+      }
+    },
+    "tracker.session.action.cancel": {
+      "comment": "Cancels an empty tracking session.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cancel Session"
+          }
+        }
+      }
+    },
+    "tracker.session.action.pause": {
+      "comment": "Pauses the current tracking session.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pause Session"
+          }
+        }
+      }
+    },
+    "tracker.session.action.resume": {
+      "comment": "Resumes the current tracking session.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Resume Session"
+          }
+        }
+      }
+    },
+    "tracker.session.cancel.confirmation-message": {
+      "comment": "Explains the effect of cancelling an empty tracking session.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The item stays in your Library. This empty session will be marked cancelled and removed from Enjoying."
+          }
+        }
+      }
+    },
+    "tracker.session.cancel.confirmation-title": {
+      "comment": "Confirmation title before cancelling an empty tracking session.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cancel Session?"
+          }
+        }
+      }
+    },
+    "tracker.session.cancel.keep-action": {
+      "comment": "Dismisses cancellation and keeps the current tracking session.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Keep Session"
+          }
+        }
+      }
+    },
+    "tracker.session.details-unavailable.title": {
+      "comment": "Title shown when the latest tracking session details cannot be loaded.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Session Details Unavailable"
+          }
+        }
+      }
+    },
+    "tracker.session.field.mode": {
+      "comment": "Label for a tracking session's mode.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mode"
+          }
+        }
+      }
+    },
+    "tracker.session.field.started": {
+      "comment": "Label for the date and time a tracking session started.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Started"
+          }
+        }
+      }
+    },
+    "tracker.session.field.state": {
+      "comment": "Label for a tracking session's current state.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "State"
+          }
+        }
+      }
+    },
+    "tracker.session.navigation.title": {
+      "comment": "Navigation title for a tracking session destination.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Session"
+          }
+        }
+      }
+    },
+    "tracker.session.progress.cancelling": {
+      "comment": "Progress label shown while an empty tracking session is being cancelled.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cancelling…"
+          }
+        }
+      }
+    },
+    "tracker.session.progress.loading": {
+      "comment": "Progress label shown while a tracking session is loading.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Loading Session"
+          }
+        }
+      }
+    },
+    "tracker.session.progress.pausing": {
+      "comment": "Progress label shown while a tracking session is being paused.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pausing…"
+          }
+        }
+      }
+    },
+    "tracker.session.progress.resuming": {
+      "comment": "Progress label shown while a tracking session is being resumed.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Resuming…"
+          }
+        }
+      }
+    },
+    "tracker.session.section.actions": {
+      "comment": "Heading for available tracking session actions.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Actions"
+          }
+        }
+      }
+    },
+    "tracker.session.section.session": {
+      "comment": "Heading for tracking session details.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Session"
+          }
+        }
+      }
+    },
+    "tracker.session.unavailable.title": {
+      "comment": "Title shown when a tracking session cannot be opened.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Session Unavailable"
+          }
+        }
+      }
+    },
+    "tracking-mode.check-things-off": {
+      "comment": "Name of the tracking mode based on a checklist.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Check Things Off"
+          }
+        }
+      }
+    },
+    "tracking-mode.just-enjoying": {
+      "comment": "Name of the tracking mode without structured progress.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Just Enjoying"
+          }
+        }
+      }
+    },
+    "tracking-mode.keep-a-journal": {
+      "comment": "Name of the tracking mode based on journal entries.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Keep a Journal"
+          }
+        }
+      }
+    },
+    "tracking-mode.quick-log": {
+      "comment": "Name of the tracking mode for recording occurrences.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Quick Log"
+          }
+        }
+      }
+    },
+    "tracking-mode.simple-counter": {
+      "comment": "Name of the tracking mode based on a numeric counter.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Simple Counter"
+          }
+        }
+      }
+    },
+    "tracking-state.abandoned": {
+      "comment": "State label for an abandoned tracking session.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Abandoned"
+          }
+        }
+      }
+    },
+    "tracking-state.active": {
+      "comment": "State label for an active tracking session.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Active"
+          }
+        }
+      }
+    },
+    "tracking-state.cancelled": {
+      "comment": "State label for a cancelled tracking session.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cancelled"
+          }
+        }
+      }
+    },
+    "tracking-state.completed": {
+      "comment": "State label for a completed tracking session.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Completed"
+          }
+        }
+      }
+    },
+    "tracking-state.paused": {
+      "comment": "State label for a paused tracking session.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Paused"
+          }
+        }
+      }
+    },
+    "tracking-state.planned": {
+      "comment": "State label for a planned tracking session.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Planned"
+          }
+        }
+      }
+    }
+  },
+  "version": "1.3"
+}

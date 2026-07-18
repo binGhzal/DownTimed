@@ -1,0 +1,495 @@
+{
+  "schemaVersion": 1,
+  "suiteRevision": "foundation-r2",
+  "releaseScope": {
+    "decisionID": "DEC-SCOPE-001",
+    "branch": "tracker-first-vertical-slice",
+    "completeness": "incompletePendingDecisions",
+    "unresolvedDecisionIDs": [
+      "DEC-ONBOARDING-RECEIPT-REPAIR-001",
+      "DEC-CLOUD-V1-SCOPE-001",
+      "DEC-IDENTITY-002",
+      "DEC-META-001",
+      "DEC-DELETE-001",
+      "DEC-BACKUP-001",
+      "DEC-RESTORE-ACCOUNT-001",
+      "DEC-ERASE-RECOVERY-001",
+      "DEC-DEVICE-ERASE-QUARANTINE-001",
+      "DEC-ERASE-BARRIER-001",
+      "DEC-DEVICE-REGISTRY-001",
+      "DEC-LOCALIZATION-001"
+    ],
+    "requiredTestIDs": [
+      "TEST-TRACK-001",
+      "TEST-TRACK-002",
+      "TEST-TRACK-015",
+      "TEST-TRACK-017",
+      "TEST-AX-001"
+    ],
+    "excludedTests": [],
+    "coverageReview": null
+  },
+  "cases": [
+    {
+      "stableID": "TEST-TRACK-001",
+      "caseKey": "TEST-TRACK-001/C001",
+      "traceability": {
+        "requirements": [
+          "DT-TRACK-002"
+        ],
+        "flows": [
+          "FLOW-DT-TRACK-001"
+        ],
+        "dataOwners": [
+          "DATA-TRACK-SESSION-001"
+        ],
+        "accessibility": [],
+        "risks": [
+          "RISK-EVENT-001"
+        ]
+      },
+      "preconditions": {
+        "storeVersion": "not-applicable: in-memory application contract",
+        "accountState": "device-local fixture; no external account",
+        "network": "offline; no adapter",
+        "permissions": "none",
+        "locale": "not-applicable: no localized input",
+        "clock": "PreviewFixture.canonical fixed Asia/Dubai clock",
+        "fixtureVersion": "PreviewFixture.canonical sha256:b8b962485f90456b5731177f5323b3a73b3d5a4f4c881a2e53acdc21fa6be2b4",
+        "deviceClass": "unit host"
+      },
+      "action": {
+        "kind": "sequence",
+        "steps": [
+          "Capture one movie",
+          "Start Just Enjoying with the captured item revision"
+        ]
+      },
+      "oracle": {
+        "persistedEvents": [],
+        "projections": [
+          "Exactly one active Just Enjoying session retains stable item and session identity",
+          "The session has no numeric progress fraction"
+        ],
+        "outboxStates": [],
+        "uiResults": [],
+        "focusResults": [],
+        "providerRequests": [],
+        "forbiddenEffectsAbsent": [
+          "No fabricated quantitative progress"
+        ]
+      },
+      "failureEvidence": {
+        "kind": "expectedRedAssertion",
+        "detail": "StartTrackingTests assertions require one active justEnjoying session, exact revisions, stable identities, and nil progressFraction"
+      },
+      "platform": "unitHost",
+      "implementation": {
+        "testTarget": "DownTimedApplicationTests",
+        "sourceFile": "DownTimedPackage/Tests/DownTimedApplicationTests/StartTrackingTests.swift",
+        "symbol": "captureThenCheckedStartProjectsOneStableItemIntoLibraryAndEnjoying"
+      },
+      "result": {
+        "status": "notRun"
+      }
+    },
+    {
+      "stableID": "TEST-TRACK-002",
+      "caseKey": "TEST-TRACK-002/C001",
+      "traceability": {
+        "requirements": [
+          "DT-TRACK-003"
+        ],
+        "flows": [
+          "FLOW-DT-TRACK-001"
+        ],
+        "dataOwners": [
+          "DATA-LOG-EVENT-001",
+          "DATA-TRACK-SESSION-001"
+        ],
+        "accessibility": [],
+        "risks": [
+          "RISK-EVENT-001"
+        ]
+      },
+      "preconditions": {
+        "storeVersion": "not-applicable: in-memory application contract",
+        "accountState": "device-local fixture; no external account",
+        "network": "offline; no adapter",
+        "permissions": "none",
+        "locale": "not-applicable: no localized input",
+        "clock": "PreviewFixture.canonical fixed Asia/Dubai clock",
+        "fixtureVersion": "PreviewFixture.canonical sha256:b8b962485f90456b5731177f5323b3a73b3d5a4f4c881a2e53acdc21fa6be2b4",
+        "deviceClass": "unit host"
+      },
+      "action": {
+        "kind": "semanticCommand",
+        "steps": [
+          "Quick Log one captured movie with no active session"
+        ]
+      },
+      "oracle": {
+        "persistedEvents": [
+          "Exactly one LogEvent matches the captured item"
+        ],
+        "projections": [
+          "The Enjoying projection remains unchanged"
+        ],
+        "outboxStates": [],
+        "uiResults": [],
+        "focusResults": [],
+        "providerRequests": [],
+        "forbiddenEffectsAbsent": [
+          "No persistent tracking session is created"
+        ]
+      },
+      "failureEvidence": {
+        "kind": "expectedRedAssertion",
+        "detail": "QuickLogTests assertions require one matching LogEvent, no new session for the captured item, and an unchanged Enjoying projection"
+      },
+      "platform": "unitHost",
+      "implementation": {
+        "testTarget": "DownTimedApplicationTests",
+        "sourceFile": "DownTimedPackage/Tests/DownTimedApplicationTests/QuickLogTests.swift",
+        "symbol": "quickLogWithoutActiveSessionCreatesNoSession"
+      },
+      "result": {
+        "status": "notRun"
+      }
+    },
+    {
+      "stableID": "TEST-TRACK-015",
+      "caseKey": "TEST-TRACK-015/C001",
+      "traceability": {
+        "requirements": [
+          "DT-TRACK-001"
+        ],
+        "flows": [
+          "FLOW-DT-TRACK-001"
+        ],
+        "dataOwners": [
+          "DATA-TRACK-SESSION-001",
+          "DATA-PROGRESS-EVENT-001"
+        ],
+        "accessibility": [],
+        "risks": [
+          "RISK-EVENT-001"
+        ]
+      },
+      "preconditions": {
+        "storeVersion": "not-applicable: pure domain contract",
+        "accountState": "not-applicable: pure domain contract",
+        "network": "not-applicable: pure domain contract",
+        "permissions": "not-applicable: pure domain contract",
+        "locale": "not-applicable: exact UTF-8 digest vector",
+        "clock": "not-applicable: pure domain contract",
+        "fixtureVersion": "progress-projection/v1 empty basis vector",
+        "deviceClass": "unit host"
+      },
+      "action": {
+        "kind": "semanticCommand",
+        "steps": [
+          "Resolve the locked empty progress-projection basis"
+        ]
+      },
+      "oracle": {
+        "persistedEvents": [],
+        "projections": [
+          "Revision equals zero",
+          "Digest equals the SHA-256 of the exact progress-projection/v1 UTF-8 vector"
+        ],
+        "outboxStates": [],
+        "uiResults": [],
+        "focusResults": [],
+        "providerRequests": [],
+        "forbiddenEffectsAbsent": [
+          "No locale-dependent or mutable serialization enters the digest"
+        ]
+      },
+      "failureEvidence": {
+        "kind": "expectedRedAssertion",
+        "detail": "ProgressProjectionBasisTests assertions require the exact canonical bytes, revision zero, and matching digest"
+      },
+      "platform": "unitHost",
+      "implementation": {
+        "testTarget": "DownTimedDomainTests",
+        "sourceFile": "DownTimedPackage/Tests/DownTimedDomainTests/ProgressProjectionBasisTests.swift",
+        "symbol": "emptyProgressBasisUsesTheLockedVersionOneDigestVector"
+      },
+      "result": {
+        "status": "notRun"
+      }
+    },
+    {
+      "stableID": "TEST-TRACK-017",
+      "caseKey": "TEST-TRACK-017/C001",
+      "traceability": {
+        "requirements": [
+          "DT-TRACK-003"
+        ],
+        "flows": [
+          "FLOW-DT-TRACK-001"
+        ],
+        "dataOwners": [
+          "DATA-LOG-EVENT-001"
+        ],
+        "accessibility": [
+          "AX-DATE-001"
+        ],
+        "risks": [
+          "RISK-EVENT-001"
+        ]
+      },
+      "preconditions": {
+        "storeVersion": "provisional DownTimedTrackerV2 Core Data model in a fresh temporary SQLite store",
+        "accountState": "device-local; no external account",
+        "network": "not-applicable: local repository contract",
+        "permissions": "none",
+        "locale": "not-applicable: typed LocalDate and TimeZoneID contract",
+        "clock": "2026-03-08T12:00:00Z; store zone Asia/Dubai; selected zone America/Los_Angeles",
+        "fixtureVersion": "CoreDataTrackerServiceContractTests localDate fixture",
+        "deviceClass": "unit host"
+      },
+      "action": {
+        "kind": "sequence",
+        "steps": [
+          "Capture one podcast item",
+          "Quick Log 2026-03-08 selected in America/Los_Angeles",
+          "Close and reopen the Core Data store"
+        ]
+      },
+      "oracle": {
+        "persistedEvents": [
+          "The LogEvent occurrence is localDate 2026-03-08 selected in America/Los_Angeles before and after reopen"
+        ],
+        "projections": [],
+        "outboxStates": [],
+        "uiResults": [],
+        "focusResults": [],
+        "providerRequests": [],
+        "forbiddenEffectsAbsent": [
+          "No fabricated midnight, noon, or inferred Instant replaces the selected civil date"
+        ]
+      },
+      "failureEvidence": {
+        "kind": "expectedRedAssertion",
+        "detail": "CoreDataTrackerServiceContractTests requires the exact typed LocalDate occurrence to survive close and reopen"
+      },
+      "platform": "unitHost",
+      "implementation": {
+        "testTarget": "DownTimedCoreDataStoreTests",
+        "sourceFile": "DownTimedPackage/Tests/DownTimedCoreDataStoreTests/CoreDataTrackerServiceContractTests.swift",
+        "symbol": "localDateValidationUsesTheSelectionTimeZoneAndPersistsExactCivilDate",
+        "parameterKey": "allowed-civil-date"
+      },
+      "result": {
+        "status": "notRun"
+      }
+    },
+    {
+      "stableID": "TEST-TRACK-017",
+      "caseKey": "TEST-TRACK-017/C002",
+      "traceability": {
+        "requirements": [
+          "DT-TRACK-003"
+        ],
+        "flows": [
+          "FLOW-DT-TRACK-001"
+        ],
+        "dataOwners": [
+          "DATA-LOG-EVENT-001"
+        ],
+        "accessibility": [
+          "AX-DATE-001"
+        ],
+        "risks": [
+          "RISK-EVENT-001"
+        ]
+      },
+      "preconditions": {
+        "storeVersion": "provisional DownTimedTrackerV2 Core Data model in a fresh temporary SQLite store",
+        "accountState": "device-local; no external account",
+        "network": "not-applicable: local repository contract",
+        "permissions": "none",
+        "locale": "not-applicable: typed LocalDate and TimeZoneID contract",
+        "clock": "initial 2026-03-08T12:00:00Z then plus 172800 seconds; store zone Asia/Dubai; selected zone America/Los_Angeles",
+        "fixtureVersion": "CoreDataTrackerServiceContractTests localDate fixture",
+        "deviceClass": "unit host"
+      },
+      "action": {
+        "kind": "sequence",
+        "steps": [
+          "Attempt Quick Log for future LocalDate 2026-03-09 selected in America/Los_Angeles",
+          "Close the store, advance its clock by two days, reopen, and retry the exact command"
+        ]
+      },
+      "oracle": {
+        "persistedEvents": [],
+        "projections": [
+          "Both attempts return futureQuickLogDate with selected 2026-03-09 and latestAllowed 2026-03-08"
+        ],
+        "outboxStates": [],
+        "uiResults": [],
+        "focusResults": [],
+        "providerRequests": [],
+        "forbiddenEffectsAbsent": [
+          "Clock advancement after rejection does not change the idempotent command into success or a different failure"
+        ]
+      },
+      "failureEvidence": {
+        "kind": "expectedRedAssertion",
+        "detail": "CoreDataTrackerServiceContractTests requires the same typed futureQuickLogDate failure before and after reopen"
+      },
+      "platform": "unitHost",
+      "implementation": {
+        "testTarget": "DownTimedCoreDataStoreTests",
+        "sourceFile": "DownTimedPackage/Tests/DownTimedCoreDataStoreTests/CoreDataTrackerServiceContractTests.swift",
+        "symbol": "localDateValidationUsesTheSelectionTimeZoneAndPersistsExactCivilDate",
+        "parameterKey": "future-civil-date"
+      },
+      "result": {
+        "status": "notRun"
+      }
+    },
+    {
+      "stableID": "TEST-AX-001",
+      "caseKey": "TEST-AX-001/C001",
+      "traceability": {
+        "requirements": [
+          "DT-SHELL-002",
+          "DT-LIB-002"
+        ],
+        "flows": [
+          "FLOW-DT-CAPTURE-001"
+        ],
+        "dataOwners": [
+          "DATA-LIBRARY-ITEM-001"
+        ],
+        "accessibility": [
+          "AX-BASE-001",
+          "AX-TARGET-001",
+          "AX-CONTRAST-001"
+        ],
+        "risks": [
+          "RISK-AX-001"
+        ]
+      },
+      "preconditions": {
+        "storeVersion": "isolated in-memory UI-test host with an empty Library",
+        "accountState": "test host; no external account",
+        "network": "offline; no provider request",
+        "permissions": "none",
+        "locale": "Simulator default locale; this child makes no localization assertion",
+        "clock": "not-applicable: no time-derived UI assertion",
+        "fixtureVersion": "empty in-memory store created by -DownTimedUseInMemoryStore; no fixture payload",
+        "deviceClass": "iPhone 17 Pro simulator on iOS 27.0"
+      },
+      "action": {
+        "kind": "sequence",
+        "steps": [
+          "Launch the isolated empty-Library host",
+          "Run contrast and unfiltered semantic accessibility audits",
+          "Tap the one enabled and hittable Add Item action"
+        ]
+      },
+      "oracle": {
+        "persistedEvents": [],
+        "projections": [],
+        "outboxStates": [],
+        "uiResults": [
+          "Exactly one Add Item action exists, is enabled and hittable, and opens the capture title"
+        ],
+        "focusResults": [],
+        "providerRequests": [],
+        "forbiddenEffectsAbsent": [
+          "No contrast or semantic accessibility issue is suppressed or accepted"
+        ]
+      },
+      "failureEvidence": {
+        "kind": "expectedRedAssertion",
+        "detail": "DownTimedUITests requires one usable Add Item action, zero accessibility audit issues, and the capture title after tap"
+      },
+      "platform": "simulator",
+      "implementation": {
+        "testTarget": "DownTimedUITests",
+        "sourceFile": "DownTimedUITests/DownTimedUITests.swift",
+        "symbol": "testEmptyLibraryHasOneEnabledAddItemActionThatOpensCapture",
+        "parameterKey": "iphone-17-pro"
+      },
+      "result": {
+        "status": "notRun"
+      }
+    },
+    {
+      "stableID": "TEST-AX-001",
+      "caseKey": "TEST-AX-001/C002",
+      "traceability": {
+        "requirements": [
+          "DT-SHELL-002",
+          "DT-LIB-002"
+        ],
+        "flows": [
+          "FLOW-DT-CAPTURE-001"
+        ],
+        "dataOwners": [
+          "DATA-LIBRARY-ITEM-001"
+        ],
+        "accessibility": [
+          "AX-BASE-001",
+          "AX-TARGET-001",
+          "AX-CONTRAST-001"
+        ],
+        "risks": [
+          "RISK-AX-001"
+        ]
+      },
+      "preconditions": {
+        "storeVersion": "isolated in-memory UI-test host with an empty Library",
+        "accountState": "test host; no external account",
+        "network": "offline; no provider request",
+        "permissions": "none",
+        "locale": "Simulator default locale; this child makes no localization assertion",
+        "clock": "not-applicable: no time-derived UI assertion",
+        "fixtureVersion": "empty in-memory store created by -DownTimedUseInMemoryStore; no fixture payload",
+        "deviceClass": "iPad Pro 13-inch (M5) simulator on iOS 27.0"
+      },
+      "action": {
+        "kind": "sequence",
+        "steps": [
+          "Launch the isolated empty-Library host",
+          "Run contrast and unfiltered semantic accessibility audits",
+          "Tap the one enabled and hittable Add Item action"
+        ]
+      },
+      "oracle": {
+        "persistedEvents": [],
+        "projections": [],
+        "outboxStates": [],
+        "uiResults": [
+          "Exactly one Add Item action exists, is enabled and hittable, and opens the capture title"
+        ],
+        "focusResults": [],
+        "providerRequests": [],
+        "forbiddenEffectsAbsent": [
+          "No contrast or semantic accessibility issue is suppressed or accepted"
+        ]
+      },
+      "failureEvidence": {
+        "kind": "expectedRedAssertion",
+        "detail": "DownTimedUITests requires one usable Add Item action, zero accessibility audit issues, and the capture title after tap"
+      },
+      "platform": "simulator",
+      "implementation": {
+        "testTarget": "DownTimedUITests",
+        "sourceFile": "DownTimedUITests/DownTimedUITests.swift",
+        "symbol": "testEmptyLibraryHasOneEnabledAddItemActionThatOpensCapture",
+        "parameterKey": "ipad-pro-13-inch-m5"
+      },
+      "result": {
+        "status": "notRun"
+      }
+    }
+  ],
+  "retiredCaseKeys": [],
+  "artifacts": []
+}

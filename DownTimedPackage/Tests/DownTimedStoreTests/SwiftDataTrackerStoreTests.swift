@@ -21,6 +21,49 @@ struct SwiftDataTrackerStoreTests {
     #expect(await store.persistenceDiagnostics().autosaveEnabled == false)
   }
 
+  @Test func rootSnapshotReturnsOneModelActorGeneration() async throws {
+    let now = Date(timeIntervalSince1970: 1_784_092_825)
+    let store = try await SwiftDataTrackerStore.open(
+      configuration: SwiftDataTrackerStoreConfiguration(
+        storage: .inMemory,
+        timeZone: TimeZone(secondsFromGMT: 0)!,
+        now: { now }
+      )
+    )
+    let capture = try await store.capture(
+      CaptureItemCommand(
+        id: commandID("000000000AE1"),
+        title: "One Model Actor Turn",
+        kind: .book
+      )
+    )
+    _ = try await store.startTracking(
+      StartTrackingCommand(
+        id: commandID("000000000AE2"),
+        itemID: capture.itemID,
+        itemTrackingLifecycleBaseRevision: 0,
+        effectiveAt: now
+      )
+    )
+    _ = try await store.quickLog(
+      QuickLogCommand(
+        id: commandID("000000000AE3"),
+        itemID: capture.itemID,
+        legacyOccurredAt: now,
+        source: .app
+      )
+    )
+
+    let root = try await store.rootSnapshot()
+
+    #expect(root.library == (try await store.libraryHome()))
+    #expect(root.enjoying == (try await store.enjoying()))
+    #expect(root.logbook == (try await store.logbook()))
+    #expect(root.library.recentlyActive.first?.trackingLifecycleRevision == 1)
+    #expect(root.enjoying.inProgress.first?.itemID == capture.itemID)
+    #expect(root.logbook.sections.flatMap(\.entries).first?.itemID == capture.itemID)
+  }
+
   @Test func nonFiniteClockRejectsDateDependentOperationsWithoutMutation() async throws {
     for interval in [Double.infinity, -Double.infinity, Double.nan] {
       let store = try await SwiftDataTrackerStore.open(

@@ -7,9 +7,12 @@ public enum AppTab: String, CaseIterable, Codable, Hashable, Identifiable, Senda
 
   public var title: String {
     switch self {
-    case .library: "Library"
-    case .enjoying: "Enjoying"
-    case .logbook: "Logbook"
+    case .library:
+      DownTimedLocalization.localized(.tabLibrary)
+    case .enjoying:
+      DownTimedLocalization.localized(.tabEnjoying)
+    case .logbook:
+      DownTimedLocalization.localized(.tabLogbook)
     }
   }
 

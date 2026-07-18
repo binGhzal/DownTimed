@@ -6,9 +6,10 @@ Applies to: one private app instance on iPhone and iPad
 Persistence topology: transactional local canonical store plus explicit
 `CKSyncEngine` under decided `DEC-SYNC-001`
 
-Current implementation covers a tracker subset and two local-store comparison
-adapters. The full entity, outbox, import/export, backup, and sync contract is
-not implemented. See the canonical [agent handoff](../../docs/agent-handoff.md).
+Current implementation covers a tracker subset, the selected and
+production-composed Core Data local engine, and the failed SwiftData comparison
+adapter. The full entity, outbox, import/export, backup, and sync contract is not
+implemented. See the canonical [agent handoff](../../docs/agent-handoff.md).
 
 ## Reading contract
 
@@ -181,14 +182,14 @@ description.
 | `DATA-IMPORT-MUTATION-001` | `ImportMutation`; canonical reversible change ledger | Before/after or created-ID receipt for every committed row, including owner kind, originating semantic event IDs, and destination-intent lineage. Rollback only reverses mutations still attributable to that import and never overwrites later user edits; each reversal appends the owning aggregate's typed compensating event or a generation-fenced tombstone and creates corresponding private-cloud/provider intents in the same transaction. It never silently restores a before-image behind the event/outbox model. |
 | `DATA-LIST-PACKAGE-001` | `ListPackage`; versioned portable transfer artifact | Contains schema/version, list name/description/kind, order, provider identifiers, and safe manual metadata sufficient to create an independent recipient-owned copy. Import reuses exact matches and reviews probable duplicates. It carries no synchronization identity or later update channel and V1 excludes private notes, ratings, history, progress, companions, Contacts links, and attachments. |
 | `DATA-EXTERNAL-ACCOUNT-001` | `ExternalAccount`; canonical synced adapter intent, credentials externalized | Stable provider plus verified nonsecret provider-subject digest, desired connected/disconnected intent, granted scope, mapping policy, state generation, credential-cancellation generation, and last verified success. A matching synced intent is relinked on a new device; OAuth never creates a duplicate account merely because this device lacks a token. OAuth/private-feed tokens and Keychain references live only in per-device `DeviceState.CredentialBinding`, never in this entity, CloudKit, logs, or exports. Provider execution is additionally fenced by one device-operational elected-sync lease at a time; election is not canonical account meaning and is excluded from backup/export. |
-| `DATA-SYNC-CURSOR-001` | `SyncCursor`; canonical adapter checkpoint | Provider/account/resource plus opaque pagination/change cursor and last verified time. Advance only after transaction and verification succeed; comparison bases belong to ProviderShadow. |
+| `DATA-SYNC-CURSOR-001` | `SyncCursor`; canonical non-CloudKit adapter checkpoint | Provider/account/resource plus opaque pagination/change cursor and last verified time. Advance only after transaction and verification succeed; comparison bases belong to ProviderShadow. `CKSyncEngine` state is not stored here. |
 | `DATA-SYNC-OPERATION-001` | `SyncOperation`; canonical operation journal | Target, direction, phase, counts, retry, error category, timestamps, and source operation IDs. It may be absent for a never-attempted pending OutboxEntry. Attaching an exact acceptance receipt and advancing to `acceptedAwaitingVerification`, and attaching exact verified shadow evidence and advancing to `verified`, are each one local transaction so backup projection cannot observe a manufactured phase-only success. A private-iCloud re-enable plan persists `reconciliationRequired`, intent generation, barrier-paused intent set, exact verified/excluded/promoted/unresolved dispositions, and reconciled event high-water until an exclusive-fence completion receipt proves no later candidate remains. Promoted outbox entries become runnable only in that completion transaction; ordinary replication cannot run through the barrier. Raw sensitive payloads have bounded retention. |
 | `DATA-SYNC-CONFLICT-001` | `SyncConflict`; canonical repair record | Target/field, local/base/remote values and provenance, conflict kind, status, resolution, created/resolved times. Resolution is audited and reversible where safe. |
 | `DATA-OUTBOX-ENTRY-001` | `OutboxEntry`; canonical durable delivery intent | Created in the same local transaction as domain mutation. Stable semantic operation/idempotency key, target adapter/control zone, payload reference/digest, dependencies, base revision, expected account/aggregate/tombstone control epochs (including explicit `unknownNeedsHydration`), attempt, lease, state, account namespace, store binding ID/generation, destination/cloud write generation, and stable pending-or-active origin device registration ID/generation. The server transition receipt key additionally scopes the semantic ID by exact account-control namespace, zone, store binding ID/generation, and cloud generation, so a restored generation cannot collide with an old accepted receipt. Offline creation never requires network registration; delivery first adopts an already-accepted immutable receipt without needing current payload/key/epoch, then—only if absent—promotes/revalidates that exact origin, resolves unknown epochs without guessing, signs the full immutable write envelope, and CASes every epoch plus origin registry authorization atomically with the content save/receipt. Unknown, retired, stale-epoch, or missing scope/binding/origin metadata fails closed rather than using a current global default. |
 | `DATA-TOMBSTONE-001` | `Tombstone`; canonical deletion/restore generation | Target identity/type, explicit `softTrashRecoverable` / `purgeRequestedBarrier` / `compactAntiResurrectionBarrier` state, generation, trusted deletion time, retention deadline, source, prior-parent recovery hints, privacy-minimized deletion verification state, optional restored-by operation, and the minimum barrier fields retained after payload purge. If retained LogEvents referenced the purged subject, the compact transition also authenticates the exact set/digest of their explicit `TombstonedSubjectSnapshot` values before live subject bytes are removed; those snapshots belong to history and confer no restore authority. Per-device registration IDs/generations, ACK vectors, proof keys, and retirement dispositions remain in the device/control ledger and are never embedded in this canonical owner or portable serialization. Soft Trash syncs recoverable payload and never masquerades as a remote record delete. |
 | `DATA-DEVICE-STATE-001` | `DeviceState`; device-local operational state | Opaque private-cloud/store binding generation, hydration state, protected-data availability, last tokens, local schema, background capability, scene presentation owners, and quarantined-store reference. Closed child ledgers include `CredentialBinding` (ExternalAccount/subscription/import row, opaque Keychain references, attempt/claim/relink state, cancellation generation, expiry), a fenced `ProviderSyncElection` lease (ExternalAccount, random registered-device generation, lease epoch/expiry), one `ProviderStaging` owner (attempt-owned bounded normalized provider pages plus signed-preview reference and claim/cleanup state), and the protected `NeverCloudBoundRegistrationGenesisProof` lineage. Only after `DEC-SYSTEM-EXTENSIONS-001` approval may it also own a device-local App Group share-capture ledger whose closed states are `prepared`, `claimed`, `committed`, `cancelled`, and `expired`. The genesis proof is created only in the atomic coordinator transaction for a genuinely new local-only store after proving no prior cloud/registration lineage; its exact consumption receipt is permanent and it is revoked before binding, registration, restore, seed, or generation replacement. Current absence can never recreate it, and it is excluded from export/backup/restore. `ProviderStaging` is the sole Trakt staging owner; there is no separate `TraktStaging` store or alias with independent lifetime. Scene, election, credential, and any approved App Group owner never become canonical or syncable. Crash recovery can claim or clean staging without syncing references. It contains no person profile or reusable secret. |
-| `DATA-CLOUD-PULL-STAGING-001` | `CloudPullStaging` and unresolved `RelationshipRepairQuarantine`; device-local operational closed ledger | Exact account/store/cloud/resource binding, committed base/provisional token, immutable page chain and bytes, attempt digest, fenced owner/lease, repair strategy cursor/evidence, invalid dependent-set snapshot, signed-review revision, task/reservation references, and state. Pull atomically hands ownership to a deterministic repair task; parent staging plus the augmented attempt digest/checkpoint changes in one fenced transaction. Crash adopts the exact owner/checkpoint. Stale/account-changed work returns to a reviewable superseded state or bounded quarantine—never ownerless `retryRequested`. Cleanup is reference-counted and allowed only after merge/token receipt or reviewed evidence publication; account/store replacement quarantines rather than transplants it. It is excluded from sync, portable export, and ordinary backup because the committed cursor has not advanced while it is the sole evidence owner. |
-| `DATA-RELATIONSHIP-QUARANTINE-001` | `RelationshipQuarantineEvidence`; canonical-local immutable reviewed evidence | Created atomically only when a reviewed invalid-dependent-set resolution advances the pull token. Owns every exact invalid record byte payload/digest/revision/server fence/dependency edge, source account/store/cloud/resource hash, reason, repair evidence, signed review/operation receipt, and retention state. It is not re-merged automatically or represented as a canonical delete. It survives lossless backup/restore and explicit diagnostic export until an explicit reviewed repair/delete action; portable human-readable export discloses/redacts it by policy. It contains no reusable credential, device proof, ACK vector, or CloudKit authority. Transient pull pages may be cleaned only after this durable owner commits. |
+| `DATA-CLOUD-PULL-STAGING-001` | `CloudPullStaging` and unresolved `RelationshipRepairQuarantine`; device-local operational closed ledger | Exact account/store/cloud/resource binding, prior persisted opaque `CKSyncEngine.State.Serialization` revision/digest, immutable fetched-event chain and bytes, deferred state-update serialization/digest when delivered, attempt digest, fenced owner/lease, repair strategy cursor/evidence, invalid dependent-set snapshot, signed-review revision, task/reservation references, and state. Event handling atomically hands ownership to a deterministic repair task; parent staging plus the augmented attempt digest/checkpoint changes in one fenced transaction. Crash adopts the exact owner/checkpoint. Stale/account-changed work returns to a reviewable superseded state or bounded quarantine—never ownerless `retryRequested`. Cleanup is reference-counted and allowed only after the matching merge/state receipt or reviewed evidence publication; account/store replacement quarantines rather than transplants it. It is excluded from sync, portable export, and ordinary backup because the prior engine serialization remains the restart checkpoint while it is the sole evidence owner. |
+| `DATA-RELATIONSHIP-QUARANTINE-001` | `RelationshipQuarantineEvidence`; canonical-local immutable reviewed evidence | Created atomically when a reviewed invalid-dependent-set resolution durably dispositions the exact fetched-event chain before a later `CKSyncEngine` state update may be persisted. Owns every exact invalid record byte payload/digest/revision/server fence/dependency edge, source account/store/cloud/resource hash, prior engine-state digest, fetched-event-chain digest, reason, repair evidence, signed review/operation receipt, and retention state. It is not re-merged automatically or represented as a canonical delete. It survives lossless backup/restore and explicit diagnostic export until an explicit reviewed repair/delete action; portable human-readable export discloses/redacts it by policy. It contains no reusable credential, device proof, ACK vector, or CloudKit authority. Transient fetched-event staging may be cleaned only after this durable owner and the matching state receipt commit. |
 | `DATA-DEVICE-REGISTRATION-001` | Privacy-minimal control plane: server `ServerDeviceRegistrationRecord`; protected local registration overlay plus activation/rotation/retirement operation/verifier-plan ledger; `ControlEpoch`, immutable `AckSnapshot`, `ControlAckIntent`/task and `ControlAcknowledgement`, exact ACK/retirement/not-required disposition, `ControlTransitionReceiptRecord`, erase coordinator lease/renewal, and deletion-batch/checkpoint receipt | The server record contains only random installation/account ID, monotonic generation, server `pendingAdmission`/`active`/`retired` lifecycle, immutable nonsecret verifier, server fences/times, and allowlisted acknowledgement fields. The protected local overlay alone owns `pendingLocal`, `active`, `retirementPending`, `retired`, and signing-blocked `activeRegistrationKeyLost`, verifier-plan revision, operation/receipt lineage, and an opaque reference to its nonexportable private key. Local states/handles are never serialized or uploaded; server state remains active during local key-loss/retirement-pending until authenticated retirement. Accepted activation/rotation receipts are queried before key creation/replacement and remain adoptable without an active content binding. Unaccepted verifier plans may be abandoned only after complete receipt absence; accepted missing-key state can only enter reviewed retirement/re-registration or resolved recovery, never same-generation replacement. Rotation acceptance verifies old/recovery authority plus possession of the exact new key. AckSnapshot binds exact namespace, proven zone, account/store/cloud/deletion scope, policy, target/fence, and active ID/generation/verifier set. ACK signs that full binding and stores separate server acceptance metadata; exact retirement can satisfy ACK without local key material. ControlEpoch/transition receipts own CAS admission/response-loss adoption. Erase lease owns random nonce/fencing token/server expiry and nonsecret verifier for an operation-held nonexportable key; establishment proves possession before atomic publication, while accepted lost-key state can only poll terminal outcome or enter a fresh takeover. No device name/list, title, history, profile, address, content, private proof, opaque key handle, local lifecycle state, or reusable credential enters the server payload. Receipt collision fails closed. Target/transition/lease/registration-operation receipts and key-cleanup lineage remain until every required reconciliation plus disclosed offline/recovery horizon; GC is fenced. All records/tasks/epochs/vectors/keys are excluded from adapters, canonical tombstones, portable/ordinary content backup/export, and replacement-store projection rebuild. |
 | `DATA-BACKGROUND-TASK-001` | `BackgroundTask`; device-local resumable execution state | Kind, idempotency key, constraints, cursor, attempts, next run, and safe error. `protectedDataUnavailable` is a deferral state, not an attempt, empty-store result, or terminal error; it permits no canonical read, credential use, checkpoint, or success count until the protected store becomes available. Domain facts stay in their owning entities. |
 | `DATA-RECOVERY-POINT-001` | `RecoveryPoint`; device-local verified external recovery ledger | Names an artifact digest and exactly one capability: `losslessRestorable`, `interoperableLossyImport`, or `diagnosticOnly`; also records format/protection declaration, privacy-preserving source account-namespace hash, source store-binding digest/generation, destination bookmark or safe availability receipt, full-source manifest/count digest, exact counts, verification time, retention/survival scope, and current availability/decryptability/compatibility/count-reconciliation status. It contains no unlock material or reusable secret and distinguishes a file inside an erase scope from one that survives it. Only a currently reopened, integrity-authenticated, decryptable, supported-schema, relationship-valid, full-count-reconciled `losslessRestorable` point covering the complete selected source can satisfy a strict erase recovery gate; portable lossy exports and diagnostic bundles never qualify. |
@@ -401,9 +402,9 @@ flowchart LR
    `editionOf`; it is not encoded as a household “instance.”
 6. Provider reorder never changes checkpoint identity. Missing stable provider
    IDs use a versioned logical key and retain aliases after repair.
-7. `DEC-IDENTITY-002` remains prototype-first; the spike must prove representative
-   book editions, game platforms, TV specials, feed redirects, and duplicate
-   creation before schema freeze.
+7. `DEC-IDENTITY-002` locks this generic hierarchy and matching contract. The
+   remaining spike must prove representative book editions, game platforms, TV
+   specials, feed redirects, and duplicate creation before schema freeze.
 
 ## Orthogonal lifecycle owners
 
@@ -747,7 +748,8 @@ before extraction leave no unclaimed sandbox file or falsely live reservation.
 
 A restore target receives a deterministic new store binding ID and monotonically
 new store generation. It cannot inherit the source archive's CloudKit binding,
-tokens, leases, or cloud write generation. Before publication it is immutable
+opaque engine state, fetched-event staging, leases, or cloud write generation.
+Before publication it is immutable
 and nonactive. An atomic switch records `bindingSwitched`; post-switch canonical
 verification either activates target-bound jobs plus a fresh allowed cloud write
 generation and marks `committed`, or atomically rebinds the retained prior store,
@@ -772,7 +774,7 @@ Outbox states are `pending`, `leased`, `delivering`, `succeeded`,
 | Idempotency | Adapter receives a stable operation key; retries cannot duplicate semantic effects. |
 | Dependencies | Child operations wait for required identity/parent delivery. |
 | Leasing | Expired leases are reclaimable after crash; one device process owns a lease at a time. |
-| Retry | Exponential backoff with jitter and provider retry hints; permanent errors become inspectable. |
+| Retry | `CKSyncEngine` owns CloudKit scheduling and transient retry. Other providers may use bounded backoff and documented retry hints. Every permanent failure becomes inspectable. |
 | Coalescing | Safe projection updates may supersede older unsent values; semantic events and deletes are never dropped. |
 | Cancellation | Only pending work may cancel directly; delivered work needs a compensating operation. |
 | Privacy | Payload references local encrypted records; credentials and unnecessary raw provider payloads are excluded. |
@@ -787,15 +789,16 @@ rolls back a valid local commit.
 ### Selected explicit-sync topology
 
 `DEC-SYNC-001` selects a transactional local canonical store plus an explicit
-`CKSyncEngine` adapter. `DEC-STORE-001` has selected no production local store.
-The local-only SwiftData comparison adapter used `cloudKitDatabase: .none`, an
-actor-owned model context, disabled autosave, and explicit transactions, but it
-failed the mandatory migration and bounded-query evidence gates. Managed
-SwiftData/CloudKit synchronization is not a production candidate. Core Data is
-the active comparison and must pass the same store-neutral contracts before it
-can be selected. Framework records and persistent identifiers remain private
-to their adapter; domain, application, feature, and explicit-sync contracts do
-not depend on them.
+`CKSyncEngine` adapter. `DEC-STORE-001` selects Core Data as that local engine,
+and the production app composes its generation-bound bootstrap. The local-only
+SwiftData comparison adapter used `cloudKitDatabase: .none`, an actor-owned
+model context, disabled autosave, and explicit transactions, but it failed the
+mandatory migration and bounded-query evidence gates. Managed
+SwiftData/CloudKit synchronization is not a production candidate. The current
+Core Data V2 model remains candidate schema evidence rather than the frozen
+release schema. Framework records and persistent identifiers remain private to
+their adapter; domain, application, feature, and explicit-sync contracts do not
+depend on them.
 
 The SwiftData comparison fixture's current forward schema is
 `TrackerSchemaV3`. Every
@@ -878,10 +881,12 @@ sequenceDiagram
 
 An inbound pull is not the reverse of an outbox upload in transient memory. Its
 durable operation binds the account namespace, store binding ID/generation,
-cloud binding/write generation, starting change token, scope-registry version,
+cloud binding/write generation, last persisted opaque `CKSyncEngine` state
+serialization revision and digest, scope-registry version,
 active privacy-minimal device registration ID/generation, and a bounded staging
-owner. Before every fetch, page checkpoint, merge, and token commit, the worker
-revalidates those bindings against the active store and rejects or isolates
+owner. Before every fetch request, fetched-event checkpoint, merge, and opaque
+state persistence, the worker revalidates those bindings against the active
+store and rejects or isolates
 records whose origin registration is unknown, older, or retired at the record's
 server fence. Account replacement, restore, erase, or device retirement
 quarantines stale work without letting it write into the new store.
@@ -890,44 +895,48 @@ quarantines stale work without letting it write into the new store.
 stateDiagram-v2
   [*] --> PullReserved
   PullReserved --> Fetching: binding and generation verified
-  Fetching --> PageStaged: bounded page plus server token
-  PageStaged --> Quarantined: unknown kind or illegal EventScope
-  PageStaged --> Validated: type, scope, identity, and relationships allowed
+  Fetching --> EventStaged: bounded fetched event
+  EventStaged --> Quarantined: unknown kind or illegal EventScope
+  EventStaged --> Validated: type, scope, identity, and relationships allowed
   Validated --> Merging
-  Merging --> PullCommitted: facts, projections, conflicts, and token commit atomically
-  Fetching --> Retryable: network or partial failure; token fixed
-  PageStaged --> Retryable: incomplete relationships; token fixed
-  Merging --> Retryable: transaction failure; token fixed
+  Merging --> ChangesCommitted: facts, projections, and conflicts commit locally
+  ChangesCommitted --> PullCommitted: later opaque state update persists
+  Fetching --> Retryable: engine reports retryable failure
+  EventStaged --> Retryable: incomplete relationships; newer state not persisted
+  Merging --> Retryable: transaction failure; newer state not persisted
   Retryable --> Fetching: same fenced operation retry
   Quarantined --> ReviewReady: signed exact-attempt review
-  ReviewReady --> Fetching: retry repair; token fixed
-  ReviewReady --> PullCommitted: exact invalid set quarantined; remaining graph and token commit
-  ReviewReady --> Quarantined: stale review; no state or token change
+  ReviewReady --> Fetching: retry repair; newer state not persisted
+  ReviewReady --> ChangesCommitted: exact invalid set quarantined; remaining graph commits
+  ReviewReady --> Quarantined: stale review; no state change
   PullCommitted --> [*]
 ```
 
-Fetched pages are device-operational staging only. They are deleted after the
-matching durable merge/token receipt or retained under bounded quarantine for
+Fetched-event records are device-operational staging only. They are deleted after the
+matching durable merge/state receipt or retained under bounded quarantine for
 repair; they never become a second canonical model. An unknown record/event kind,
 an undeclared scope, or a remote `canonicalLocal`/`deviceOperational` value fails
-closed and keeps the prior token.
+closed and leaves the prior opaque engine serialization as the only restart
+checkpoint. The running adapter fences further delivery and cancels operations
+until the exact event is repaired or a new engine resumes from that checkpoint.
 
-An end-of-stream missing parent does not retry the same change pages forever.
-The repair owner first performs a bounded, binding-fenced fetch by stable parent
-identity across allowed resource types, then a bounded authoritative zone
-snapshot when direct fetch is unavailable. The committed token stays fixed.
-Verified parents rejoin the same attempt; budget exhaustion checkpoints the
+An end-of-stream missing parent does not retry the same fetched event forever.
+The repair owner uses only the bounded relationship-repair mechanism proved by
+the isolated development-container topology test; this contract assumes no
+unverified direct-fetch or zone-snapshot API. The persisted engine serialization
+stays fixed. Verified parents rejoin the same attempt; budget exhaustion checkpoints the
 repair cursor; authoritative absence/corruption creates immutable evidence and
 requires a reviewed retry-or-quarantine choice. Only that reviewed resolution
-may consume the invalid child and advance the exact token atomically. Its signed
+may disposition the invalid child event chain. It does not advance an app-owned
+token. Its signed
 preview and transaction compare-and-set the exact account/store/cloud/resource
-binding, attempt and page-chain digest, deterministic invalid-set digest and
+binding, attempt and fetched-event-chain digest, deterministic invalid-set digest and
 every member payload/revision/server fence/dependency edge,
-quarantine revision, committed base token, and provisional token. Retry leaves
-the token fixed. Quarantine preserves the minimal exact dependent set's bytes
+quarantine revision, prior-active-state digest, and any deferred state-update
+digest. Retry leaves the persisted state fixed. Quarantine preserves the minimal exact dependent set's bytes
 and evidence—including shared-parent siblings or descendants—merges only the
-remaining relationship-closed graph, and advances once; a stale review writes
-nothing, while records after the provisional token remain fetchable.
+remaining relationship-closed graph, and permits only a later matching state update;
+a stale review writes nothing, while later records remain fetchable.
 
 ### Device registration and control acknowledgements
 
@@ -959,11 +968,12 @@ commits locally, and cloud publication conditionally advances the exact
 aggregate `ControlEpoch`; an old offline candidate against the retired base is
 rejected into inspectable conflict/repair instead of delaying completion. A
 dominating purge/erase barrier may durably cancel or quarantine older target
-writes after capturing the source. A pull that observes a destructive target
-commits relationship closure, canonical/control merge, change token, and either
-a fenced exact-generation `ControlAckIntent`/task or authenticated
+writes after capturing the source. A fetched-change event that observes a
+destructive target commits relationship closure, canonical/control merge, and
+either a fenced exact-generation `ControlAckIntent`/task or authenticated
 retirement/not-required disposition in one transaction, always with an
-independent terminal-outcome poll.
+independent terminal-outcome poll. Only a later matching `CKSyncEngine` state
+update may advance the opaque restart checkpoint.
 The initiating erase device uses its
 protected source-freeze/outbox-quarantine receipt because the frozen source
 cannot merge its own barrier. Fetching or staging is not acknowledgement. A
@@ -1087,8 +1097,9 @@ person profile or email.
    an offline old device from making its retired payload current again; the
    unresolved privacy/implementation choice is `DEC-ERASE-BARRIER-001`.
 8. After verified private-iCloud deletion, the initiating retained local store
-   (when the device itself was not erased) is unbound, cloud tokens/projections
-   and old outbox work are cleared/quarantined, and it is writable local-only.
+   (when the device itself was not erased) is unbound, the retired binding's
+   opaque engine serialization/projections and old outbox work are
+   cleared/quarantined, and it is writable local-only.
    Every remotely frozen device independently polls the minimal authenticated
    `eraseVerified` control transition, performs the same old-binding/work/key
    cleanup, and then unfreezes to writable local-only. The completion contains

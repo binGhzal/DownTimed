@@ -44,7 +44,8 @@ public struct PileQueryDescriptor: Equatable, Hashable, Sendable {
 
   private static func normalize(searchText: String?) -> String? {
     guard let searchText else { return nil }
-    let normalized = searchText
+    let normalized =
+      searchText
       .split(whereSeparator: \Character.isWhitespace)
       .joined(separator: " ")
       .precomposedStringWithCanonicalMapping
@@ -138,8 +139,9 @@ public struct PilePageSnapshot: Equatable, Sendable {
       return nil
     }
     guard (try? request.validate(for: query.fingerprint)) != nil else { return nil }
-    guard nextCursor?.queryFingerprint == nil
-      || nextCursor?.queryFingerprint == query.fingerprint
+    guard
+      nextCursor?.queryFingerprint == nil
+        || nextCursor?.queryFingerprint == query.fingerprint
     else {
       return nil
     }

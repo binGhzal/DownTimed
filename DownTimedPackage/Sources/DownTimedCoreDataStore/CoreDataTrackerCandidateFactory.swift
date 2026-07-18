@@ -618,7 +618,7 @@ public enum CoreDataTrackerCandidateFactory {
       self.fetchBatchSize = fetchBatchSize
     }
 
-    public static func production(
+    static func production(
       isProtectedDataAvailable: @escaping @Sendable () -> Bool,
       now: @escaping @Sendable () -> Date = { .now },
       timeZone: TimeZone = .current,
@@ -636,8 +636,29 @@ public enum CoreDataTrackerCandidateFactory {
       } catch {
         throw .canonicalRootUnavailable
       }
-      return Self(
-        canonicalRoot: applicationSupport.appending(path: "DownTimed", directoryHint: .isDirectory),
+      return production(
+        applicationSupportDirectory: applicationSupport,
+        isProtectedDataAvailable: isProtectedDataAvailable,
+        now: now,
+        timeZone: timeZone,
+        projectionLimit: projectionLimit,
+        fetchBatchSize: fetchBatchSize
+      )
+    }
+
+    static func production(
+      applicationSupportDirectory: URL,
+      isProtectedDataAvailable: @escaping @Sendable () -> Bool,
+      now: @escaping @Sendable () -> Date = { .now },
+      timeZone: TimeZone = .current,
+      projectionLimit: Int = 500,
+      fetchBatchSize: Int = 50
+    ) -> Self {
+      Self(
+        canonicalRoot: applicationSupportDirectory.appending(
+          path: "DownTimed",
+          directoryHint: .isDirectory
+        ),
         createCanonicalRootIfMissing: true,
         isProtectedDataAvailable: isProtectedDataAvailable,
         now: now,

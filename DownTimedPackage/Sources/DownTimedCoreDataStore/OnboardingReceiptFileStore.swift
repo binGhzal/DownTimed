@@ -1,3 +1,5 @@
+import CryptoKit
+import DownTimedApplication
 import DownTimedDomain
 import Foundation
 
@@ -19,12 +21,27 @@ public struct OnboardingCompletionReceipt: Equatable, Sendable {
 public enum OnboardingReceiptFileStoreLoadResult: Equatable, Sendable {
   case missing
   case completed(OnboardingCompletionReceipt)
+  case repairRequired(OnboardingReceiptRepairObservation)
+}
+
+public struct OnboardingReceiptRepairObservation: Equatable, Sendable {
+  public let challenge: OnboardingReceiptRepairChallenge
+  let observedBytes: Data
+
+  init(observedBytes: Data) {
+    self.observedBytes = observedBytes
+    challenge = OnboardingReceiptRepairChallenge(
+      observedByteCount: observedBytes.count,
+      sha256Digest: Array(SHA256.hash(data: observedBytes))
+    )
+  }
 }
 
 public enum OnboardingReceiptFileStoreError: Error, Equatable, Sendable {
   case conflictingReceipt
   case invalidReceipt
   case protectedDataUnavailable
+  case receiptChanged
   case temporarilyUnavailable
   case unableToWrite
 }
@@ -33,6 +50,7 @@ public struct OnboardingReceiptFileStore: Sendable {
   static let fileName = "onboarding-receipt.json"
   static let lockFileName = ".downtimed-bootstrap.lock"
   static let maximumPayloadByteCount = 512
+  static let maximumRepairObservationByteCount = 65_536
 
   private let directory: URL
   private let durability: DurableControlFileDurability
@@ -83,7 +101,7 @@ public struct OnboardingReceiptFileStore: Sendable {
         url: url,
         durability: durability
       ).read(
-        maximumByteCount: Self.maximumPayloadByteCount
+        maximumByteCount: Self.maximumRepairObservationByteCount
       )
     } catch let error {
       if case .missing = error {
@@ -92,17 +110,29 @@ public struct OnboardingReceiptFileStore: Sendable {
       throw Self.loadError(for: error)
     }
 
+    guard data.count <= Self.maximumPayloadByteCount else {
+      return .repairRequired(
+        OnboardingReceiptRepairObservation(observedBytes: data)
+      )
+    }
+
     let payload: WirePayload
     do {
       payload = try JSONDecoder().decode(WirePayload.self, from: data)
       guard try canonicalData(for: payload) == data else {
-        throw OnboardingReceiptFileStoreError.invalidReceipt
+        return .repairRequired(
+          OnboardingReceiptRepairObservation(observedBytes: data)
+        )
       }
     } catch {
-      throw OnboardingReceiptFileStoreError.invalidReceipt
+      return .repairRequired(
+        OnboardingReceiptRepairObservation(observedBytes: data)
+      )
     }
     guard let receipt = payload.receipt else {
-      throw OnboardingReceiptFileStoreError.invalidReceipt
+      return .repairRequired(
+        OnboardingReceiptRepairObservation(observedBytes: data)
+      )
     }
     return .completed(receipt)
   }
@@ -147,6 +177,8 @@ public struct OnboardingReceiptFileStore: Sendable {
     case .completed(let existingReceipt):
       guard existingReceipt != receipt else { return }
       throw OnboardingReceiptFileStoreError.conflictingReceipt
+    case .repairRequired:
+      throw OnboardingReceiptFileStoreError.invalidReceipt
     }
 
     let data: Data
@@ -162,6 +194,56 @@ public struct OnboardingReceiptFileStore: Sendable {
         durability: durability
       ).replace(with: data)
       try applyAndVerifyBackupExclusion(to: url)
+    } catch {
+      throw OnboardingReceiptFileStoreError.unableToWrite
+    }
+  }
+
+  public func repair(
+    _ observation: OnboardingReceiptRepairObservation,
+    with receipt: OnboardingCompletionReceipt
+  ) throws {
+    let lease: CoreDataDirectoryLease
+    do {
+      lease = try CoreDataDirectoryLease.acquire(
+        directory: directory,
+        mode: .exclusive,
+        lockFileName: Self.lockFileName
+      )
+      try applyAndVerifyBackupExclusion(to: directory)
+      try applyAndVerifyBackupExclusion(
+        to: directory.appending(path: Self.lockFileName)
+      )
+    } catch {
+      throw OnboardingReceiptFileStoreError.temporarilyUnavailable
+    }
+    defer { lease.release() }
+
+    guard
+      case .repairRequired(let currentObservation) = try loadUnderLease(),
+      currentObservation == observation
+    else {
+      throw OnboardingReceiptFileStoreError.receiptChanged
+    }
+
+    let replacement: Data
+    do {
+      replacement = try canonicalData(for: WirePayload(receipt: receipt))
+    } catch {
+      throw OnboardingReceiptFileStoreError.unableToWrite
+    }
+
+    do {
+      try DurableControlFile(
+        url: url,
+        durability: durability
+      ).replace(with: replacement)
+      try applyAndVerifyBackupExclusion(to: url)
+      guard try loadUnderLease() == .completed(receipt) else {
+        throw OnboardingReceiptFileStoreError.unableToWrite
+      }
+    } catch let error as OnboardingReceiptFileStoreError {
+      throw error
     } catch {
       throw OnboardingReceiptFileStoreError.unableToWrite
     }

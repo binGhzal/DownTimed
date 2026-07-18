@@ -2,7 +2,8 @@
 
 <!-- markdownlint-disable MD013 MD060 -->
 
-Status: approved implementation direction and living traceability record; not runtime evidence
+Status: downstream brainstorming/alignment record; never implementation or
+release authority
 
 Evidence date: 2026-07-15
 
@@ -10,7 +11,10 @@ Applies to: the release-one iPhone and iPad boundary—Library, Enjoying, and Lo
 
 ## Purpose and authority
 
-This ledger maps the normative release-one screens, flows, adaptive checkpoints, states, and accessibility requirements to the current Figma prototype. It records what exists and what was checked without treating a frame, screenshot, or valid reaction graph as a runtime implementation.
+This ledger maps normative release-one screens, flows, adaptive checkpoints,
+states, and accessibility requirements to the current Figma workbench. It
+records downstream visual alignment without treating a frame, screenshot,
+reaction graph, approval, or node as implementation or release evidence.
 
 The requirements remain owned by:
 
@@ -22,8 +26,9 @@ The requirements remain owned by:
 
 This file cannot resolve an open `DEC-*` choice, reduce a required flow, or
 replace simulator, physical-device, accessibility, persistence, and test
-evidence. The user approved the product direction and authorized SwiftUI
-implementation; bounded rows still retain their exact evidence status.
+evidence. Product/domain decisions, Apple's HIG and installed SDK behavior, and
+verified SwiftUI runtime/tests remain authoritative. Bounded rows retain exact
+Figma-only evidence status and cannot authorize SwiftUI implementation.
 
 ## Status vocabulary
 
@@ -31,14 +36,14 @@ implementation; bounded rows still retain their exact evidence status.
 |---|---|
 | **Planned** | The requirement is accepted, but no adequate current frame or connected interaction exists. |
 | **In progress** | Current Figma work represents the requirement, but at least one applicable connection, alternate, inspection, decision gate, or Present-mode check remains. |
-| **Verified** | The exact bounded claim was inspected in the named current frame or graph and every check stated in that row passed. A bounded verified claim does not imply prototype approval. |
+| **Verified** | The exact bounded Figma-only claim was inspected in the named current frame or graph and every check stated in that row passed. It proves no native implementation or release behavior. |
 
 No release-one screen or flow becomes runtime-verified merely because a bounded
-row is **Verified**. Explicit product-direction approval was recorded on
-2026-07-15; incomplete Present-mode and runtime checks remain open evidence,
-not an implementation pause.
+row is **Verified**. Explicit product decisions remain recorded in their owning
+normative documents; incomplete Present-mode checks remain Figma evidence only
+and cannot pause or approve conforming native implementation.
 
-## Current Figma source and evidence boundary
+## Current Figma workbench and evidence boundary
 
 Figma file: [DownTimed – Product Prototype](https://www.figma.com/design/Y5KzcyAvFffRRKexBgps2b)
 
@@ -337,17 +342,18 @@ A visible control is not a completed flow. **In progress** below means the requi
   behavior only. Native SwiftUI `Toggle`/`Stepper` semantics, accessibility
   increment/decrement actions, persistence, haptics, and interruption recovery
   remain runtime evidence.
-- A complete human Present-mode walkthrough remains required before prototype
-  approval is recorded.
+- A complete human Present-mode walkthrough remains required only before this
+  ledger may claim complete Figma alignment. It does not gate native work.
 
-## Prototype approval and continuing evidence gate
+## Downstream alignment and continuing evidence
 
-The user approved this product direction on 2026-07-15 and subsequently asked
-to begin building and validating the native app. SwiftUI implementation is
-therefore authorized. The following remain required evidence and must be closed
-in Figma Present mode or, where more reliable, in the running SwiftUI app:
+The user approved product decisions on 2026-07-15 in their owning normative
+documents and subsequently asked to build and validate the native app. Those
+product decisions, not Figma, authorize SwiftUI implementation. The following
+remain either downstream Figma-alignment work or required native evidence:
 
-1. walk every primary, alternate, cancel, failure, receipt, return, and focus path;
+1. before claiming complete Figma alignment, walk every represented primary,
+   alternate, cancel, failure, receipt, return, and focus path;
 2. validate resize preservation and drag/drop alternatives, including gesture,
    focus, interwindow, stale-drop, and command non-replay behavior at runtime;
 3. keep every reaction destination valid and prevent release-one routes from
@@ -358,8 +364,9 @@ in Figma Present mode or, where more reliable, in the running SwiftUI app:
 5. resolve fixture discrepancies deliberately rather than silently changing an
    approved reference.
 
-Approval authorizes implementation against the prototype. It does not count as
-runtime, accessibility, persistence, sync, resizing, or release evidence.
+Figma approval authorizes nothing outside this downstream ledger. Runtime,
+accessibility, persistence, sync, resizing, and release claims require verified
+native evidence against product/domain and Apple platform authority.
 
 ## Maintenance rule
 

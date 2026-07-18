@@ -2,6 +2,7 @@ import CoreData
 import Foundation
 
 enum CoreDataTrackerProjectionRead: Equatable, Sendable {
+  case root
   case library
   case enjoying
   case logbook
@@ -24,13 +25,16 @@ final class CoreDataTrackerProjectionQueryAudit: @unchecked Sendable {
   private let lock = NSLock()
   private var recordedFetches: [CoreDataTrackerProjectionFetchAudit] = []
   private let onFetch: FetchObserver?
+  private let onFetchCompleted: FetchObserver?
   private let onReadReady: ReadObserver?
 
   init(
     onFetch: FetchObserver? = nil,
+    onFetchCompleted: FetchObserver? = nil,
     onReadReady: ReadObserver? = nil
   ) {
     self.onFetch = onFetch
+    self.onFetchCompleted = onFetchCompleted
     self.onReadReady = onReadReady
   }
 
@@ -38,7 +42,7 @@ final class CoreDataTrackerProjectionQueryAudit: @unchecked Sendable {
     lock.withLock { recordedFetches }
   }
 
-  func record(_ request: NSFetchRequest<NSDictionary>) {
+  func record(_ request: NSFetchRequest<NSDictionary>) -> CoreDataTrackerProjectionFetchAudit {
     let fetch = CoreDataTrackerProjectionFetchAudit(
       entityName: request.entityName ?? "",
       predicateFormat: request.predicate?.predicateFormat ?? "",
@@ -49,6 +53,11 @@ final class CoreDataTrackerProjectionQueryAudit: @unchecked Sendable {
       recordedFetches.append(fetch)
     }
     onFetch?(fetch)
+    return fetch
+  }
+
+  func recordCompleted(_ fetch: CoreDataTrackerProjectionFetchAudit) {
+    onFetchCompleted?(fetch)
   }
 
   func recordReadReady(_ read: CoreDataTrackerProjectionRead) {

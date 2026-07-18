@@ -2067,7 +2067,7 @@ private struct CoreDataGenerationFixture {
     rows: [(UUID, String)]
   ) throws {
     let destinationURL = destinationGeneration.storeURL(in: directory)
-    CoreDataSQLiteStoreFamily.destroyOwned(at: destinationURL, model: model)
+    _ = try CoreDataSQLiteStoreFamily.destroyOwned(at: destinationURL, model: model)
     let stack = try CoreDataStoreStack.openWithinDirectoryLease(
       model: model,
       url: destinationURL,

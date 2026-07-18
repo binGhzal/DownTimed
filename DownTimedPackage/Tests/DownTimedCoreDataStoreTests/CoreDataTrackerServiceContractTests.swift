@@ -7,6 +7,42 @@ import Testing
 @testable import DownTimedCoreDataStore
 
 struct CoreDataTrackerServiceContractTests {
+  @Test func publicProjectionReadPreservesTaskCancellation() async throws {
+    let location = try CoreDataServiceStoreLocation()
+    defer { location.remove() }
+    let store = try CoreDataTrackerStore.open(storeURL: location.storeURL)
+
+    let cancelledRead = Task.detached {
+      withUnsafeCurrentTask { task in
+        task?.cancel()
+      }
+      return try await store.libraryHome()
+    }
+
+    await #expect(throws: CancellationError.self) {
+      try await cancelledRead.value
+    }
+    try await store.close()
+  }
+
+  @Test func publicRootProjectionReadPreservesTaskCancellation() async throws {
+    let location = try CoreDataServiceStoreLocation()
+    defer { location.remove() }
+    let store = try CoreDataTrackerStore.open(storeURL: location.storeURL)
+
+    let cancelledRead = Task.detached {
+      withUnsafeCurrentTask { task in
+        task?.cancel()
+      }
+      return try await store.rootSnapshot()
+    }
+
+    await #expect(throws: CancellationError.self) {
+      try await cancelledRead.value
+    }
+    try await store.close()
+  }
+
   @Test func publicServiceCompletesTheReleaseOneTrackerWorkflow() async throws {
     let location = try CoreDataServiceStoreLocation()
     defer { location.remove() }
@@ -88,9 +124,14 @@ struct CoreDataTrackerServiceContractTests {
     let cancelled = try await service.cancelEmptyTracking(cancel)
     #expect(cancelled.session.state == .cancelled)
     #expect(cancelled.session.lifecycleRevision == 3)
-    #expect(try await service.enjoying().inProgress.isEmpty)
-    #expect(try await service.enjoying().paused.isEmpty)
-    #expect(try await service.logbook().sections.flatMap(\.entries) == [entry])
+    let root = try await service.rootSnapshot()
+    #expect(root.enjoying.inProgress.isEmpty)
+    #expect(root.enjoying.paused.isEmpty)
+    #expect(root.logbook.sections.flatMap(\.entries) == [entry])
+    #expect(
+      root.library.recentlyActive.first { $0.itemID == captureReceipt.itemID }?
+        .trackingLifecycleRevision == 1
+    )
     #expect(try location.rowCount(entityName: "TrackerOperation") == 6)
     #expect(try location.rowCount(entityName: "SessionLifecycleEvent") == 4)
 

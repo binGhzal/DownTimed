@@ -1,5 +1,6 @@
 import DownTimedDomain
 import Foundation
+import SwiftUI
 import Testing
 
 @testable import DownTimedFeature
@@ -50,6 +51,40 @@ import Testing
     let expectedRoot = source == .home ? [] : Array(testCase.path.prefix(1))
     #expect(router.libraryPath == expectedRoot)
   }
+}
+
+@Test func libraryHomeRoutesOnlyStableHomeDetailsIntoSplitSelection() {
+  let routes: [(route: AppRoute, usesDetailSelection: Bool)] = [
+    (.pile, false),
+    (.list(id: navigationListID(0x15)), false),
+    (.item(id: navigationItemID(0x11)), true),
+    (.trackingSession(id: navigationSessionID(0x21)), false),
+    (.logEvent(id: navigationEventID(0x31)), false),
+    (.dataManagement, true),
+    (.settings, true),
+  ]
+
+  for testCase in routes {
+    #expect(
+      testCase.route.usesLibraryHomeDetailSelection
+        == testCase.usesDetailSelection
+    )
+  }
+}
+
+@MainActor
+@Test func splitHomeNavigationPromotesPileAndListRoutesIntoLibrarySources() {
+  let listID = navigationListID(0x15)
+  let router = SceneRouter()
+
+  router.setLibraryDetailPath([.pile], expectedSource: .home)
+  #expect(router.librarySource == .pile)
+  #expect(router.libraryPath == [.pile])
+
+  router.selectLibrarySource(.home)
+  router.setLibraryDetailPath([.list(id: listID)], expectedSource: .home)
+  #expect(router.librarySource == .list(id: listID))
+  #expect(router.libraryPath == [.list(id: listID)])
 }
 
 @MainActor
@@ -196,6 +231,29 @@ import Testing
       usesAccessibilityTextSize: false
     ) == .split
   )
+}
+
+@Test func accessibilityRootTabLabelsRemoveOnlyVisibleTitlePressure() {
+  #expect(
+    AdaptiveRootTabLabelPresentation(usesAccessibilityTextSize: false)
+      == .automatic
+  )
+  #expect(
+    AdaptiveRootTabLabelPresentation(usesAccessibilityTextSize: true)
+      == .iconOnly
+  )
+}
+
+@MainActor
+@Test func librarySidebarGroupsUseNativeSectionHeaders() {
+  let sidebar = LibrarySourceSidebar(
+    store: nil,
+    selection: .constant(.home)
+  )
+  let bodyType = String(reflecting: type(of: sidebar.body))
+
+  #expect(bodyType.contains("SwiftUI.Section<SwiftUI.Text"))
+  #expect(!bodyType.contains("LibrarySourceSectionHeading"))
 }
 
 private func navigationListID(_ suffix: UInt8) -> ListID {

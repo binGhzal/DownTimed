@@ -1,7 +1,24 @@
 import DownTimedDomain
 import Foundation
 
+public struct TrackerRootSnapshot: Equatable, Sendable {
+  public let library: LibraryHomeSnapshot
+  public let enjoying: EnjoyingSnapshot
+  public let logbook: LogbookSnapshot
+
+  public init(
+    library: LibraryHomeSnapshot,
+    enjoying: EnjoyingSnapshot,
+    logbook: LogbookSnapshot
+  ) {
+    self.library = library
+    self.enjoying = enjoying
+    self.logbook = logbook
+  }
+}
+
 public protocol TrackerQuerying: Sendable {
+  func rootSnapshot() async throws -> TrackerRootSnapshot
   func libraryHome() async throws -> LibraryHomeSnapshot
   func enjoying() async throws -> EnjoyingSnapshot
   func logbook() async throws -> LogbookSnapshot

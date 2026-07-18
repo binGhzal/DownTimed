@@ -22,6 +22,55 @@ import Testing
 }
 
 @MainActor
+@Test func fullLoadCannotPublishRootsFromDifferentGenerations() async throws {
+  let before = TrackerFeatureSnapshot(fixture: PreviewFixture.canonical)
+  let after = TrackerFeatureSnapshot(
+    library: LibraryHomeSnapshot(upNext: nil, lists: [], recentlyActive: []),
+    enjoying: EnjoyingSnapshot(continueItem: nil, inProgress: [], paused: []),
+    logbook: LogbookSnapshot(sections: [], monthSummary: "", yearSummary: "")
+  )
+  let service = SplitGenerationTrackerService(before: before, after: after)
+  let store = makeFeatureStore(service: service)
+
+  await store.load()
+
+  let loaded = try #require(store.snapshot)
+  #expect(loaded == before)
+}
+
+@MainActor
+@Test func successfulStartRefreshCannotPublishRootsFromDifferentGenerations() async throws {
+  let base = InMemoryTrackerService(fixture: PreviewFixture.canonical)
+  let captureReceipt = try await base.capture(
+    CaptureItemCommand(
+      id: featureCommandID("000000000901"),
+      title: "Coherent Start",
+      kind: .book
+    )
+  )
+  let initialRoot = try await base.rootSnapshot()
+  let service = PostStartSplitGenerationTrackerService(
+    base: base,
+    preStartLibrary: initialRoot.library
+  )
+  let store = makeFeatureStore(service: service)
+  await store.load()
+
+  await store.startJustEnjoying(itemID: captureReceipt.itemID)
+
+  let expected = try await base.rootSnapshot()
+  #expect(
+    store.snapshot
+      == TrackerFeatureSnapshot(
+        library: expected.library,
+        enjoying: expected.enjoying,
+        logbook: expected.logbook
+      )
+  )
+  #expect(await service.rootAndIndividualQueryCounts() == [2, 0, 0, 0])
+}
+
+@MainActor
 @Test func trackerFeatureStoreUsesItsInjectedClockForPresentationDates() {
   let store = makeFeatureStore(
     service: InMemoryTrackerService(fixture: PreviewFixture.canonical)
@@ -178,6 +227,29 @@ import Testing
 }
 
 @MainActor
+@Test func unknownManualCaptureOutcomeRestoresTheExactDraftForPresentation() async throws {
+  let service = FeatureStoreProbe(
+    base: InMemoryTrackerService(fixture: PreviewFixture.canonical),
+    captureResponseUnknownAfterCommitCalls: [1]
+  )
+  let store = makeFeatureStore(service: service)
+  let draft = ManualCaptureDraft(
+    title: try #require(ManualCaptureTitle(rawValue: "A Reopened Orbit")),
+    kind: .audiobook
+  )
+  let action = TrackerFeatureAction.capture(draft: draft)
+  await store.load()
+
+  #expect(await store.capture(draft) == nil)
+
+  #expect(store.manualCaptureDraftForPresentation == draft)
+  #expect(store.submission == .retryAvailable(action))
+  #expect(store.issue == .outcomeUnknown)
+  #expect(store.issueAction == action)
+  #expect(store.isActionAvailable(action))
+}
+
+@MainActor
 @Test(arguments: FeatureCaptureReceiptCorruption.allCases)
 private func invalidManualCaptureReceiptIsOutcomeUnknownAndRetriesTheExactCommand(
   corruption: FeatureCaptureReceiptCorruption
@@ -218,7 +290,7 @@ private func invalidManualCaptureReceiptIsOutcomeUnknownAndRetriesTheExactComman
 }
 
 @MainActor
-@Test func startJustEnjoyingUsesVisibleRevisionAndRefreshesOnlyOwnedProjections() async throws {
+@Test func startJustEnjoyingUsesVisibleRevisionAndRefreshesOneCoherentRoot() async throws {
   let base = InMemoryTrackerService(fixture: PreviewFixture.canonical)
   let captureReceipt = try await base.capture(
     CaptureItemCommand(
@@ -247,7 +319,7 @@ private func invalidManualCaptureReceiptIsOutcomeUnknownAndRetriesTheExactComman
   #expect(command.mode == .justEnjoying)
   #expect(session.mode == .justEnjoying)
   #expect(snapshot.logbook == logbookBefore)
-  #expect(counts == FeatureQueryCounts(library: 2, enjoying: 2, logbook: 1))
+  #expect(counts == FeatureQueryCounts(library: 2, enjoying: 2, logbook: 2))
   #expect(store.submission == .idle)
 }
 
@@ -463,8 +535,10 @@ private func invalidStartReceiptIsOutcomeUnknownAndRetriesTheExactCommand(
 
   #expect(!futureSaved)
   #expect(store.issue == .futureQuickLogDate(selected: future, latestAllowed: latestAllowed))
-  #expect(store.issue?.message.contains("2026-07-14") == true)
-  #expect(store.issue?.message.contains("2026-07-13") == true)
+  #expect(
+    store.issue?.message(locale: Locale(identifier: "en_US"))
+      == "7/14/2026 is in the future. Choose 7/13/2026 or earlier."
+  )
   #expect(store.submission == .idle)
 
   let correctedSaved = await store.quickLog(
@@ -481,7 +555,29 @@ private func invalidStartReceiptIsOutcomeUnknownAndRetriesTheExactCommand(
   #expect(sequence.generatedCount == 2)
 }
 
-@Test func futureDateFailureMessagePreservesYearsWiderThanCInt() throws {
+@Test func futureDateFailureMessageUsesTheRequestedLocaleDateOrder() throws {
+  let selected = try #require(LocalDate(year: 2026, month: 7, day: 14))
+  let latestAllowed = try #require(LocalDate(year: 2026, month: 7, day: 13))
+  let issue = TrackerFeatureIssue.futureQuickLogDate(
+    selected: selected,
+    latestAllowed: latestAllowed
+  )
+
+  #expect(
+    issue.message(locale: Locale(identifier: "en_US"))
+      == "7/14/2026 is in the future. Choose 7/13/2026 or earlier."
+  )
+  #expect(
+    issue.message(locale: Locale(identifier: "en_GB"))
+      == "14/07/2026 is in the future. Choose 13/07/2026 or earlier."
+  )
+  #expect(
+    issue.message(locale: Locale(identifier: "ar_EG"))
+      == "\u{2068}١٤\u{200F}/٧\u{200F}/٢٠٢٦\u{2069} is in the future. Choose \u{2068}١٣\u{200F}/٧\u{200F}/٢٠٢٦\u{2069} or earlier."
+  )
+}
+
+@Test func futureDateFailureMessagePreservesTheCompleteIntMaxYear() throws {
   let selected = try #require(LocalDate(year: Int.max, month: 12, day: 31))
   let latestAllowed = try #require(LocalDate(year: 1, month: 1, day: 2))
 
@@ -489,8 +585,21 @@ private func invalidStartReceiptIsOutcomeUnknownAndRetriesTheExactCommand(
     TrackerFeatureIssue.futureQuickLogDate(
       selected: selected,
       latestAllowed: latestAllowed
-    ).message
-      == "\(Int.max)-12-31 is in the future. Choose 0001-01-02 or earlier."
+    ).message(locale: Locale(identifier: "en_US"))
+      == "12/31/\(Int.max) is in the future. Choose 1/2/1 or earlier."
+  )
+}
+
+@Test func futureDateFailureMessageSupportsLocalizedMonthAndEraFields() throws {
+  let selected = try #require(LocalDate(year: 2026, month: 7, day: 14))
+  let latestAllowed = try #require(LocalDate(year: 2026, month: 7, day: 13))
+
+  #expect(
+    TrackerFeatureIssue.futureQuickLogDate(
+      selected: selected,
+      latestAllowed: latestAllowed
+    ).message(locale: Locale(identifier: "ar_SA"))
+      == "\u{2068}١٤ يوليو، ٢٠٢٦ م\u{2069} is in the future. Choose \u{2068}١٣ يوليو، ٢٠٢٦ م\u{2069} or earlier."
   )
 }
 
@@ -905,7 +1014,7 @@ private func invalidStartReceiptIsOutcomeUnknownAndRetriesTheExactCommand(
   #expect(store.item(id: captureReceipt.itemID)?.trackingLifecycleRevision == 1)
   #expect(
     await service.queryCounts()
-      == FeatureQueryCounts(library: 2, enjoying: 2, logbook: 1))
+      == FeatureQueryCounts(library: 2, enjoying: 2, logbook: 2))
 }
 
 @MainActor
@@ -3156,6 +3265,10 @@ private actor ItemDetailProbe: TrackerServicing {
     try await base.libraryHome()
   }
 
+  func rootSnapshot() async throws -> TrackerRootSnapshot {
+    try await base.rootSnapshot()
+  }
+
   func enjoying() async throws -> EnjoyingSnapshot {
     try await base.enjoying()
   }
@@ -3280,6 +3393,10 @@ private actor StableRouteDetailProbe: TrackerServicing {
 
   func libraryHome() async throws -> LibraryHomeSnapshot {
     try await base.libraryHome()
+  }
+
+  func rootSnapshot() async throws -> TrackerRootSnapshot {
+    try await base.rootSnapshot()
   }
 
   func enjoying() async throws -> EnjoyingSnapshot {
@@ -3470,6 +3587,24 @@ private actor FeatureStoreProbe: TrackerServicing {
     return try await base.libraryHome()
   }
 
+  func rootSnapshot() async throws -> TrackerRootSnapshot {
+    libraryCallCount += 1
+    enjoyingCallCount += 1
+    logbookCallCount += 1
+    if let failure = libraryFailures[libraryCallCount] {
+      try failure.throwError()
+    }
+    if let failure = logbookFailures[logbookCallCount] {
+      try failure.throwError()
+    }
+    if enjoyingResponseGateCalls.contains(enjoyingCallCount),
+      let enjoyingResponseGate
+    {
+      await enjoyingResponseGate.block()
+    }
+    return try await base.rootSnapshot()
+  }
+
   func enjoying() async throws -> EnjoyingSnapshot {
     enjoyingCallCount += 1
     if enjoyingResponseGateCalls.contains(enjoyingCallCount),
@@ -3654,6 +3789,10 @@ private actor BlockingQuickLogService: TrackerServicing {
     try await base.libraryHome()
   }
 
+  func rootSnapshot() async throws -> TrackerRootSnapshot {
+    try await base.rootSnapshot()
+  }
+
   func enjoying() async throws -> EnjoyingSnapshot {
     try await base.enjoying()
   }
@@ -3753,20 +3892,14 @@ private actor BlockingInitialLoadService: TrackerServicing {
 
   func libraryHome() async throws -> LibraryHomeSnapshot {
     libraryCalls += 1
-    if libraryCalls == blockedLibraryCall {
-      blockedQueryStarted = true
-      let waiters = startWaiters
-      startWaiters.removeAll()
-      for waiter in waiters {
-        waiter.resume()
-      }
-      if !isReleased {
-        await withCheckedContinuation { continuation in
-          releaseWaiters.append(continuation)
-        }
-      }
-    }
+    await blockLibraryQueryIfNeeded(call: libraryCalls)
     return try await base.libraryHome()
+  }
+
+  func rootSnapshot() async throws -> TrackerRootSnapshot {
+    libraryCalls += 1
+    await blockLibraryQueryIfNeeded(call: libraryCalls)
+    return try await base.rootSnapshot()
   }
 
   func enjoying() async throws -> EnjoyingSnapshot {
@@ -3839,6 +3972,21 @@ private actor BlockingInitialLoadService: TrackerServicing {
   func quickLogCallCount() -> Int {
     quickLogCalls
   }
+
+  private func blockLibraryQueryIfNeeded(call: Int) async {
+    guard call == blockedLibraryCall else { return }
+    blockedQueryStarted = true
+    let waiters = startWaiters
+    startWaiters.removeAll()
+    for waiter in waiters {
+      waiter.resume()
+    }
+    if !isReleased {
+      await withCheckedContinuation { continuation in
+        releaseWaiters.append(continuation)
+      }
+    }
+  }
 }
 
 private actor BlockingLogbookRefreshService: TrackerServicing {
@@ -3858,25 +4006,19 @@ private actor BlockingLogbookRefreshService: TrackerServicing {
     try await base.libraryHome()
   }
 
+  func rootSnapshot() async throws -> TrackerRootSnapshot {
+    logbookCalls += 1
+    await blockLogbookQueryIfNeeded(call: logbookCalls)
+    return try await base.rootSnapshot()
+  }
+
   func enjoying() async throws -> EnjoyingSnapshot {
     try await base.enjoying()
   }
 
   func logbook() async throws -> LogbookSnapshot {
     logbookCalls += 1
-    if logbookCalls == 2 {
-      refreshStarted = true
-      let waiters = startWaiters
-      startWaiters.removeAll()
-      for waiter in waiters {
-        waiter.resume()
-      }
-      if !isReleased {
-        await withCheckedContinuation { continuation in
-          releaseWaiters.append(continuation)
-        }
-      }
-    }
+    await blockLogbookQueryIfNeeded(call: logbookCalls)
     return try await base.logbook()
   }
 
@@ -3941,6 +4083,174 @@ private actor BlockingLogbookRefreshService: TrackerServicing {
 
   func quickLogCallCount() -> Int {
     quickLogCalls
+  }
+
+  private func blockLogbookQueryIfNeeded(call: Int) async {
+    guard call == 2 else { return }
+    refreshStarted = true
+    let waiters = startWaiters
+    startWaiters.removeAll()
+    for waiter in waiters {
+      waiter.resume()
+    }
+    if !isReleased {
+      await withCheckedContinuation { continuation in
+        releaseWaiters.append(continuation)
+      }
+    }
+  }
+}
+
+private actor SplitGenerationTrackerService: TrackerServicing {
+  private let before: TrackerFeatureSnapshot
+  private let after: TrackerFeatureSnapshot
+  private let base = InMemoryTrackerService(fixture: PreviewFixture.canonical)
+
+  init(before: TrackerFeatureSnapshot, after: TrackerFeatureSnapshot) {
+    self.before = before
+    self.after = after
+  }
+
+  func libraryHome() async throws -> LibraryHomeSnapshot {
+    before.library
+  }
+
+  func rootSnapshot() async throws -> TrackerRootSnapshot {
+    TrackerRootSnapshot(
+      library: before.library,
+      enjoying: before.enjoying,
+      logbook: before.logbook
+    )
+  }
+
+  func enjoying() async throws -> EnjoyingSnapshot {
+    after.enjoying
+  }
+
+  func logbook() async throws -> LogbookSnapshot {
+    after.logbook
+  }
+
+  func libraryItemDetail(
+    id: LibraryItemID
+  ) async throws -> LibraryItemDetailSnapshot? {
+    try await base.libraryItemDetail(id: id)
+  }
+
+  func trackingSessionDetail(
+    id: TrackingSessionID
+  ) async throws -> TrackingSessionSummary? {
+    try await base.trackingSessionDetail(id: id)
+  }
+
+  func logEventDetail(id: LogEventID) async throws -> LogbookEntry? {
+    try await base.logEventDetail(id: id)
+  }
+
+  func capture(_ command: CaptureItemCommand) async throws -> CommandReceipt {
+    try await base.capture(command)
+  }
+
+  func startTracking(_ command: StartTrackingCommand) async throws -> StartTrackingReceipt {
+    try await base.startTracking(command)
+  }
+
+  func quickLog(_ command: QuickLogCommand) async throws -> QuickLogReceipt {
+    try await base.quickLog(command)
+  }
+
+  func pauseTracking(_ command: PauseTrackingCommand) async throws -> PauseTrackingReceipt {
+    try await base.pauseTracking(command)
+  }
+
+  func resumeTracking(_ command: ResumeTrackingCommand) async throws -> ResumeTrackingReceipt {
+    try await base.resumeTracking(command)
+  }
+
+  func cancelEmptyTracking(
+    _ command: CancelEmptyTrackingCommand
+  ) async throws -> CancelEmptyTrackingReceipt {
+    try await base.cancelEmptyTracking(command)
+  }
+}
+
+private actor PostStartSplitGenerationTrackerService: TrackerServicing {
+  private let base: InMemoryTrackerService
+  private let preStartLibrary: LibraryHomeSnapshot
+  private var rootCalls = 0
+  private var libraryCalls = 0
+  private var enjoyingCalls = 0
+  private var logbookCalls = 0
+
+  init(base: InMemoryTrackerService, preStartLibrary: LibraryHomeSnapshot) {
+    self.base = base
+    self.preStartLibrary = preStartLibrary
+  }
+
+  func rootSnapshot() async throws -> TrackerRootSnapshot {
+    rootCalls += 1
+    return try await base.rootSnapshot()
+  }
+
+  func libraryHome() async throws -> LibraryHomeSnapshot {
+    libraryCalls += 1
+    return preStartLibrary
+  }
+
+  func enjoying() async throws -> EnjoyingSnapshot {
+    enjoyingCalls += 1
+    return try await base.enjoying()
+  }
+
+  func logbook() async throws -> LogbookSnapshot {
+    logbookCalls += 1
+    return try await base.logbook()
+  }
+
+  func libraryItemDetail(
+    id: LibraryItemID
+  ) async throws -> LibraryItemDetailSnapshot? {
+    try await base.libraryItemDetail(id: id)
+  }
+
+  func trackingSessionDetail(
+    id: TrackingSessionID
+  ) async throws -> TrackingSessionSummary? {
+    try await base.trackingSessionDetail(id: id)
+  }
+
+  func logEventDetail(id: LogEventID) async throws -> LogbookEntry? {
+    try await base.logEventDetail(id: id)
+  }
+
+  func capture(_ command: CaptureItemCommand) async throws -> CommandReceipt {
+    try await base.capture(command)
+  }
+
+  func startTracking(_ command: StartTrackingCommand) async throws -> StartTrackingReceipt {
+    try await base.startTracking(command)
+  }
+
+  func quickLog(_ command: QuickLogCommand) async throws -> QuickLogReceipt {
+    try await base.quickLog(command)
+  }
+
+  func pauseTracking(_ command: PauseTrackingCommand) async throws -> PauseTrackingReceipt {
+    try await base.pauseTracking(command)
+  }
+
+  func resumeTracking(_ command: ResumeTrackingCommand) async throws -> ResumeTrackingReceipt {
+    try await base.resumeTracking(command)
+  }
+
+  func cancelEmptyTracking(
+    _ command: CancelEmptyTrackingCommand
+  ) async throws -> CancelEmptyTrackingReceipt {
+    try await base.cancelEmptyTracking(command)
+  }
+
+  func rootAndIndividualQueryCounts() -> [Int] {
+    [rootCalls, libraryCalls, enjoyingCalls, logbookCalls]
   }
 }
 

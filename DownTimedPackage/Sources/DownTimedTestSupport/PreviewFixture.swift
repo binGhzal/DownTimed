@@ -129,27 +129,29 @@ public enum PreviewFixture {
         systemImage: "sparkles"
       ),
     ]
-    guard let pile = PileSummary(
-      totalCount: 12,
-      order: .manual,
-      preview: [
-        PileItemSummary(
-          id: PileEntryID(rawValue: uuid("000000000301")),
-          media: harbor,
-          secondaryMetadata: "Book · Chapter 5"
-        ),
-        PileItemSummary(
-          id: PileEntryID(rawValue: uuid("000000000302")),
-          media: mosslight,
-          secondaryMetadata: "Game · 4h played"
-        ),
-        PileItemSummary(
-          id: PileEntryID(rawValue: uuid("000000000303")),
-          media: copperSky,
-          secondaryMetadata: "Album · 11 tracks"
-        ),
-      ]
-    ) else {
+    guard
+      let pile = PileSummary(
+        totalCount: 12,
+        order: .manual,
+        preview: [
+          PileItemSummary(
+            id: PileEntryID(rawValue: uuid("000000000301")),
+            media: harbor,
+            secondaryMetadata: "Book · Chapter 5"
+          ),
+          PileItemSummary(
+            id: PileEntryID(rawValue: uuid("000000000302")),
+            media: mosslight,
+            secondaryMetadata: "Game · 4h played"
+          ),
+          PileItemSummary(
+            id: PileEntryID(rawValue: uuid("000000000303")),
+            media: copperSky,
+            secondaryMetadata: "Album · 11 tracks"
+          ),
+        ]
+      )
+    else {
       preconditionFailure("The canonical Pile preview must fit its total count")
     }
     guard

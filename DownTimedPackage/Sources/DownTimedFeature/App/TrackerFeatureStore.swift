@@ -48,9 +48,9 @@ public enum TrackerItemDetailState: Equatable, Sendable {
     case .idle, .loading, .loaded:
       ""
     case .unavailable:
-      "That item is no longer available."
+      DownTimedLocalization.localized(.trackerItemDetailUnavailable)
     case .failed:
-      "The latest item details couldn’t be loaded. Try again."
+      DownTimedLocalization.localized(.trackerItemDetailFailed)
     }
   }
 }
@@ -67,9 +67,9 @@ public enum TrackerSessionDetailState: Equatable, Sendable {
     case .idle, .loading, .loaded:
       ""
     case .unavailable:
-      "That session is no longer available."
+      DownTimedLocalization.localized(.trackerSessionDetailUnavailable)
     case .failed:
-      "The latest session details couldn’t be loaded. Try again."
+      DownTimedLocalization.localized(.trackerSessionDetailFailed)
     }
   }
 }
@@ -86,9 +86,9 @@ public enum TrackerLogEventDetailState: Equatable, Sendable {
     case .idle, .loading, .loaded:
       ""
     case .unavailable:
-      "That log entry is no longer available."
+      DownTimedLocalization.localized(.trackerLogDetailUnavailable)
     case .failed:
-      "The latest log entry couldn’t be loaded. Try again."
+      DownTimedLocalization.localized(.trackerLogDetailFailed)
     }
   }
 }
@@ -144,26 +144,151 @@ public enum TrackerFeatureIssue: Equatable, Sendable {
   case actionFailed
 
   public var message: String {
+    message(locale: .current)
+  }
+
+  public func message(locale: Locale) -> String {
     switch self {
     case .loadingFailed:
-      "Your local library couldn’t be loaded. Try again."
+      return DownTimedLocalization.localized(.trackerIssueLoadingFailed, locale: locale)
     case .outcomeUnknown:
-      "DownTimed couldn’t confirm whether that was saved. Try again to check safely."
+      return DownTimedLocalization.localized(.trackerIssueOutcomeUnknown, locale: locale)
     case .refreshFailed:
-      "That was saved locally, but the latest view couldn’t be loaded. Try refreshing."
+      return DownTimedLocalization.localized(.trackerIssueRefreshFailed, locale: locale)
     case .itemUnavailable:
-      "That item is no longer available. Refresh and try again."
+      return DownTimedLocalization.localized(.trackerIssueItemUnavailable, locale: locale)
     case .sessionUnavailable:
-      "That session is no longer available. Refresh and try again."
+      return DownTimedLocalization.localized(.trackerIssueSessionUnavailable, locale: locale)
     case .staleData:
-      "This item changed. Review the latest details before trying again."
+      return DownTimedLocalization.localized(.trackerIssueStaleData, locale: locale)
     case .alreadyActive:
-      "This item is already in Enjoying."
+      return DownTimedLocalization.localized(.trackerIssueAlreadyActive, locale: locale)
     case .futureQuickLogDate(let selected, let latestAllowed):
-      "\(selected.canonicalString) is in the future. Choose \(latestAllowed.canonicalString) or earlier."
+      let selectedDate = LocalDatePresentation.string(selected, locale: locale)
+      let latestAllowedDate = LocalDatePresentation.string(latestAllowed, locale: locale)
+      return DownTimedLocalization.localized(
+        .trackerIssueFutureQuickLogDate(selectedDate, latestAllowedDate), locale: locale)
     case .actionFailed:
-      "That change couldn’t be saved. Review the item and try again."
+      return DownTimedLocalization.localized(.trackerIssueActionFailed, locale: locale)
     }
+  }
+}
+
+private enum LocalDatePresentation {
+  static func string(_ value: LocalDate, locale: Locale) -> String {
+    guard let timeZone = TimeZone(secondsFromGMT: 0) else {
+      preconditionFailure("Foundation could not create the zero-offset time zone")
+    }
+    var calendar = Calendar(identifier: .gregorian)
+    calendar.locale = locale
+    calendar.timeZone = timeZone
+    let formatter = DateFormatter()
+    formatter.locale = locale
+    formatter.calendar = calendar
+    formatter.timeZone = timeZone
+    formatter.setLocalizedDateFormatFromTemplate("yMd")
+    guard let pattern = formatter.dateFormat else {
+      preconditionFailure("Foundation did not provide a localized numeric date pattern")
+    }
+
+    return render(value, pattern: pattern, locale: locale, formatter: formatter)
+  }
+
+  private static func render(
+    _ value: LocalDate,
+    pattern: String,
+    locale: Locale,
+    formatter: DateFormatter
+  ) -> String {
+    var result = ""
+    var index = pattern.startIndex
+    var isInQuotedLiteral = false
+    while index < pattern.endIndex {
+      let character = pattern[index]
+      let nextIndex = pattern.index(after: index)
+
+      if character == "'" {
+        if nextIndex < pattern.endIndex, pattern[nextIndex] == "'" {
+          result.append("'")
+          index = pattern.index(after: nextIndex)
+        } else {
+          isInQuotedLiteral.toggle()
+          index = nextIndex
+        }
+        continue
+      }
+
+      guard !isInQuotedLiteral, character.isASCII, character.isLetter else {
+        result.append(character)
+        index = nextIndex
+        continue
+      }
+
+      var fieldEnd = nextIndex
+      while fieldEnd < pattern.endIndex, pattern[fieldEnd] == character {
+        fieldEnd = pattern.index(after: fieldEnd)
+      }
+      let width = pattern.distance(from: index, to: fieldEnd)
+      switch character {
+      case "y":
+        result += component(value.year, minimumDigits: width, locale: locale)
+      case "M", "L":
+        if width <= 2 {
+          result += component(value.month, minimumDigits: width, locale: locale)
+        } else {
+          result += localizedSymbol(
+            String(repeating: character, count: width),
+            month: value.month,
+            formatter: formatter
+          )
+        }
+      case "d":
+        result += component(value.day, minimumDigits: width, locale: locale)
+      case "G":
+        result += localizedSymbol(
+          String(repeating: character, count: width),
+          month: 1,
+          formatter: formatter
+        )
+      default:
+        preconditionFailure("Numeric Gregorian date pattern included an unsupported field")
+      }
+      index = fieldEnd
+    }
+
+    precondition(!isInQuotedLiteral, "Localized numeric date pattern contained an open quote")
+    return result
+  }
+
+  private static func localizedSymbol(
+    _ fieldPattern: String,
+    month: Int,
+    formatter: DateFormatter
+  ) -> String {
+    // The bounded date asks Foundation only for locale glyphs; the user's year stays an Int.
+    guard
+      let templateDate = formatter.calendar.date(
+        from: DateComponents(year: 2000, month: month, day: 1)
+      )
+    else {
+      preconditionFailure("Foundation could not create a bounded symbol template date")
+    }
+    let fullPattern = formatter.dateFormat
+    formatter.dateFormat = fieldPattern
+    defer { formatter.dateFormat = fullPattern }
+    return formatter.string(from: templateDate)
+  }
+
+  private static func component(
+    _ value: Int,
+    minimumDigits: Int,
+    locale: Locale
+  ) -> String {
+    value.formatted(
+      IntegerFormatStyle<Int>(locale: locale)
+        .grouping(.never)
+        .precision(.integerLength(minimumDigits...))
+    )
   }
 }
 
@@ -303,6 +428,19 @@ public final class TrackerFeatureStore {
     now()
   }
 
+  var manualCaptureDraftForPresentation: ManualCaptureDraft? {
+    guard case .retryAvailable(let action) = submission,
+      case .capture(let draft) = action
+    else {
+      return nil
+    }
+    precondition(
+      pendingCommand?.action == action,
+      "A retryable capture must retain its exact pending command"
+    )
+    return draft
+  }
+
   isolated deinit {
     invalidationSetupTask?.cancel()
     invalidationTask?.cancel()
@@ -350,13 +488,11 @@ public final class TrackerFeatureStore {
     issueAction = nil
 
     do {
-      async let library = tracker.libraryHome()
-      async let enjoying = tracker.enjoying()
-      async let logbook = tracker.logbook()
-      let loadedSnapshot = try await TrackerFeatureSnapshot(
-        library: library,
-        enjoying: enjoying,
-        logbook: logbook
+      let rootSnapshot = try await tracker.rootSnapshot()
+      let loadedSnapshot = TrackerFeatureSnapshot(
+        library: rootSnapshot.library,
+        enjoying: rootSnapshot.enjoying,
+        logbook: rootSnapshot.logbook
       )
       try Task.checkCancellation()
       snapshot = loadedSnapshot
@@ -1464,14 +1600,14 @@ public final class TrackerFeatureStore {
   }
 
   private func refreshLibraryAndEnjoying() async -> Bool {
-    guard let snapshot else { return false }
+    guard snapshot != nil else { return false }
     do {
-      async let library = tracker.libraryHome()
-      async let enjoying = tracker.enjoying()
-      self.snapshot = try await TrackerFeatureSnapshot(
-        library: library,
-        enjoying: enjoying,
-        logbook: snapshot.logbook
+      let rootSnapshot = try await tracker.rootSnapshot()
+      try Task.checkCancellation()
+      self.snapshot = TrackerFeatureSnapshot(
+        library: rootSnapshot.library,
+        enjoying: rootSnapshot.enjoying,
+        logbook: rootSnapshot.logbook
       )
       return true
     } catch {

@@ -3,11 +3,16 @@ import PackageDescription
 
 let package = Package(
   name: "DownTimedPackage",
+  defaultLocalization: "en",
   platforms: [
     .iOS(.v26),
     .macOS(.v14),
   ],
   products: [
+    .executable(
+      name: "DownTimedTraceabilityValidator",
+      targets: ["DownTimedTraceabilityValidator"]
+    ),
     .library(
       name: "DownTimedFeature",
       targets: ["DownTimedFeature"]
@@ -42,7 +47,8 @@ let package = Package(
       dependencies: [
         "DownTimedApplication",
         "DownTimedDomain",
-      ]
+      ],
+      resources: [.process("Resources")]
     ),
     .target(
       name: "DownTimedApplication",
@@ -70,6 +76,13 @@ let package = Package(
         "DownTimedDomain",
       ]
     ),
+    .target(
+      name: "DownTimedReleaseValidation"
+    ),
+    .executableTarget(
+      name: "DownTimedTraceabilityValidator",
+      dependencies: ["DownTimedReleaseValidation"]
+    ),
     .testTarget(
       name: "DownTimedDomainTests",
       dependencies: ["DownTimedDomain"]
@@ -77,6 +90,7 @@ let package = Package(
     .testTarget(
       name: "DownTimedFeatureTests",
       dependencies: [
+        "DownTimedApplication",
         "DownTimedDomain",
         "DownTimedFeature",
         "DownTimedTestSupport",
@@ -100,6 +114,13 @@ let package = Package(
     .testTarget(
       name: "DownTimedCoreDataStoreTests",
       dependencies: ["DownTimedCoreDataStore"]
+    ),
+    .testTarget(
+      name: "DownTimedProjectStructureTests"
+    ),
+    .testTarget(
+      name: "DownTimedReleaseValidationTests",
+      dependencies: ["DownTimedReleaseValidation"]
     ),
   ],
   swiftLanguageModes: [.v6]

@@ -26,6 +26,22 @@ flowchart LR
 
 A screenshot, mockup, or compiling screen is not completion evidence.
 
+## Design and implementation authority
+
+Product and domain behavior comes from the locked decisions and normative
+contracts in this suite. Apple's current
+[Human Interface Guidelines](https://developer.apple.com/design/human-interface-guidelines/)
+and installed SDK behavior govern native platform semantics. Verified SwiftUI
+runtime behavior, executable tests, accessibility evidence, and release gates
+prove implementation and release readiness.
+
+Figma is a downstream brainstorming and alignment workbench. It may illustrate
+or compare a decided direction, but it cannot resolve a product/domain decision,
+override Apple platform behavior, authorize implementation, become a visual
+source of truth, or satisfy an implementation or release gate. When Figma
+differs from a normative contract or verified native runtime, update the Figma
+evidence instead of changing product truth to match it.
+
 ## Migrated product documents
 
 Only the product documents intentionally carried into the native repository are

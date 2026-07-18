@@ -39,15 +39,18 @@ extension EnvironmentValues {
 public final class AppBootstrap {
   public private(set) var phase: RootPhase
   public private(set) var environment: AppEnvironment?
+  public private(set) var onboardingResolution: LocalOnboardingResolution?
   public private(set) var launchAttempt: Int
   public private(set) var environmentGeneration: Int
+
+  @ObservationIgnored
+  private let localLibraryBootstrap: (any LocalLibraryBootstrapping)?
 
   @ObservationIgnored
   private let environmentFactory: (@Sendable () async throws -> AppEnvironment)?
 
   @ObservationIgnored
-  private let onboardingReceiptLoader:
-    (@Sendable () async throws -> OnboardingReceiptStatus)?
+  private let onboardingReceiptLoader: (@Sendable () async throws -> OnboardingReceiptStatus)?
 
   @ObservationIgnored
   private let onboardingReceiptWriter:
@@ -57,6 +60,9 @@ public final class AppBootstrap {
   private var inFlightTask: Task<AppEnvironment, any Error>?
 
   @ObservationIgnored
+  private var inFlightLocalLibraryTask: Task<LocalLibraryBootstrapResult, Never>?
+
+  @ObservationIgnored
   private var resolvedAttempt: Int?
 
   @ObservationIgnored
@@ -64,9 +70,23 @@ public final class AppBootstrap {
 
   public init() {
     environment = nil
+    onboardingResolution = nil
     phase = .onboarding
     launchAttempt = 0
     environmentGeneration = 0
+    localLibraryBootstrap = nil
+    environmentFactory = nil
+    onboardingReceiptLoader = nil
+    onboardingReceiptWriter = nil
+  }
+
+  public init(localLibraryBootstrap: any LocalLibraryBootstrapping) {
+    environment = nil
+    onboardingResolution = nil
+    phase = .launching
+    launchAttempt = 0
+    environmentGeneration = 0
+    self.localLibraryBootstrap = localLibraryBootstrap
     environmentFactory = nil
     onboardingReceiptLoader = nil
     onboardingReceiptWriter = nil
@@ -76,9 +96,11 @@ public final class AppBootstrap {
     environmentFactory: @escaping @Sendable () async throws -> AppEnvironment
   ) {
     environment = nil
+    onboardingResolution = nil
     phase = .launching
     launchAttempt = 0
     environmentGeneration = 0
+    localLibraryBootstrap = nil
     self.environmentFactory = environmentFactory
     onboardingReceiptLoader = nil
     onboardingReceiptWriter = nil
@@ -92,9 +114,11 @@ public final class AppBootstrap {
     environmentFactory: @escaping @Sendable () async throws -> AppEnvironment
   ) {
     environment = nil
+    onboardingResolution = nil
     phase = .launching
     launchAttempt = 0
     environmentGeneration = 0
+    localLibraryBootstrap = nil
     self.environmentFactory = environmentFactory
     self.onboardingReceiptLoader = onboardingReceiptLoader
     self.onboardingReceiptWriter = onboardingReceiptWriter
@@ -102,15 +126,28 @@ public final class AppBootstrap {
 
   public init(environment: AppEnvironment) {
     self.environment = environment
+    onboardingResolution = nil
     phase = .readyLocal
     launchAttempt = 0
     environmentGeneration = 1
+    localLibraryBootstrap = nil
     environmentFactory = nil
     onboardingReceiptLoader = nil
     onboardingReceiptWriter = nil
   }
 
   public var canRetry: Bool {
+    if localLibraryBootstrap != nil {
+      guard environment == nil, inFlightLocalLibraryTask == nil else { return false }
+      switch phase {
+      case .legacyLibraryKeptClosed, .protectedDataUnavailable:
+        return true
+      case .failed(let reason):
+        return reason != .onboardingReceiptRequiresAttention
+      default:
+        return false
+      }
+    }
     guard environmentFactory != nil, inFlightTask == nil, environment == nil else {
       return false
     }
@@ -118,11 +155,30 @@ public final class AppBootstrap {
   }
 
   public func startIfNeeded() async {
+    if localLibraryBootstrap != nil {
+      await startLocalLibraryIfNeeded(forceNewAttempt: false)
+      return
+    }
     guard await mayPrepareEnvironment() else { return }
     await openEnvironment(forceNewAttempt: false)
   }
 
   public func retry() async {
+    guard canRetry else { return }
+    if let localLibraryBootstrap {
+      if phase == .protectedDataUnavailable {
+        phase = .launching
+        let result = await localLibraryBootstrap.send(.retryProtectedData)
+        await publish(
+          result,
+          from: localLibraryBootstrap,
+          mayInstallFirstLibrary: true
+        )
+      } else {
+        await startLocalLibraryIfNeeded(forceNewAttempt: true)
+      }
+      return
+    }
     guard await mayPrepareEnvironment() else { return }
     await openEnvironment(forceNewAttempt: true)
   }
@@ -130,6 +186,29 @@ public final class AppBootstrap {
   public func completeRequiredOnboarding(
     privateCloudChoice: PrivateCloudOnboardingChoice
   ) async {
+    if let localLibraryBootstrap {
+      guard environment == nil else { return }
+      let intent: LocalLibraryBootstrapIntent
+      switch phase {
+      case .onboarding:
+        intent = .completeOnboarding(privateCloudChoice)
+      case .onboardingRepairRequired(let challenge):
+        intent = .repairOnboarding(
+          challenge: challenge,
+          privateCloudChoice: privateCloudChoice
+        )
+      default:
+        return
+      }
+      phase = .launching
+      let result = await localLibraryBootstrap.send(intent)
+      await publish(
+        result,
+        from: localLibraryBootstrap,
+        mayInstallFirstLibrary: true
+      )
+      return
+    }
     guard
       environment == nil,
       onboardingReceiptStatus == .missing,
@@ -143,9 +222,40 @@ public final class AppBootstrap {
       await openEnvironment(forceNewAttempt: false)
     } catch {
       phase = .failed(
-        message: "Your privacy choice couldn’t be saved. Your local library was not opened or reset."
+        reason: .onboardingReceiptRequiresAttention
       )
     }
+  }
+
+  public func deleteReviewedLegacyLibrary() async {
+    guard case .legacyReviewRequired = phase else { return }
+    await sendExplicitLocalLibraryAction(.deleteReviewedLegacyLibrary)
+  }
+
+  public func keepReviewedLegacyLibraryClosed() async {
+    guard case .legacyReviewRequired = phase else { return }
+    await sendExplicitLocalLibraryAction(.keepReviewedLegacyLibraryClosed)
+  }
+
+  public func migrateLocalLibrary() async {
+    guard phase == .migrationRequired else { return }
+    await sendExplicitLocalLibraryAction(.migrateLocalLibrary)
+  }
+
+  public func discardInterruptedMigration() async {
+    guard case .migrationRecoveryRequired = phase else { return }
+    await sendExplicitLocalLibraryAction(.discardInterruptedMigration)
+  }
+
+  public func adoptVerifiedMigration() async {
+    guard case .migrationRecoveryRequired(let recoveryPhase) = phase else { return }
+    guard recoveryPhase == .verified || recoveryPhase == .adopting else { return }
+    await sendExplicitLocalLibraryAction(.adoptVerifiedMigration)
+  }
+
+  public func activateRecoveryGeneration() async {
+    guard phase == .generationRecoveryRequired else { return }
+    await sendExplicitLocalLibraryAction(.activateRecoveryGeneration)
   }
 
   private func mayPrepareEnvironment() async -> Bool {
@@ -166,7 +276,7 @@ public final class AppBootstrap {
       }
     } catch {
       phase = .failed(
-        message: "Your saved privacy choice couldn’t be read. Your local library was not opened or reset."
+        reason: .onboardingReceiptRequiresAttention
       )
       return false
     }
@@ -210,8 +320,91 @@ public final class AppBootstrap {
 
   private func publishSafeOpenFailure() {
     environment = nil
-    phase = .failed(
-      message: "Your local library couldn’t be opened. Your data was not reset."
-    )
+    phase = .failed(reason: .localStoreRequiresAttention)
+  }
+
+  private func startLocalLibraryIfNeeded(forceNewAttempt: Bool) async {
+    guard environment == nil, let localLibraryBootstrap else { return }
+
+    let task: Task<LocalLibraryBootstrapResult, Never>
+    let attempt: Int
+    if let inFlightLocalLibraryTask {
+      task = inFlightLocalLibraryTask
+      attempt = launchAttempt
+    } else {
+      guard forceNewAttempt || launchAttempt == 0 else { return }
+      launchAttempt += 1
+      attempt = launchAttempt
+      phase = .launching
+      let newTask = Task {
+        await localLibraryBootstrap.start()
+      }
+      inFlightLocalLibraryTask = newTask
+      task = newTask
+    }
+
+    let result = await task.value
+    guard resolvedAttempt != attempt else { return }
+    resolvedAttempt = attempt
+    inFlightLocalLibraryTask = nil
+    await publish(result, from: localLibraryBootstrap, mayInstallFirstLibrary: true)
+  }
+
+  private func sendExplicitLocalLibraryAction(
+    _ intent: LocalLibraryBootstrapIntent
+  ) async {
+    guard environment == nil, let localLibraryBootstrap else { return }
+    phase = .launching
+    let result = await localLibraryBootstrap.send(intent)
+    await publish(result, from: localLibraryBootstrap, mayInstallFirstLibrary: true)
+  }
+
+  private func publish(
+    _ result: LocalLibraryBootstrapResult,
+    from localLibraryBootstrap: any LocalLibraryBootstrapping,
+    mayInstallFirstLibrary: Bool
+  ) async {
+    switch result {
+    case .ready(let tracker, let onboarding):
+      environment = AppEnvironment(tracker: tracker)
+      onboardingResolution = onboarding
+      environmentGeneration += 1
+      phase = .readyLocal
+
+    case .prompt(let prompt):
+      switch prompt.state {
+      case .onboardingRequired:
+        phase = .onboarding
+      case .onboardingRepairRequired(let challenge):
+        phase = .onboardingRepairRequired(challenge)
+      case .firstInstallRequired:
+        guard mayInstallFirstLibrary else {
+          publishSafeOpenFailure()
+          return
+        }
+        phase = .installingLocalLibrary
+        let nextResult = await localLibraryBootstrap.send(.installFirstLibrary)
+        await publish(
+          nextResult,
+          from: localLibraryBootstrap,
+          mayInstallFirstLibrary: false
+        )
+      case .legacyReviewRequired(let memberNames):
+        phase = .legacyReviewRequired(memberNames: memberNames)
+      case .legacyLibraryKeptClosed(let memberNames):
+        phase = .legacyLibraryKeptClosed(memberNames: memberNames)
+      case .protectedDataUnavailable:
+        phase = .protectedDataUnavailable
+      case .migrationRequired:
+        phase = .migrationRequired
+      case .migrationRecoveryRequired(let recoveryPhase):
+        phase = .migrationRecoveryRequired(phase: recoveryPhase)
+      case .generationRecoveryRequired:
+        phase = .generationRecoveryRequired
+      case .failed(let reason):
+        environment = nil
+        phase = .failed(reason: reason)
+      }
+    }
   }
 }

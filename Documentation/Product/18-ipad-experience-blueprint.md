@@ -2,8 +2,9 @@
 
 <!-- markdownlint-disable MD013 MD060 -->
 
-Status: normative prototype and platform-design contract; Figma approval and
-runtime evidence are required before implementation claims
+Status: normative product and platform-design contract; Figma is downstream
+alignment evidence, while verified native runtime/tests own implementation and
+release claims
 
 Applies to: iPadOS 26.0 and later, built with Xcode 27 and Swift 6
 
@@ -20,14 +21,17 @@ the specification—for example Pile, Todo versus Collection, rich artwork,
 optional tracking depth, and event history. It cannot define iPad layout,
 navigation, sizing, wording, interaction, accessibility, or acceptance.
 
-The design source of truth is:
+Design and implementation authority is:
 
 1. the locked DownTimed requirements and domain commands;
-2. Apple's current iPadOS and SwiftUI design guidance;
-3. one connected DownTimed Figma prototype covering all required widths and
-   states; and
-4. DownTimed's own simulator, physical-device, accessibility, and resizing
+2. Apple's current iPadOS Human Interface Guidelines and installed SwiftUI SDK
+   behavior; and
+3. DownTimed's own simulator, physical-device, accessibility, and resizing
    evidence.
+
+Figma is a downstream brainstorming and alignment workbench. It can visualize
+these authorities, but it cannot authorize implementation, override native
+behavior, or satisfy a runtime or release gate.
 
 ## Product intent on iPad
 
@@ -100,10 +104,11 @@ flowchart TB
 | Logbook | Timeline/filter context → selected event detail | Timeline → detail | Same tab and `NavigationStack` hierarchy as iPhone |
 
 The expanded root sidebar and a destination's secondary navigation must never
-produce a wasteful four-column shell. The connected Figma prototype must show
-one resolved behavior: either the root sidebar carries the selected tab's
-secondary sources, or the destination's redundant source column collapses while
-the root sidebar is visible. This is one responsive system, not a second design.
+produce a wasteful four-column shell. When represented in the downstream Figma
+workbench, it should show the decided behavior: either the root sidebar carries
+the selected tab's secondary sources, or the destination's redundant source
+column collapses while the root sidebar is visible. This is one responsive
+system, not a second design.
 
 ## Width-driven composition
 
@@ -298,17 +303,18 @@ ON windowOrSizeChange(newGeometry):
 - Largest text sizes collapse dense layouts into a single logical reading
   column rather than shrinking or clipping type.
 
-## Connected Figma prototype gate
+## Downstream Figma alignment checklist
 
 Current frame, interaction, adaptive, state, and inspection evidence for this
-gate is tracked in the live
+checklist is tracked in the live
 [Figma prototype coverage ledger](19-figma-prototype-coverage-ledger.md).
-That ledger records coverage; it does not lower any requirement in this
-blueprint.
+That ledger records brainstorming/alignment coverage; it does not lower any
+requirement in this blueprint or gate native implementation.
 
-There is one DownTimed direction, not three style alternatives. The Figma file
-must use Apple design resources and real native component anatomy. Every frame
-below is a state of the same system and uses realistic private sample data.
+There is one decided DownTimed product direction, not three style alternatives.
+When maintained, the Figma file should follow Apple design resources and real
+native component anatomy. Every frame below is a downstream representation of
+the same system and uses realistic private sample data.
 
 ### Required adaptive frames
 
@@ -387,7 +393,7 @@ historical evidence only.
 
 ## Runtime and release evidence
 
-Figma approval authorizes implementation; it does not prove the platform.
+Product/domain decisions authorize implementation. Figma approval does not.
 Before the iPad slice is complete:
 
 - run the connected flows in iPad simulators at common full, half, third,

@@ -1,0 +1,7 @@
+#include "Tests.xcconfig"
+
+PRODUCT_BUNDLE_IDENTIFIER = app.bizarre.downtimed.shippinguitests
+PRODUCT_NAME = DownTimedShippingUITests
+PRODUCT_MODULE_NAME = DownTimedShippingUITests
+TEST_TARGET_NAME = DownTimed
+SUPPORTED_PLATFORMS = iphoneos iphonesimulator

@@ -6,9 +6,11 @@ Reference date: 2026-07-12 (Asia/Dubai)
 Platform: native SwiftUI for iPhone and iPad
 Ownership: one person, one private library
 
-Current runtime coverage implements only the tracker/Pile fixture subset
-identified in the canonical [agent handoff](../../docs/agent-handoff.md). A flow
-in this atlas is not shipped merely because its specification or diagram exists.
+Current runtime coverage includes the tracker/Pile fixture subset plus a
+fixture-free production Core Data journey covering capture, start, Quick Log,
+termination, relaunch, and persistence on iPhone and iPad, as recorded in the
+canonical [agent handoff](../../docs/agent-handoff.md). A flow in this atlas is
+not shipped merely because its specification or diagram exists.
 
 ## Purpose and authority
 
@@ -1339,20 +1341,20 @@ Trace links:
 | Contract aspect | Normative behavior |
 |---|---|
 | Trigger | Local commit, remote private-database change, retry, repair, hydration, explicit re-enable, sign-out, sign-in, or account replacement. |
-| Preconditions | The effective private-iCloud preference is acknowledged enabled and a matching permission-fence generation remains held before any replication network boundary. Active account namespace, proven zone topology, store binding ID/generation, cloud write generation, compile-time scope registry, stable local pending-or-active privacy-minimal device registration ID/generation, outbox/pull identity, merge/token base, and captured account/aggregate/tombstone control epochs are explicit. Delivery requires the exact registration to be authenticated active and every unknown epoch to be completely hydrated. `DEC-DEVICE-REGISTRY-001` is resolved and selected-topology validation for `DEC-SYNC-001` has proved the required same-zone or equivalent atomic CAS. Missing or stale preference/binding/scope/origin/epoch metadata fails closed without aborting an otherwise valid offline local command. |
-| Happy path | After acknowledged enabled intent, a command can bind queued work to a stable local pending registration without network. Every bound account first runs read-only device-global control bootstrap, so pending/retired/absent registrations can still discover an erase barrier, verified deletion, or cancel-to-local-only. Push leases the exact outbox and looks up/adopts its store/cloud-generation-scoped server receipt before payload, key, registration, or epoch checks; only confirmed absence enters activation/hydration/sign/CAS. Pull stages bounded pages, validates type/scope/bindings/origin, then atomically commits facts/projections/conflicts, epoch mirrors, token, and exact snapshot-generation ACK/retirement/not-required plus completion tasks. A remotely observed erase freezes that binding with independent ACK and terminal-outcome poll; verified deletion or truthful cancellation returns the device writable local-only with different outcome labels. |
+| Preconditions | The effective private-iCloud preference is acknowledged enabled and a matching permission-fence generation remains held before any replication network boundary. Active account namespace, proven zone topology, store binding ID/generation, cloud write generation, compile-time scope registry, stable local pending-or-active privacy-minimal device registration ID/generation, outbox/fetched-event identity, prior active opaque `CKSyncEngine.State.Serialization` digest, and captured account/aggregate/tombstone control epochs are explicit. Delivery requires the exact registration to be authenticated active and every unknown epoch to be completely hydrated. `DEC-DEVICE-REGISTRY-001` is resolved and selected-topology validation for `DEC-SYNC-001` has proved the required same-zone or equivalent atomic CAS. Missing or stale preference/binding/scope/origin/epoch metadata fails closed without aborting an otherwise valid offline local command. |
+| Happy path | After acknowledged enabled intent, a command can bind queued work to a stable local pending registration without network. Every bound account first runs read-only device-global control bootstrap, so pending/retired/absent registrations can still discover an erase barrier, verified deletion, or cancel-to-local-only. Push leases the exact outbox and looks up/adopts its store/cloud-generation-scoped server receipt before payload, key, registration, or epoch checks; only confirmed absence enters activation/hydration/sign/CAS. A `fetchedRecordZoneChanges` event stages its bounded records and validates type/scope/bindings/origin, then atomically commits facts/projections/conflicts, epoch mirrors, a fetched-event receipt, and exact snapshot-generation ACK/retirement/not-required plus completion tasks. Only a later ordered `stateUpdate` event may persist the opaque engine serialization after every preceding fetched event is durable. A remotely observed erase freezes that binding with independent ACK and terminal-outcome poll; verified deletion or truthful cancellation returns the device writable local-only with different outcome labels. |
 | Alternate path | Pending disclosure performs no replication lookup. Explicit opt-out continues local-only, pauses prior work without receipt lookup or deletion, and creates no new cloud outbox. Explicit re-enable atomically installs a reconciliation-required barrier; commands committed during it create nonrunnable barrier-paused intents. A restricted worker reconciles paused, response-unknown, remote, local-only, and barrier-period state through a durable event high-water. Each candidate becomes verified, reviewed-excluded, unresolved, or deterministically promoted to an exact-binding outbox that remains blocked. The exclusive command-fence completion transaction alone releases promoted/paused entries and clears the barrier when no later candidate, unknown, conflict, or missing review remains. Enabled sync can then auto-merge disjoint fields/events, journal same-field/delete conflicts, or quarantine an old binding. |
-| Failure and recovery | Partial/auth/quota/network errors preserve outbox and tokens. Protected-data-unavailable before first unlock or during a locked background task pauses without opening/replacing the store, advancing a token, leasing outbox work, or reporting confirmed empty/synced. Unknown kinds, illegal scopes, unknown/retired origin registrations, epoch mismatch, or generation changes quarantine/disposition the operation and keep its prior token. An advanced terminal epoch republishes the complete candidate set; a pre-compaction online restore must win an operation-keyed purge-epoch supersession. Missing parents use bounded fetch-by-stable-ID then authoritative zone snapshot; verified absence/corruption requires a signed exact-attempt retry/quarantine command before an atomic token advance. Conflict/repair evidence remains immutable. |
+| Failure and recovery | Partial/auth/quota/network errors preserve the durable outbox and prior active opaque engine serialization; `CKSyncEngine` owns documented transient retry. Protected-data-unavailable before first unlock or during a locked background task pauses without opening/replacing the store, persisting a newer engine serialization, leasing outbox work, or reporting confirmed empty/synced. Unknown kinds, illegal scopes, unknown/retired origin registrations, epoch mismatch, or generation changes quarantine/disposition the operation and keep the prior opaque serialization active. An advanced terminal epoch republishes the complete candidate set; a pre-compaction online restore must win an operation-keyed purge-epoch supersession. Missing parents use only the topology-proved bounded repair path; verified absence/corruption requires a signed exact-attempt retry/quarantine command before the merge closes. Only a later matching `stateUpdate` event may persist the newer opaque serialization. Conflict/repair evidence remains immutable. |
 | Offline | Every valid local command commits. It queues cloud work only under acknowledged enabled intent; pending disclosure or opt-out remains local-only. Hydration stays unknown/partial rather than falsely empty. |
-| Interruption | The durable preference receipt survives relaunch. Opt-out freezes scheduling and preserves response-unknown evidence without network adoption. When enabled, durable outbox, control-transition reservation, ACK/completion task, and inbound-pull leases expire safely; fenced retry preserves causal IDs and staged-page ownership, and a server-accepted transition is adopted by stable operation key and reconciled locally once. |
+| Interruption | The durable preference receipt survives relaunch. Opt-out freezes scheduling and preserves response-unknown evidence without network adoption. When enabled, durable outbox, control-transition reservation, ACK/completion task, and fetched-event-chain leases expire safely; fenced retry preserves causal IDs and staged-event ownership, and a server-accepted transition is adopted by stable operation key and reconciled locally once. |
 | Cancel or no-op | Cancel conflict/account choice changes no binding or canonical data; local edit cancel before commit creates no outbox entry. |
-| Ownership effect | Under selected `DEC-SYNC-001`, only the person's private database is addressed. Bounded inbound pages are device-operational staging; `DeviceState`, outbox, control epochs/transitions, tombstone, conflict, pull receipts, and the content-free registration/ACK/completion control plane describe propagation, not shared ownership. |
+| Ownership effect | Under selected `DEC-SYNC-001`, only the person's private database is addressed. Bounded inbound fetched-event records are device-operational staging; `DeviceState`, outbox, control epochs/transitions, tombstone, conflict, fetched-event receipts, and the content-free registration/ACK/completion control plane describe propagation, not shared ownership. |
 
 ```mermaid
 flowchart TD
   %% FLOW-DT-CLOUD-001
-  CL0["Local commit, remote change, retry, or account event"] --> CLP{"Effective private-iCloud preference and re-enable barrier"}
-  CLP -->|awaiting disclosure| CLPD["Keep local usable; no account query, binding, hydration, pull, receipt lookup, or send"]
+  CL0["Local commit, CKSyncEngine event, retry, or account event"] --> CLP{"Effective private-iCloud preference and re-enable barrier"}
+  CLP -->|awaiting disclosure| CLPD["Keep local usable; no CKContainer or engine creation, account query, binding, hydration, receipt lookup, or send"]
   CLP -->|opted out| CLPO["Commit local-only; pause prior work/evidence; create no new cloud outbox; perform no network action"]
   CLPD -->|durable enabled receipt| CL1
   CLPO -->|explicit reviewed re-enable receipt| CLR["Install durable barrier; reconcile receipt-first binding, remote, local, and barrier-paused intents through event high-water"]
@@ -1361,7 +1363,7 @@ flowchart TD
   CLRC -->|pending or retryable failure| CLR
   CLRC -->|exclusive-fence completion committed; no later candidate| CL1
   CLP -->|acknowledged enabled; no barrier| CL1{"Account binding state"}
-  CL1 -->|protected data unavailable| CL2P["Pause before store/outbox/token access; report temporary locked state; retry after unlock"]
+  CL1 -->|protected data unavailable| CL2P["Pause before store, outbox, or opaque engine-state access; report temporary locked state; retry after unlock"]
   CL2P --> CL1
   CL1 -->|offline or cloud unavailable| CL2["Keep local success; queue outbox; label hydration truthfully"]
   CL1 -->|different account| CL3["Stop workers and quarantine prior namespace"]
@@ -1378,7 +1380,7 @@ flowchart TD
   CL5 -->|chosen recovery| CL7["Create reviewed binding generation; never auto-merge accounts"]
   CL7 --> CL0B
   CL4 -->|local outbox| CL8["Lease exact outbox and durable control-transition reservation"]
-  CL4 -->|remote facts| CL9["Reserve pull bound to account, store, cloud generation, and starting token"]
+  CL4 -->|fetched-record event| CL9["Reserve event chain bound to account, store, cloud generation, and prior opaque engine-state digest"]
   CL4 -->|terminal erase task| CL17F["Poll exact frozen binding for authenticated terminal erase outcome"]
   CL8 --> CL8R{"Scoped deterministic server receipt already accepted?"}
   CL8R -->|authenticated exact receipt| CL8S["Adopt receipt and reconcile old owning binding once; no payload, key, registry, or epoch needed"]
@@ -1398,37 +1400,37 @@ flowchart TD
   CL8D --> CL16
   CL8E --> CL10["Atomically CAS every exact epoch with same-zone content/control mutation and stable operation key"]
   CL10 --> CL15P{"Exact authenticated server receipt returned or adoptable by operation key?"}
-  CL15P -->|no| CL16["Release fenced lease; preserve outbox/token; retry or repair"]
+  CL15P -->|no| CL16["Release fenced lease; preserve outbox and active opaque engine state; retry or repair"]
   CL15P -->|yes| CL17P["Reconcile local epoch mirror and acknowledge only this outbox entry once"]
-  CL9 --> CL9A["Fetch bounded page into attempt-owned device staging"]
+  CL9 --> CL9A["Stage exact bounded fetched-event records under attempt owner"]
   CL9A --> CL9VA{"Account, store, and cloud generations still exact?"}
-  CL9VA -->|no| CL9VAQ["Retain old-binding staging/quarantine; never transplant token"]
+  CL9VA -->|no| CL9VAQ["Retain old-binding staging/quarantine; never transplant engine state"]
   CL9VA -->|yes| CL9VB{"Known type, event scope, identity, and origin proof valid?"}
-  CL9VB -->|no| CL9S["Security/corruption quarantine; keep token fixed; never offer parent repair"]
+  CL9VB -->|no| CL9S["Corruption quarantine; keep prior engine state active; never offer parent repair"]
   CL9VB -->|yes| CL9VC{"Control epoch and target records valid?"}
-  CL9VC -->|no| CL9X["Run exact control reconciliation; keep content token fixed"]
+  CL9VC -->|no| CL9X["Run exact control reconciliation; keep prior engine state active"]
   CL9VC -->|yes| CL9B{"Required relationship closure complete?"}
-  CL9B -->|no| CL9C["Run bounded ID/full-snapshot repair; keep committed token fixed"]
+  CL9B -->|no| CL9C["Run only topology-proved bounded relationship repair; keep prior engine state active"]
   CL9C --> CL9D{"Signed exact-attempt review"}
   CL9D -->|retry repair| CL9T["Hand attempt to stable repair-task owner; checkpoint under replaceable worker lease"]
   CL9T --> CL9U{"Repair task result"}
   CL9U -->|partial or worker takeover| CL9T
   CL9U -->|parent found and closure valid| CL14A
   CL9U -->|absence persists| CL9D
-  CL9U -->|old binding| CL9V["Retain/export old-binding quarantine; do not transplant cursor"]
-  CL9D -->|stale same-binding review| CL9W["Refresh full invalid-set snapshot and review revision; write no token"]
+  CL9U -->|old binding| CL9V["Retain/export old-binding quarantine; do not transplant event chain or engine state"]
+  CL9D -->|stale same-binding review| CL9W["Refresh full invalid-set snapshot and review revision; replace no active engine state"]
   CL9W --> CL9D
-  CL9D -->|quarantine exact invalid set| CL9E["CAS every set member/fence plus quarantine/tokens; preserve set, merge closed remainder, advance once"]
+  CL9D -->|quarantine exact invalid set| CL9E["CAS every set member/fence plus state/event digests; preserve set and merge closed remainder"]
   CL9E --> CL17R
   CL9B -->|yes| CL11["Normalize and merge append-only events and disjoint fields"]
   CL11 --> CL12{"Same-field or delete conflict?"}
   CL12 -->|yes| CL13["Prepare conflict with base, local, remote, and provenance"]
   CL12 -->|no| CL14["Prepare normalized remote facts"]
-  CL13 --> CL14A["Atomic facts, projections, epoch mirrors, conflict, ACK/completion tasks, and pull receipt"]
+  CL13 --> CL14A["Atomic facts, projections, epoch mirrors, conflict, ACK/completion tasks, and fetched-event receipt"]
   CL14 --> CL14A
-  CL14A --> CL15R{"Pull transaction committed and relationship counts reconcile?"}
+  CL14A --> CL15R{"Fetched-event transaction committed and relationship counts reconcile?"}
   CL15R -->|no| CL16
-  CL15R -->|yes| CL17R["Advance only this pull token after durable commit"]
+  CL15R -->|yes| CL17R["Persist later matching opaque state update only after every preceding fetched event is durable"]
   CL17R --> CL17A{"Terminal, purge, or erase target observed?"}
   CL17A -->|yes| CL17B{"Erase barrier?"}
   CL17B -->|no| CL17D["Install terminal/purge fence; deliver persisted exact-target ACK only after disposition"]
@@ -1440,11 +1442,11 @@ flowchart TD
   CL17E --> CL17F
   CL17F --> CL17G{"Authenticated terminal outcome and own disposition"}
   CL17G -->|pending| CL17F
-  CL17G -->|eraseVerified| CL17H["Clear retired tokens/outbox/key; local-only; report cloud payload erased"]
+  CL17G -->|eraseVerified| CL17H["Clear retired engine state/outbox/key; local-only; report cloud payload erased"]
   CL17G -->|cancelled-to-local-only| CL17Q["Clear retired binding and unfreeze local-only; report cloud payload retained"]
-  CL17A -->|no| CL17C["Finish pull without control ACK"]
+  CL17A -->|no| CL17C["Finish fetched event without control ACK"]
   CL16 --> CL1
-  CL2 --> CL18["Resume automatically only while enabled when binding and network recover"]
+  CL2 --> CL18["While enabled, let CKSyncEngine schedule recovery; use explicit manual fetch/send only for foreground action or tests"]
   CL18 --> CL1
 ```
 
